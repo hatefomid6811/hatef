@@ -80,7 +80,7 @@ class _AbsenteesReportDialogState extends State<AbsenteesReportDialog> {
                           // استخراج امن اطلاعات با انعطاف‌پذیری در کلیدها
                           final studentName = item['student_name'] ?? 
                                               item['student']?['full_name'] ?? 
-                                              دانش‌آموز #${item['student_id'] ?? item['student'] ?? ''}
+                                              'دانش‌آموز #${item['student_id'] ?? item['student'] ?? ''}';
                           
                           final period = item['period'] ?? 'نامشخص';
                           final status = item['status'] ?? 'absent';

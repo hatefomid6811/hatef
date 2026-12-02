@@ -376,8 +376,7 @@ class _SubscriptionOnboardingPopupState
         await ApiClient.instance.uploadMultipart(
           '/api/tenants/register-subscription/',
           fields: payload,
-          file: _schoolLogoFile!,
-          fileFieldKey: 'logo',
+          files: {'logo': _schoolLogoFile!.path},
         );
       } else {
         await ApiClient.instance.post('/api/tenants/register-subscription/', payload);
@@ -729,7 +728,7 @@ class _SubscriptionOnboardingPopupState
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    آیکون اختصاصی: ${_schoolIcons.firstWhere((e) => e['code'] == _selectedSchoolIcon)['label']}
+                                    'آیکون اختصاصی: ${_schoolIcons.firstWhere((e) => e['code'] == _selectedSchoolIcon)['label']}',
                                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                                   ),
                                 ],

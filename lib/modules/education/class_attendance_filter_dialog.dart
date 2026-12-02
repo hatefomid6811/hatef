@@ -145,7 +145,7 @@ class _ClassAttendanceFilterDialogState
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    تاریخ انتخاب‌شده: ${widget.selectedDate.toPersianString()}
+                    'تاریخ انتخاب‌شده: ${widget.selectedDate.toPersianString()}',
                     style: TextStyle(
                       color: Colors.blueGrey.shade600,
                       fontSize: 13,

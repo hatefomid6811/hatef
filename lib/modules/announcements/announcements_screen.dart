@@ -186,8 +186,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                         item.publishedAt!.substring(0, 10),
                                         style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
                                       )
-                                    else
-                                      null,
+                                    : null,
                               ),
                             );
                           },

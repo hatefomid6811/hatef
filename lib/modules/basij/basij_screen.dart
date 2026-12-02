@@ -230,7 +230,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                     borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
                   ),
                   child: Text(
-                    گزارش تصویری رویداد شماره ${index + 1} - کادر بنفش توضیحات
+                    'گزارش تصویری رویداد شماره ${index + 1} - کادر بنفش توضیحات',
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     textAlign: TextAlign.center,
                   ),
