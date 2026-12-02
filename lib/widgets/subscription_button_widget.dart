@@ -13,7 +13,8 @@ class SubscriptionButtonWidget extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Semantics(
             button: true,
-            'label: "ثبت اشتراک"',            child: DecoratedBox(
+            label: "ثبت اشتراک",
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xffffa726), Color(0xffef6c00)],
@@ -38,7 +39,8 @@ class SubscriptionButtonWidget extends StatelessWidget {
                         Icon(Icons.card_membership_rounded, color: Colors.white, size: 22),
                         SizedBox(width: 9),
                         Text(
-                          '"ثبت اشتراک"',                          style: TextStyle(
+                          "ثبت اشتراک",
+                          style: TextStyle(
                             fontFamily: "Vazirmatn",
                             color: Colors.white,
                             fontSize: 15,

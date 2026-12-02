@@ -18,7 +18,7 @@ class TenantNotifier extends ChangeNotifier {
 }
 
 class ApiClient {
-  static final ApiClient instance = ApiClient();
+  static final ApiClient instance = ApiClient._();
   ApiClient._();
 
   String baseUrl = const String.fromEnvironment(
@@ -156,7 +156,7 @@ class ApiClient {
       h['Idempotency-Key'] = idempotencyKey;
     }
     final body = data == null ? null : jsonEncode(data);
-    final < = method.toUpperCase();
+    final m = method.toUpperCase();
     return _send(() {
       switch (m) {
         case 'PUT':
@@ -200,6 +200,14 @@ class ApiClient {
             request.files.add(
               http.MultipartFile.fromBytes(entry.key, value, filename: entry.key),
             );
+          } else if (value is List) {
+            for (final item in value) {
+              if (item is String) {
+                request.files.add(
+                  await http.MultipartFile.fromPath(entry.key, item),
+                );
+              }
+            }
           }
         }
       }

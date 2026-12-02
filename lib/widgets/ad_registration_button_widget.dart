@@ -5,6 +5,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../screens/screen_registration_subscription.dart';
+import 'subscription_button_widget.dart';
+
 /// دکمه فراخوان (CTA) با گرادیان نارنجی برای ثبت آگهی در صفحه ورود
 class AdRegistrationButtonWidget extends StatelessWidget {
   const AdRegistrationButtonWidget({super.key, this.onPressed});
@@ -66,7 +69,9 @@ class AdRegistrationButtonWidget extends StatelessWidget {
 
 /*
   ==============================================================================
-  'نحوه جانمایی و اتصال در صفحه ورود (hatef_mobile/lib/screens/login_screen.dart):',  'در ردیف پایین روی ناحیه چمن‌ها (سمت چپ در چیدمان RTL همراه با دکمه ثبت اشتراک)',  ================================================================================
+  نحوه جانمایی و اتصال در صفحه ورود (hatef_mobile/lib/screens/login_screen.dart):
+  در ردیف پایین روی ناحیه چمن‌ها (سمت چپ در چیدمان RTL همراه با دکمه ثبت اشتراک)
+  ================================================================================
 
   // در بدنه Stack اصلی صفحه ورود (login_screen.dart):
   Positioned(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../services/api_client.dart';
+import '../../services/api_client.dart';
 
 
 class WallNewspaperScreen extends StatefulWidget {

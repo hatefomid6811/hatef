@@ -49,7 +49,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
           content: const SingleChildScrollView(
             child: Text(
               "سازمان دانش‌آموزی انجمن اسلامی به عنوان تشکل رسمی دانش‌آموزی، با هدف رشد فکری، دینی و انقلابی نسل جوان در مدارس سراسر کشور فعالیت می‌کند.\n\nاین بخش به صورت متمرکز و استانی توسط ادمین والد به‌روزرسانی می‌گردد.",
-              "متن معرفی سازمان انجمن اسلامی؛ این بخش توسط ادمین والد به‌روزرسانی می‌شود.",
+            ),
           ),
           actions: [
             TextButton(
@@ -230,7 +230,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                     borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
                   ),
                   child: Text(
-                    'گزارش تصویری رویداد شماره ${index + 1} - کادر بنفش توضیحات',
+                    گزارش تصویری رویداد شماره ${index + 1} - کادر بنفش توضیحات
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     textAlign: TextAlign.center,
                   ),

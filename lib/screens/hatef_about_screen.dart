@@ -318,7 +318,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                                     Icon(Icons.verified, color: Colors.purpleAccent, size: 28),
                                                     SizedBox(height: 4),
                                                     Text(
-                                                      'بارگذاری اینماد / مجوز\n(کلیک کنید)',
+                                                      بارگذاری اینماد / مجوز\n(کلیک کنید)
                                                       style: TextStyle(color: Colors.white54, fontSize: 9),
                                                       textAlign: TextAlign.center,
                                                     ),

@@ -36,7 +36,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
   List<Map<String, String>> _competitionsItems = [
     {
       'id': '3',
-      'title': 'مسابقات قرآنی مرحله آموزشگاهی (حفظ و قرائت)',
+      title': 'مسابقات قرآنی مرحله آموزشگاهی (حفظ و قرائت)
       'date': '۵ آبان ۱۴۰۳',
       'desc': 'ثبت‌نام مسابقات قرآن، عترت و نماز دانش‌آموزی از طریق پنل هوشمند آغاز شد.',
       'image': 'assets/images/logo.webp',

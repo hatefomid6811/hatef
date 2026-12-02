@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key, this.apiClient});
-  final dynamic apiClient;
+  const SupportScreen({super.key});
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -15,7 +14,11 @@ class _SupportScreenState extends State<SupportScreen> {
   List<dynamic> _tickets = [];
 
   static const _statusLabels = {
-    '"open": "باز"',    '"in_progress": "در حال بررسی"',    '"resolved": "حل‌شده"',    '"closed": "بسته شده"',  };
+    "open": "باز",
+    "in_progress": "در حال بررسی",
+    "resolved": "حل‌شده",
+    "closed": "بسته شده",
+  };
 
   static const _statusColors = {
     "open": Colors.orange,

@@ -41,7 +41,8 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      'appBar: AppBar(title: Text("سامانه ثبت آگهی - هاتف"))',      body: Column(
+      appBar: AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
+      body: Column(
         children: [
           // اسلایدر ۳ طرح گرافیکی زیرین تحت مدیریت سوپرادمین
           SizedBox(
@@ -55,7 +56,8 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
                   color: Colors.blue[(index + 1) * 100],
                   child: Center(
                     child: Text(
-                      '"طرح گرافیکی شماره ${index + 1} (مدیریت سوپرادمین)"',                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      "طرح گرافیکی شماره ${index + 1} (مدیریت سوپرادمین)",
+                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
                 );
@@ -68,7 +70,8 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(minimumSize: Size(double.infinity, 50)),
               onPressed: () => showAdSubmissionFlowDialog(context),
-              'child: Text("شروع ثبت آگهی جدید", style: TextStyle(fontSize: 16))',            ),
+              child: Text("شروع ثبت آگهی جدید", style: TextStyle(fontSize: 16)),
+            ),
           ),
         ],
       ),
@@ -125,7 +128,8 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              'Text("ثبت آگهی - مرحله $_currentStep از ۳", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))',              IconButton(icon: Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+              Text("ثبت آگهی - مرحله $_currentStep از ۳", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              IconButton(icon: Icon(Icons.close), onPressed: () => Navigator.pop(context)),
             ],
           ),
           Divider(),
@@ -149,31 +153,37 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
       children: [
         TextField(
           controller: _fullNameController,
-          'decoration: InputDecoration(labelText: "نام و نام خانوادگی", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "نام و نام خانوادگی", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         TextField(
           controller: _nationalIdController,
           keyboardType: TextInputType.number,
-          'decoration: InputDecoration(labelText: "کد ملی", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "کد ملی", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         TextField(
           controller: _mobileController,
           keyboardType: TextInputType.phone,
-          'decoration: InputDecoration(labelText: "شماره موبایل (بدون نیاز به راستی‌آزمایی تطابق)", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "شماره موبایل (بدون نیاز به راستی‌آزمایی تطابق)", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         TextField(
           controller: _brandNameController,
-          'decoration: InputDecoration(labelText: "نام برند کسب و کار", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "نام برند کسب و کار", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 30),
         ElevatedButton(
           style: ElevatedButton.styleFrom(minimumSize: Size(double.infinity, 45)),
           onPressed: () {
             if (_fullNameController.text.isEmpty || _mobileController.text.isEmpty) {
-              'ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("لطفاً فیلدهای ضروری را پر کنید")));',              return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("لطفاً فیلدهای ضروری را پر کنید")));
+              return;
             }
             setState(() => _currentStep = 2);
           },
-          'child: Text("بعدی")',        ),
+          child: Text("بعدی"),
+        ),
       ],
     );
   }
@@ -187,39 +197,46 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
       children: [
         TextField(
           controller: _adTitleController,
-          'decoration: InputDecoration(labelText: "عنوان آگهی (به صورت دستی)", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "عنوان آگهی (به صورت دستی)", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         DropdownButtonFormField<String>(
           value: _selectedScope,
-          'items: ["ملی", "استانی", "شهر"].map((scope) {',            return DropdownMenuItem(value: scope, child: Text(scope));
+          items: ["ملی", "استانی", "شهر"].map((scope) {
+            return DropdownMenuItem(value: scope, child: Text(scope));
           }).toList(),
           onChanged: (val) => setState(() => _selectedScope = val!),
-          'decoration: InputDecoration(labelText: "محدوده نمایش", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "محدوده نمایش", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         DropdownButtonFormField<String>(
           value: _selectedPlacement,
-          'items: ["صفحه اول", "صفحه دوم", "بنر ویژه هدر"].map((placement) {',            return DropdownMenuItem(value: placement, child: Text(placement));
+          items: ["صفحه اول", "صفحه دوم", "بنر ویژه هدر"].map((placement) {
+            return DropdownMenuItem(value: placement, child: Text(placement));
           }).toList(),
           onChanged: (val) => setState(() => _selectedPlacement = val!),
-          'decoration: InputDecoration(labelText: "انتخاب جایگاه نشر (داینامیک سوپرادمین)", border: OutlineInputBorder())',        ),
+          decoration: InputDecoration(labelText: "انتخاب جایگاه نشر (داینامیک سوپرادمین)", border: OutlineInputBorder()),
+        ),
         SizedBox(height: 15),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            'Text("تاریخ نشر (شمسی): $formattedDateString", style: TextStyle(fontWeight: FontWeight.bold))',            TextButton(
+            Text("تاریخ نشر (شمسی): $formattedDateString", style: TextStyle(fontWeight: FontWeight.bold)),
+            TextButton(
               onPressed: () async {
-                // استفاده از دیالوگ انتخاب تقویم شمسی
-                Jalali? picked = await showPersianDatePicker(
+                // انتخاب تاریخ از تقویم میلادی و تبدیل به شمسی
+                final DateTime? picked = await showDatePicker(
                   context: context,
-                  initialDate: _selectedJalaliDate,
-                  firstDate: Jalali(1400, 1, 1),
-                  lastDate: Jalali(1410, 12, 29),
+                  initialDate: _selectedJalaliDate.toDateTime(),
+                  firstDate: Jalali(1400, 1, 1).toDateTime(),
+                  lastDate: Jalali(1410, 12, 29).toDateTime(),
                 );
                 if (picked != null) {
-                  setState(() => _selectedJalaliDate = picked);
+                  setState(() => _selectedJalaliDate = Jalali.fromDateTime(picked));
                 }
               },
-              'child: Text("انتخاب از تقویم شمسی")',            ),
+              child: Text("انتخاب از تقویم شمسی"),
+            ),
           ],
         ),
         SizedBox(height: 30),
@@ -228,18 +245,21 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
             Expanded(
               child: OutlinedButton(
                 onPressed: () => setState(() => _currentStep = 1),
-                'child: Text("بازگشت")',              ),
+                child: Text("بازگشت"),
+              ),
             ),
             SizedBox(width: 15),
             Expanded(
               child: ElevatedButton(
                 onPressed: () {
                   if (_adTitleController.text.isEmpty) {
-                    'ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("عنوان آگهی الزامی است")));',                    return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("عنوان آگهی الزامی است")));
+                    return;
                   }
                   setState(() => _currentStep = 3);
                 },
-                'child: Text("تایید و پیش‌فاکتور")',              ),
+                child: Text("تایید و پیش‌فاکتور"),
+              ),
             ),
           ],
         ),
@@ -255,7 +275,8 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        'Text("پیش‌فاکتور نهایی اطلاعات ثبت‌شده:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))',        SizedBox(height: 10),
+        Text("پیش‌فاکتور نهایی اطلاعات ثبت‌شده:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        SizedBox(height: 10),
         Card(
           elevation: 2,
           child: Padding(
@@ -263,8 +284,16 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                'Text("نام کامل: ${_fullNameController.text}")',                'Text("کد ملی: ${_nationalIdController.text}")',                'Text("شماره موبایل: ${_mobileController.text}")',                'Text("برند کسب‌وکار: ${_brandNameController.text}")',                Divider(),
-                'Text("عنوان آگهی: ${_adTitleController.text}")',                'Text("محدوده نمایش: $_selectedScope")',                'Text("جایگاه نشر: $_selectedPlacement")',                'Text("تاریخ نشر (شمسی): $dateStr")',              ],
+                Text("نام کامل: ${_fullNameController.text}"),
+                Text("کد ملی: ${_nationalIdController.text}"),
+                Text("شماره موبایل: ${_mobileController.text}"),
+                Text("برند کسب‌وکار: ${_brandNameController.text}"),
+                Divider(),
+                Text("عنوان آگهی: ${_adTitleController.text}"),
+                Text("محدوده نمایش: $_selectedScope"),
+                Text("جایگاه نشر: $_selectedPlacement"),
+                Text("تاریخ نشر (شمسی): $dateStr"),
+              ],
             ),
           ),
         ),
@@ -276,14 +305,16 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => setState(() => _currentStep = 2),
-                      'child: Text("ویرایش")',                    ),
+                      child: Text("ویرایش"),
+                    ),
                   ),
                   SizedBox(width: 15),
                   Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                       onPressed: _processPaymentAndSubmit,
-                      'child: Text("تایید و انتقال به درگاه پرداخت", style: TextStyle(color: Colors.white))',                    ),
+                      child: Text("تایید و انتقال به درگاه پرداخت", style: TextStyle(color: Colors.white)),
+                    ),
                   ),
                 ],
               ),
@@ -302,12 +333,19 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
 
     // متن پیامک ارسالی خودکار پس از پرداخت موفق:
     /*
-    '«کاربر گرامی، آگهی شما با موفقیت ثبت و پرداخت گردید.',    'عنوان آگهی: ${_adTitleController.text}',    'محدوده نشر: $_selectedScope',    'جایگاه نشر: $_selectedPlacement',    'تاریخ نشر: $dateStr',    'با تشکر از اعتماد شما - سامانه هاتف»',    */
+    «کاربر گرامی، آگهی شما با موفقیت ثبت و پرداخت گردید.
+    عنوان آگهی: ${_adTitleController.text}
+    محدوده نشر: $_selectedScope
+    جایگاه نشر: $_selectedPlacement
+    تاریخ نشر: $dateStr
+    با تشکر از اعتماد شما - سامانه هاتف»
+    */
 
     setState(() => _isLoading = false);
     Navigator.pop(context);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      'SnackBar(content: Text("پرداخت موفق و پیامک تایید با تاریخ شمسی ارسال شد."))',    );
+      SnackBar(content: Text("پرداخت موفق و پیامک تایید با تاریخ شمسی ارسال شد.")),
+    );
   }
 }

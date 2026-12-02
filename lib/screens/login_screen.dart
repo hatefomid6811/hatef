@@ -594,7 +594,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (_remainingSeconds > 0)
                               Text(
                                 'ارسال مجدد تا '
-                                '${_formatRemainingTime(_remainingSeconds)}',
+                                ${_formatRemainingTime(_remainingSeconds)}
                                 style:
                                     theme.textTheme.bodySmall?.copyWith(
                                   color: theme

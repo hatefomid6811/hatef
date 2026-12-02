@@ -74,7 +74,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       });
     } catch (e) {
       setState(() {
-        '_error = "خطا در دریافت اطلاعیه‌ها: $e";',        _loading = false;
+        _error = "خطا در دریافت اطلاعیه‌ها: $e";
+        _loading = false;
       });
     }
   }
@@ -107,11 +108,13 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        'title: const Text("اعلانات و اخبار مدرسه")',        actions: [
+        title: const Text("اعلانات و اخبار مدرسه"),
+        actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _fetchAnnouncements,
-            'tooltip: "بارگذاری مجدد"',          ),
+            tooltip: "بارگذاری مجدد",
+          ),
         ],
       ),
       body: Directionality(
@@ -130,13 +133,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           FilledButton.icon(
                             onPressed: _fetchAnnouncements,
                             icon: const Icon(Icons.refresh),
-                            'label: const Text("تلاش مجدد")',                          ),
+                            label: const Text("تلاش مجدد"),
+                          ),
                         ],
                       ),
                     ),
                   )
                 : _announcements.isEmpty
-                    '? const Center(child: Text("هیچ اطلاعیه‌ای ثبت نشده است."))',                    : RefreshIndicator(
+                    ? const Center(child: Text("هیچ اطلاعیه‌ای ثبت نشده است."))
+                    : RefreshIndicator(
                         onRefresh: _fetchAnnouncements,
                         child: ListView.separated(
                           padding: const EdgeInsets.all(16),

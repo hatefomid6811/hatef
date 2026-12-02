@@ -80,8 +80,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmButtonText: 'خروج',
       onConfirm: () async {
         try {
-          
           // پاک‌سازی نشست امن از طریق ApiClient
+          await ApiClient.instance.clearToken();
         } catch (_) {
           // در صورت بروز خطا در پاک‌سازی سیستمی، مستقیماً به صفحه ورود هدایت می‌شویم
         }
@@ -135,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const SizedBox(height: AppUiStandards.space12),
                         Text(
-                          '${_userData?['first_name'] ?? ''} ${_userData?['last_name'] ?? ''}',
+                          ${_userData?['first_name'] ?? ''} ${_userData?['last_name'] ?? ''}
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),

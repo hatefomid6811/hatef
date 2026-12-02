@@ -729,7 +729,7 @@ class _SubscriptionOnboardingPopupState
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    'آیکون اختصاصی: ${_schoolIcons.firstWhere((e) => e['code'] == _selectedSchoolIcon)['label']}',
+                                    آیکون اختصاصی: ${_schoolIcons.firstWhere((e) => e['code'] == _selectedSchoolIcon)['label']}
                                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                                   ),
                                 ],

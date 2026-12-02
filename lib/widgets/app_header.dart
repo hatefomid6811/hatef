@@ -7,7 +7,8 @@ import "ticker.dart";
 /// The school identity is loaded from the backend resolved by school id /
 /// X-Tenant-ID (white-label), so each tenant sees its own name and theme.
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
-  const SchoolHeader({super.key, String title = "هاتف", VoidCallback? onSupportTap}) : title = title, onSupportTap = onSupportTap;
+  const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
+  final String title;
   final VoidCallback? onSupportTap;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 36);
@@ -20,7 +21,11 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   String _ticker = "";
 
   static const defaultTicker = [
-    '"به سامانه هاتف خوش آمدید"',    '"اعلانات مهم مدرسه را هر روز دنبال کنید"',    '"پشتیبانی تلگرام هاتف در دسترس شماست"',    '"کلاس‌های آنلاین اسکای‌روم فعال است"',  ];
+    "به سامانه هاتف خوش آمدید",
+    "اعلانات مهم مدرسه را هر روز دنبال کنید",
+    "پشتیبانی تلگرام هاتف در دسترس شماست",
+    "کلاس‌های آنلاین اسکای‌روم فعال است",
+  ];
 
   @override
   void initState() {
@@ -61,7 +66,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       ]),
       actions: [
         IconButton(
-          'tooltip: "پشتیبانی تلگرام"',          icon: const Icon(Icons.support_agent),
+          tooltip: "پشتیبانی تلگرام",
+          icon: const Icon(Icons.support_agent),
           onPressed: widget.onSupportTap,
         ),
       ],

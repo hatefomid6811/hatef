@@ -30,7 +30,7 @@ class _AbsenteesReportDialogState extends State<AbsenteesReportDialog> {
 
       // فراخوانی API حضور و غیاب با فیلتر تاریخ و وضعیت غایب
       final response = await ApiClient.instance.get(
-        '/api/v1/education/attendance/?date=${widget.dateStr}&status=absent',
+        /api/v1/education/attendance/?date=${widget.dateStr}&status=absent
       );
 
       if (response != null) {
@@ -80,7 +80,7 @@ class _AbsenteesReportDialogState extends State<AbsenteesReportDialog> {
                           // استخراج امن اطلاعات با انعطاف‌پذیری در کلیدها
                           final studentName = item['student_name'] ?? 
                                               item['student']?['full_name'] ?? 
-                                              'دانش‌آموز #${item['student_id'] ?? item['student'] ?? ''}';
+                                              دانش‌آموز #${item['student_id'] ?? item['student'] ?? ''}
                           
                           final period = item['period'] ?? 'نامشخص';
                           final status = item['status'] ?? 'absent';

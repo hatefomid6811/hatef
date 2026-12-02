@@ -225,7 +225,7 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: _liveSessions.length,
                           itemBuilder: (context, index) {
-                            final session = secret-9e5b2bc1];
+                            final session = _liveSessions[index];
                             final title = session['title']?.toString() ?? 'کلاس آنلاین';
                             final effectiveLabel = session['effective_status_label']?.toString() ?? 'در حال برگزاری';
                             final effectiveStatus = session['effective_status']?.toString() ?? 'live';

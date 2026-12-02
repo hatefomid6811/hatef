@@ -102,6 +102,41 @@ class AppUiStandards {
       ),
     ];
   }
+  /// دکوریشن کارت بر اساس تم فعلی (میان‌بر برای صفحاتی که فقط ThemeData دارند).
+  static BoxDecoration cardDecoration(ThemeData theme) {
+    final bool isDark = theme.brightness == Brightness.dark;
+    return BoxDecoration(
+      color: theme.cardColor,
+      borderRadius: BorderRadius.circular(cardRadius),
+      border: Border.all(
+        color: isDark
+            ? Colors.white.withOpacity(0.12)
+            : Colors.black.withOpacity(0.08),
+      ),
+    );
+  }
+
+  /// دکوریشن استاندارد فیلدهای ورودی.
+  static InputDecoration inputDecoration(
+    String label, {
+    IconData? icon,
+    String? hint,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon),
+      suffixIcon: suffixIcon,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(controlBorderRadius),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: space12,
+        vertical: space12,
+      ),
+    );
+  }
 }
 
 /// ابزار مشترک رعایت تنظیمات کاهش حرکت کاربر.
@@ -129,4 +164,27 @@ class ReducedMotionHelper {
         ? Duration.zero
         : normalDuration;
   }
+}
+
+/// پالت رنگ مشترک هاتف.
+class AppColors {
+  AppColors._();
+
+  static const Color primary = Color(0xFF2EA8FF);
+  static const Color success = Color(0xFF00C853);
+  static const Color error = Color(0xFFE53935);
+  static const Color warning = Color(0xFFFFA000);
+  static const Color surface = Color(0xFF0B0B0B);
+}
+
+/// سبک‌های متنی مشترک هاتف.
+class AppTextStyles {
+  AppTextStyles._();
+
+  static const TextStyle titleMedium = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const TextStyle bodyMedium = TextStyle(fontSize: 14.0);
 }

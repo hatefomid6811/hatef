@@ -152,7 +152,7 @@ class _SubscriptionTariffsScreenState extends State<SubscriptionTariffsScreen> {
                 const Divider(height: 28),
                 _buildInvoiceRow(
                   'مبلغ کل و نهایی پرداخت:',
-                  '${_formatCurrency(tariff.finalPayableAmount)} تومان',
+                  ${_formatCurrency(tariff.finalPayableAmount)} تومان
                   isBold: true,
                   valueColor: Colors.green.shade700,
                   fontSize: 18,
@@ -292,7 +292,7 @@ class _SubscriptionTariffsScreenState extends State<SubscriptionTariffsScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${t.durationDays} روزه',
+                              ${t.durationDays} روزه
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -310,7 +310,7 @@ class _SubscriptionTariffsScreenState extends State<SubscriptionTariffsScreen> {
                         children: [
                           const Text('مبلغ کل با احتساب مالیات:', style: TextStyle(fontSize: 13, color: Colors.grey)),
                           Text(
-                            '${_formatCurrency(t.finalPayableAmount)} تومان',
+                            ${_formatCurrency(t.finalPayableAmount)} تومان
                             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xff2e7d32)),
                           ),
                         ],

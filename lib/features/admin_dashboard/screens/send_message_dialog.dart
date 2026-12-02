@@ -71,7 +71,7 @@ class _SendMessageDialogState extends State<SendMessageDialog> {
         child: Form(
           key: _formKey,
           child: Column(
-            mainAxisSize: MethodAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(
                 controller: _bodyController,

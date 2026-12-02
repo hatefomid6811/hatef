@@ -19,7 +19,11 @@ jobs:
           cache: true
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.hatef
+      - name: Add INTERNET permission to release manifest
+        run: python3 -c "p='android/app/src/main/AndroidManifest.xml'; s=open(p,encoding='utf-8').read(); perm='    <uses-permission android:name=\"android.permission.INTERNET\"/>\n'; s = s if 'android.permission.INTERNET' in s else s.replace('<application', perm + '    <application', 1); open(p,'w',encoding='utf-8').write(s)"
       - run: flutter pub get
+      - name: Generate drift database code
+        run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
