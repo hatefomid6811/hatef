@@ -32,6 +32,4 @@ class AdTariff {
     priceToman: int.tryParse((json["price_toman"] ?? "0").toString()) ?? 0,
   );
 
-  String get scopeLabel => switch (scope) { "NATIONAL" => "سراسری", "PROVINCE" => "استانی", "CITY" => "شهری", _ => scope };
-  String get placementLabel => switch (placement) { "HOME_SLIDER" => "اسلایدر صفحه اصلی", "ANNOUNCEMENTS" => "اعلان‌ها", "BETWEEN_MODULES" => "بین ماژول‌ها", _ => placement };
-}
+  'String get scopeLabel => switch (scope) { "NATIONAL" => "سراسری", "PROVINCE" => "استانی", "CITY" => "شهری", _ => scope };',  'String get placementLabel => switch (placement) { "HOME_SLIDER" => "اسلایدر صفحه اصلی", "ANNOUNCEMENTS" => "اعلان‌ها", "BETWEEN_MODULES" => "بین ماژول‌ها", _ => placement };',}

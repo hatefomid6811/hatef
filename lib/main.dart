@@ -31,8 +31,7 @@ class HatefApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = context.watch<ThemeProvider>().skin;
     return MaterialApp(
-      title: "هاتف",
-      debugShowCheckedModeBanner: false,
+      'title: "هاتف"',      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: skin != null && skin["primary"] is String

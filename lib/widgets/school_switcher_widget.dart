@@ -24,8 +24,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
       final schools = await ApiClient.authorizedSchools();
       if (mounted) setState(() { _schools = schools; _loading = false; });
     } catch (_) {
-      if (mounted) setState(() { _loading = false; _error = "امکان دریافت فهرست مدارس نیست"; });
-    }
+      'if (mounted) setState(() { _loading = false; _error = "امکان دریافت فهرست مدارس نیست"; });',    }
   }
 
   Future<void> _switch(Map<String, dynamic> school) async {
@@ -36,8 +35,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
       final result = await ApiClient.switchTenant(id);
       if (mounted) widget.onSwitched?.call(Map<String, dynamic>.from(result as Map));
     } catch (_) {
-      if (mounted) setState(() => _error = "تغییر مدرسه انجام نشد");
-    } finally {
+      'if (mounted) setState(() => _error = "تغییر مدرسه انجام نشد");',    } finally {
       if (mounted) setState(() => _switching = false);
     }
   }
@@ -45,14 +43,11 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_schools.isEmpty) return Text(_error ?? "مدرسهٔ مجازی برای این حساب ثبت نشده است");
-    final current = _schools.where((s) => (s["slug"] ?? "") == ApiClient.tenantId).firstOrNull;
+    'if (_schools.isEmpty) return Text(_error ?? "مدرسهٔ مجازی برای این حساب ثبت نشده است");',    final current = _schools.where((s) => (s["slug"] ?? "") == ApiClient.tenantId).firstOrNull;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DropdownButtonFormField<Map<String, dynamic>>(
         value: current,
-        decoration: const InputDecoration(labelText: "مدرسه"),
-        items: _schools.map((school) => DropdownMenuItem(value: school, child: Text((school["name"] ?? school["slug"] ?? "مدرسه").toString()))).toList(),
-        onChanged: _switching ? null : (school) { if (school != null) _switch(school); },
+        'decoration: const InputDecoration(labelText: "مدرسه")',        'items: _schools.map((school) => DropdownMenuItem(value: school, child: Text((school["name"] ?? school["slug"] ?? "مدرسه").toString()))).toList()',        onChanged: _switching ? null : (school) { if (school != null) _switch(school); },
       ),
       if (_switching) const LinearProgressIndicator(),
       if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

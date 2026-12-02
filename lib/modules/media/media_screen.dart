@@ -5,9 +5,7 @@ import 'digital_magazine_screen.dart';
 import 'gallery_detail_screen.dart';
 
 
-class رسانهونشریهScreen extends StatelessWidget {
-  const رسانهونشریهScreen({super.key});
-
+'class رسانهونشریهScreen extends StatelessWidget {',  'const رسانهونشریهScreen({super.key});',
 
   @override
   Widget build(BuildContext context) => Scaffold(

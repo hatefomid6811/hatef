@@ -14,11 +14,7 @@ class _SupportScreenState extends State<SupportScreen> {
   List<dynamic> _tickets = [];
 
   static const _statusLabels = {
-    "open": "باز",
-    "in_progress": "در حال بررسی",
-    "resolved": "حل‌شده",
-    "closed": "بسته شده",
-  };
+    '"open": "باز"',    '"in_progress": "در حال بررسی"',    '"resolved": "حل‌شده"',    '"closed": "بسته شده"',  };
 
   static const _statusColors = {
     "open": Colors.orange,
