@@ -6,7 +6,7 @@ import "../services/banner_service.dart";
 /// Banner slider: exactly 3 slides, 3-second autoplay, tap opens telegram
 /// support, and each slide shows its public view count visible to everyone.
 class BannerSlider extends StatefulWidget {
-  const BannerSlider({super.key, required this.service});
+  const BannerSlider({super.key, required BannerService bannerService}) : service = bannerService;
   final BannerService service;
 
   @override
