@@ -1,0 +1,42 @@
+name: hatef_mobile
+description: Hatef school app (Faz4mad01) - Phase 4 navigation and announcements.
+publish_to: "none"
+version: 0.8.0
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  provider: ^6.1.0
+  shared_preferences: ^2.2.0
+  flutter_secure_storage: ^9.0.0
+  cached_network_image: ^3.3.1
+  url_launcher: ^6.2.4
+  image_picker: ^1.1.2
+  file_picker: ^8.0.0
+  table_calendar: ^3.1.2
+  
+  # اضافه‌شده برای Offline-First
+  drift: ^2.14.1
+  sqlite3_flutter_libs: ^0.5.20
+  connectivity_plus: ^5.0.2
+  path_provider: ^2.1.1
+  path: ^1.8.3
+  uuid: ^4.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  drift_dev: ^2.14.1
+  build_runner: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.webp
+    - assets/images/photo_1792589527432.webp
+    - assets/images/photo_1794316263650.webp
+    - assets/images/photo_1794342306279.webp
+    - assets/images/urgent_news.webp

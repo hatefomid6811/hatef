@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="سامانه مدیریت هوشمند مدارس هاتف">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+  <!-- PWA & Apple Meta Tags -->
+  <link rel="manifest" href="manifest.json?v=9630">
+  <meta name="theme-color" content="#1976D2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="هاتف">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="icons/Icon-192.png">
+
+  <title>هاتف | سامانه مدیریت هوشمند مدارس</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0f19;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .splash-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .splash-logo {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      animation: floatPulse 2.5s infinite ease-in-out;
+    }
+    .loading-bar {
+      width: 160px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .loading-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 40%;
+      background: linear-gradient(90deg, #1976D2, #64B5F6);
+      border-radius: 4px;
+      animation: modernIndeterminate 1.8s infinite ease-in-out;
+    }
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 8px 16px rgba(25, 118, 210, 0.2)); }
+      50% { transform: translateY(-6px) scale(1.02); filter: drop-shadow(0 14px 24px rgba(25, 118, 210, 0.35)); }
+    }
+    @keyframes modernIndeterminate {
+      0% { left: -40%; width: 40%; }
+      50% { left: 40%; width: 60%; }
+      100% { left: 100%; width: 40%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash-container" id="loading-container">
+    <img src="logo.webp" alt="Hatef Logo" class="splash-logo" onerror="this.src='icons/Icon-192.png'">
+    <div class="loading-bar"></div>
+  </div>
+
+  <!-- Cache-busting added for flutter.js -->
+  <script src="flutter.js?v=9630" defer></script>
+  <script>
+    // 1. ثبت استاندارد Service Worker با مکانیزم نسخه برای جلوگیری از ماندن در کش قدیمی
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js?v=9630')
+          .then(function (reg) {
+            console.log('Hatef PWA ServiceWorker registered with scope:', reg.scope);
+            // بررسی به‌روزرسانی در صورت انتشار نسخه جدید
+            reg.onupdatefound = function() {
+              const installingWorker = reg.installing;
+              if (installingWorker) {
+                installingWorker.onstatechange = function() {
+                  if (installingWorker.state === 'installed') {
+                    if (navigator.serviceWorker.controller) {
+                      console.log('New content is available; please refresh.');
+                    }
+                  }
+                };
+              }
+            };
+          })
+          .catch(function (err) {
+            console.warn('Hatef ServiceWorker registration failed:', err);
+          });
+      });
+    }
+
+    // 2. بارگذاری موتور فلاتر با افکت زیبای اسپلش اسکرین
+    window.addEventListener('load', function(ev) {
+      const DISPLAY_TIME = 2000;
+      const startTime = Date.now();
+
+      _flutter.loader.loadEntrypoint({
+        onEntrypointLoaded: function(engineInitializer) {
+          engineInitializer.initializeEngine().then(function(appRunner) {
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, DISPLAY_TIME - elapsed);
+
+            setTimeout(function() {
+              const loader = document.getElementById('loading-container');
+              if (loader) {
+                loader.style.opacity = '0';
+                loader.style.transition = 'opacity 0.4s ease';
+                setTimeout(() => loader.remove(), 400);
+              }
+              appRunner.runApp();
+            }, remaining);
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
