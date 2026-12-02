@@ -466,7 +466,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            const TickerWidget(),
+            const Ticker(text: 'خبر فوری'),
             BannerSlider(bannerService: BannerService(apiClient)),
             const SizedBox(height: 30),
             Center(
