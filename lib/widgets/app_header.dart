@@ -7,7 +7,7 @@ import "ticker.dart";
 /// The school identity is loaded from the backend resolved by school id /
 /// X-Tenant-ID (white-label), so each tenant sees its own name and theme.
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
-  'const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});',  final String title;
+  const SchoolHeader({super.key, String title = "هاتف", VoidCallback? onSupportTap}) : title = title, onSupportTap = onSupportTap;
   final VoidCallback? onSupportTap;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 36);
