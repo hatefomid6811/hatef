@@ -105,3 +105,4 @@ auth: false,
 return result is Map && !result.containsKey('error');
   }
 }
+}
