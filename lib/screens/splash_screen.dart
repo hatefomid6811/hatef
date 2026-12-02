@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   Future<void> _initializeApp() async {
     try {
-      await ApiClient.init();
+      await ApiClient.instance.init();
     } catch (_) {}
 
     // تاخیر ۲۷۰۰ میلی‌ثانیه‌ای برای تکمیل انیمیشن سینمایی

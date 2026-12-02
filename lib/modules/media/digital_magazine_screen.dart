@@ -23,7 +23,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
 
   Future<void> _fetchMagazines() async {
     try {
-      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
+      final response = await ApiClient.instance.get('/api/v1/magazines/', auth: true);
       if (!mounted) return;
       
       setState(() {

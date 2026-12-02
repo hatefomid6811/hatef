@@ -70,7 +70,7 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
     try {
       
       // درخواست به endpoint واقعی جلسات زنده اسکای‌روم
-      final response = await ApiClient.get('/api/v1/sessions/?effective_status=live');
+      final response = await ApiClient.instance.get('/api/v1/sessions/?effective_status=live');
       
       List<Map<String, dynamic>> parsedList = [];
       if (response is Map && response.containsKey('results')) {

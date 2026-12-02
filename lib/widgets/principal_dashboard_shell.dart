@@ -10,7 +10,7 @@ class PrincipalDashboardShell extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('داشبورد مدیر')),
       body: FutureBuilder<dynamic>(
-        future: ApiClient.authorizedSchools(),
+        future: ApiClient.instance.authorizedSchools(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

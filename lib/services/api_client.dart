@@ -18,23 +18,24 @@ class TenantNotifier extends ChangeNotifier {
 }
 
 class ApiClient {
+  static final ApiClient instance = ApiClient();
   ApiClient._();
 
-  static String baseUrl = const String.fromEnvironment(
+  String baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:8000',
   );
 
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  final FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  static String? token;
-  static String? tenantId;
+  String? token;
+  String? tenantId;
 
-  static final TenantNotifier tenantChanges = TenantNotifier();
+  final TenantNotifier tenantChanges = TenantNotifier();
 
-  static const Duration _timeout = Duration(seconds: 30);
+  final Duration _timeout = Duration(seconds: 30);
 
-  static Map<String, String> headers() {
+  Map<String, String> headers() {
     final h = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -44,7 +45,7 @@ class ApiClient {
     return h;
   }
 
-  static Future<void> init() async {
+  Future<void> init() async {
     try {
       token = await _storage.read(key: 'auth_token');
       tenantId = await _storage.read(key: 'tenant_id');
@@ -52,7 +53,7 @@ class ApiClient {
     tenantId ??= 'hatef';
   }
 
-  static Future<String?> getToken() async {
+  Future<String?> getToken() async {
     if (token == null) {
       try {
         token = await _storage.read(key: 'auth_token');
@@ -61,7 +62,7 @@ class ApiClient {
     return token;
   }
 
-  static Future<void> setToken(String? value) async {
+  Future<void> setToken(String? value) async {
     token = value;
     try {
       if (value == null || value.isEmpty) {
@@ -72,9 +73,9 @@ class ApiClient {
     } catch (_) {}
   }
 
-  static Future<void> clearToken() => setToken(null);
+  Future<void> clearToken() => setToken(null);
 
-  static Future<void> setTenantId(String? value) async {
+  Future<void> setTenantId(String? value) async {
     tenantId = value;
     try {
       if (value == null || value.isEmpty) {
@@ -86,12 +87,12 @@ class ApiClient {
     tenantChanges.notify();
   }
 
-  static Uri _uri(String endpoint) {
+  Uri _uri(String endpoint) {
     final path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
     return Uri.parse('$baseUrl$path');
   }
 
-  static dynamic _decode(http.Response response) {
+  dynamic _decode(http.Response response) {
     if (response.bodyBytes.isEmpty) return null;
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (text.isEmpty) return null;
@@ -102,7 +103,7 @@ class ApiClient {
     }
   }
 
-  static Future<dynamic> _send(Future<http.Response> Function() request) async {
+  Future<dynamic> _send(Future<http.Response> Function() request) async {
     try {
       final response = await request().timeout(_timeout);
       final body = _decode(response);
@@ -116,11 +117,11 @@ class ApiClient {
     }
   }
 
-  static Future<dynamic> get(String endpoint, {bool auth = true}) {
+  Future<dynamic> get(String endpoint, {bool auth = true}) {
     return _send(() => http.get(_uri(endpoint), headers: headers()));
   }
 
-  static Future<dynamic> post(
+  Future<dynamic> post(
     String endpoint,
     Map<String, dynamic> data, {
     bool auth = true,
@@ -132,7 +133,7 @@ class ApiClient {
         ));
   }
 
-  static Future<dynamic> put(
+  Future<dynamic> put(
     String endpoint,
     Map<String, dynamic> data, {
     bool auth = true,
@@ -144,7 +145,7 @@ class ApiClient {
         ));
   }
 
-  static Future<dynamic> requestWithIdempotency({
+  Future<dynamic> requestWithIdempotency({
     required String endpoint,
     required String method,
     dynamic data,
@@ -172,7 +173,7 @@ class ApiClient {
     });
   }
 
-  static Future<dynamic> uploadMultipart(
+  Future<dynamic> uploadMultipart(
     String endpoint, {
     Map<String, dynamic> fields = const <String, dynamic>{},
     Map<String, dynamic>? files,
@@ -210,11 +211,11 @@ class ApiClient {
     }
   }
 
-  static Future<dynamic> requestOtp(String phone) {
+  Future<dynamic> requestOtp(String phone) {
     return post('/api/v1/auth/request-otp/', {'phone': phone}, auth: false);
   }
 
-  static Future<dynamic> verifyOtp(String phone, String code) async {
+  Future<dynamic> verifyOtp(String phone, String code) async {
     final result = await post(
       '/api/v1/auth/verify-otp/',
       {'phone': phone, 'code': code},
@@ -226,7 +227,7 @@ class ApiClient {
     return result;
   }
 
-  static Future<dynamic> switchTenant(dynamic id) async {
+  Future<dynamic> switchTenant(dynamic id) async {
     final result = await post('/api/v1/tenants/switch/', {'tenant_id': id});
     if (result is Map && result['token'] is String) {
       await setToken(result['token'] as String);
@@ -235,7 +236,7 @@ class ApiClient {
     return result;
   }
 
-  static Future<List<dynamic>> authorizedSchools() async {
+  Future<List<dynamic>> authorizedSchools() async {
     final result = await get('/api/v1/tenants/authorized-schools/');
     if (result is List) return result;
     if (result is Map && result['results'] is List) {
@@ -244,15 +245,15 @@ class ApiClient {
     return <dynamic>[];
   }
 
-  static Future<dynamic> getActiveUrgentNews() => get('/api/v1/urgent-news/active/');
+  Future<dynamic> getActiveUrgentNews() => get('/api/v1/urgent-news/active/');
 
-  static Future<dynamic> getUnreadUrgentNews() => get('/api/v1/urgent-news/unread/');
+  Future<dynamic> getUnreadUrgentNews() => get('/api/v1/urgent-news/unread/');
 
-  static Future<dynamic> markUrgentNewsAsRead() {
+  Future<dynamic> markUrgentNewsAsRead() {
     return post('/api/v1/urgent-news/mark-read/', const <String, dynamic>{});
   }
 
-  static Future<bool> submitSubscriptionRequest({
+  Future<bool> submitSubscriptionRequest({
     required String applicantName,
     required String nationalId,
     required String phone,

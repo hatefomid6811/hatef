@@ -30,7 +30,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
   Future<void> _load() async {
     try {
-      final data = await ApiClient.get("/api/v1/tenant/ticker/", auth: false);
+      final data = await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
       if (!mounted) return;
       setState(() {
         _tenant = data;

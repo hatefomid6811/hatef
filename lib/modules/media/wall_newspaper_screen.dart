@@ -23,7 +23,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Future<void> _fetchWallNewspaperFromBackend() async {
     try {
       // مسیر اجرایی استاندارد API (اصلاح کامنت قدیمی /api/media/magazines/)
-      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
+      final response = await ApiClient.instance.get('/api/v1/magazines/', auth: true);
       
       if (!mounted) return;
 

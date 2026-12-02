@@ -34,7 +34,7 @@ class _SendMessageDialogState extends State<SendMessageDialog> {
     });
 
     try {
-      await ApiClient.post('/api/v1/messages/', {
+      await ApiClient.instance.post('/api/v1/messages/', {
         'thread': widget.threadId,
         'body': _bodyController.text.trim(),
       });

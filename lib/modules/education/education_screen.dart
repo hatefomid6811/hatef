@@ -141,7 +141,7 @@ class _AssignmentsTabState extends State<_AssignmentsTab> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final response = await ApiClient.get('/api/v1/education/assignments/');
+      final response = await ApiClient.instance.get('/api/v1/education/assignments/');
       if (mounted) setState(() { _items = _results(response); _loading = false; });
     } catch (e) {
       if (mounted) setState(() { _loading = false; _error = 'خطا در بارگذاری تکالیف: $e'; });
@@ -217,7 +217,7 @@ class _AssignmentDetailSheetState extends State<_AssignmentDetailSheet> {
     if (id == null) return;
     setState(() => _submitting = true);
     try {
-      await ApiClient.uploadMultipart(
+      await ApiClient.instance.uploadMultipart(
         '/api/v1/education/assignments/$id/submit/',
         fields: {'note': _noteController.text.trim()},
         file: _file,
@@ -274,7 +274,7 @@ class _GradesTabState extends State<_GradesTab> {
   void initState() { super.initState(); _load(); }
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
-    try { final response = await ApiClient.get('/api/v1/education/grades/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
+    try { final response = await ApiClient.instance.get('/api/v1/education/grades/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
     catch (e) { if (mounted) setState(() { _loading = false; _error = 'خطا در دریافت نمرات: $e'; }); }
   }
   @override
@@ -318,10 +318,10 @@ class _CalendarTabState extends State<_CalendarTab> {
     setState(() { _loading = true; _error = null; });
     dynamic responseData;
     try {
-      responseData = await ApiClient.get('/api/v1/calendar-events/unified-timeline/');
+      responseData = await ApiClient.instance.get('/api/v1/calendar-events/unified-timeline/');
     } catch (_) {
       try {
-        responseData = await ApiClient.get('/api/v1/calendar-events/');
+        responseData = await ApiClient.instance.get('/api/v1/calendar-events/');
       } catch (e) {
         if (!mounted) return;
         setState(() { _error = 'خطا در بارگذاری تقویم: $e'; _loading = false; });
@@ -449,7 +449,7 @@ class _AttendanceTabState extends State<_AttendanceTab> {
   void initState() { super.initState(); _load(); }
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
-    try { final response = await ApiClient.get('/api/v1/education/attendance/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
+    try { final response = await ApiClient.instance.get('/api/v1/education/attendance/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
     catch (e) { if (mounted) setState(() { _loading = false; _error = 'خطا در دریافت حضور و غیاب: $e'; }); }
   }
   Future<void> _chooseDate() async {

@@ -47,8 +47,8 @@ class _OutOfSchoolActivityReportDialogState
     setState(() => _isSubmitting = true);
 
     try {
-      final token = await ApiClient.getToken();
-      final uri = Uri.parse('${ApiClient.baseUrl}/api/v1/activities/out-of-school-report/');
+      final token = await ApiClient.instance.getToken();
+      final uri = Uri.parse('${ApiClient.instance.baseUrl}/api/v1/activities/out-of-school-report/');
       
       final request = http.MultipartRequest('POST', uri)
         ..headers['Authorization'] = 'Bearer $token'

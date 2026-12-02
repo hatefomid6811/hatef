@@ -13,7 +13,7 @@ class ThemeProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final response = await ApiClient.get('/api/v1/tenants/schools/$schoolCode/skin/', auth: false);
+      final response = await ApiClient.instance.get('/api/v1/tenants/schools/$schoolCode/skin/', auth: false);
       if (response != null && response is Map) {
         _skin = Map<String, dynamic>.from(response);
         final prefs = await SharedPreferences.getInstance();

@@ -21,7 +21,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
 
   Future<void> _load() async {
     try {
-      final schools = await ApiClient.authorizedSchools();
+      final schools = await ApiClient.instance.authorizedSchools();
       if (mounted) setState(() { _schools = schools; _loading = false; });
     } catch (_) {
       'if (mounted) setState(() { _loading = false; _error = "امکان دریافت فهرست مدارس نیست"; });',    }
@@ -32,7 +32,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
     if (id.isEmpty) return;
     setState(() { _switching = true; _error = null; });
     try {
-      final result = await ApiClient.switchTenant(id);
+      final result = await ApiClient.instance.switchTenant(id);
       if (mounted) widget.onSwitched?.call(Map<String, dynamic>.from(result as Map));
     } catch (_) {
       'if (mounted) setState(() => _error = "تغییر مدرسه انجام نشد");',    } finally {
@@ -43,7 +43,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    'if (_schools.isEmpty) return Text(_error ?? "مدرسهٔ مجازی برای این حساب ثبت نشده است");',    final current = _schools.where((s) => (s["slug"] ?? "") == ApiClient.tenantId).firstOrNull;
+    'if (_schools.isEmpty) return Text(_error ?? "مدرسهٔ مجازی برای این حساب ثبت نشده است");',    final current = _schools.where((s) => (s["slug"] ?? "") == ApiClient.instance.tenantId).firstOrNull;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DropdownButtonFormField<Map<String, dynamic>>(
         value: current,

@@ -150,10 +150,10 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     }
 
     try {
-      // امضای ApiClient.post در نسخه فعلی پروژه: (path, body)
+      // امضای ApiClient.instance.post در نسخه فعلی پروژه: (path, body)
       // اگر امضای موجود در پروژه متفاوت است، تنها همین فراخوانی را
       // مطابق امضای واقعی سرویس اصلاح کنید و بقیه منطق را تغییر ندهید.
-      final dynamic response = await ApiClient.post(
+      final dynamic response = await ApiClient.instance.post(
         '/api/v1/banners/$referenceId/view/',
         const <String, dynamic>{},
       );

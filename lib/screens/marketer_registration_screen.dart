@@ -35,7 +35,7 @@ class _MarketerRegistrationScreenState
 
     setState(() => _isSubmitting = true);
     try {
-      await ApiClient.post(
+      await ApiClient.instance.post(
         '/api/v1/marketers/register/',
         {
           'full_name': _fullNameController.text.trim(),

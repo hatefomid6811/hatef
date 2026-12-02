@@ -44,7 +44,7 @@ class _ScreenRegistrationSubscriptionState extends State<ScreenRegistrationSubsc
   Future<void> _submit() async {
     if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    final success = await ApiClient.submitSubscriptionRequest(
+    final success = await ApiClient.instance.submitSubscriptionRequest(
       applicantName: _name.text.trim(),
       nationalId: _nationalId.text.trim(),
       mobile: _phone.text.trim(),

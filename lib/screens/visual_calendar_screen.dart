@@ -78,7 +78,7 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
       '/api/v1/calendar-events/',
     ]) {
       try {
-        response = await ApiClient.get(path, auth: false);
+        response = await ApiClient.instance.get(path, auth: false);
         break;
       } catch (error) {
         firstError ??= error;

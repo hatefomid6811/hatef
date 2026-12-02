@@ -63,7 +63,7 @@ class _PersistentShellState extends State<PersistentShell>
     if (_refreshing) return;
     _refreshing = true;
     try {
-      final result = await ApiClient.getUnreadUrgentNews();
+      final result = await ApiClient.instance.getUnreadUrgentNews();
       if (!mounted) return;
       if (result.count != _unreadUrgentCount) {
         setState(() => _unreadUrgentCount = result.count);
@@ -79,7 +79,7 @@ class _PersistentShellState extends State<PersistentShell>
     final previous = _unreadUrgentCount;
     if (previous > 0) setState(() => _unreadUrgentCount = 0);
     try {
-      await ApiClient.markUrgentNewsAsRead();
+      await ApiClient.instance.markUrgentNewsAsRead();
       await _refreshUnreadState();
     } catch (_) {
       if (!mounted || previous == 0) return;
@@ -103,7 +103,7 @@ class _PersistentShellState extends State<PersistentShell>
     try {
       Map<String, dynamic>? news;
       try {
-        news = await ApiClient.getActiveUrgentNews();
+        news = await ApiClient.instance.getActiveUrgentNews();
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(

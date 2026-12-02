@@ -19,7 +19,7 @@ class SchoolOnboardingApi {
       payload['staff_role'] = staffRole.trim().toLowerCase();
     }
 
-    final result = await ApiClient.post(
+    final result = await ApiClient.instance.post(
       '/api/v1/onboarding/register/',
       payload,
       auth: false,

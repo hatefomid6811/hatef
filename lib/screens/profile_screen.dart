@@ -38,7 +38,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       
       // فراخوانی استاندارد متد get در ApiClient هاتف
-      final dynamic response = await ApiClient.get('/api/v1/accounts/profile/');
+      final dynamic response = await ApiClient.instance.get('/api/v1/accounts/profile/');
 
       if (mounted) {
         if (response is Map<String, dynamic>) {

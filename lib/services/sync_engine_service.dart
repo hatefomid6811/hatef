@@ -45,7 +45,7 @@ class SyncEngineService {
         try {
           final Map<String, dynamic> payload = jsonDecode(item.payload);
           
-          final response = await ApiClient.requestWithIdempotency(
+          final response = await ApiClient.instance.requestWithIdempotency(
             endpoint: item.endpoint,
             method: item.httpMethod,
             data: payload,

@@ -326,7 +326,7 @@ class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
     try {
       final themeProvider = context.read<ThemeProvider>();
 
-      await ApiClient.setTenantId(normalizedCode);
+      await ApiClient.instance.setTenantId(normalizedCode);
       if (!mounted) return;
 
       await themeProvider.loadSchoolSkin(normalizedCode);

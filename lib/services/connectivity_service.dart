@@ -33,7 +33,7 @@ class NetworkConnectivityService {
   Future<bool> checkRealInternetAccess() async {
     try {
       final response = await http
-          .get(Uri.parse('${ApiClient.baseUrl}/healthz'))
+          .get(Uri.parse('${ApiClient.instance.baseUrl}/healthz'))
           .timeout(const Duration(seconds: 4));
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {

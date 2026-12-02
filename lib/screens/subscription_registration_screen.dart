@@ -85,7 +85,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
       return;
     }
 
-    final success = await ApiClient.submitSubscriptionRequest(
+    final success = await ApiClient.instance.submitSubscriptionRequest(
       applicantName: _fullNameController.text.trim(),
       nationalId: _nationalIdController.text.trim(),
       mobile: _phoneController.text.trim(),
