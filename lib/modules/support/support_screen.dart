@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  const SupportScreen({super.key, this.apiClient});
+  final dynamic apiClient;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
