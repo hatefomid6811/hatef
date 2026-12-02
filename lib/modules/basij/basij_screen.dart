@@ -76,7 +76,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
       body: Column(
         children: [
           // نوار اطلاع‌رسانی متحرک
-          const TickerWidget(),
+          const Ticker(text: 'خبر فوری'),
           
           // سه آیکون و کاشی بالای صفحه
           Padding(
@@ -149,7 +149,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
+      bottomNavigationBar: AppBottomNav(currentIndex: 0, onTap: (index) {}),
     );
   }
 
