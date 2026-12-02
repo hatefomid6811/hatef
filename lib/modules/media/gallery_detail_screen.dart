@@ -27,8 +27,8 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
   }
 
   Future<List<_GalleryPhoto>> _loadPhotos() async {
-    final apiClient = ApiClient();
-    final response = await apiClient.get('/api/v1/gallery/');
+    
+    final response = await ApiClient.get('/api/v1/gallery/');
 
     // پشتیبانی از پاسخ صفحه‌بندی‌شدهٔ DRF و پاسخ آرایه‌ای.
     final List<dynamic> items;

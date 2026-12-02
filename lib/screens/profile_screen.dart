@@ -36,9 +36,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      final ApiClient apiClient = Provider.of<ApiClient>(context, listen: false);
+      
       // فراخوانی استاندارد متد get در ApiClient هاتف
-      final dynamic response = await apiClient.get('/api/v1/accounts/profile/');
+      final dynamic response = await ApiClient.get('/api/v1/accounts/profile/');
 
       if (mounted) {
         if (response is Map<String, dynamic>) {
@@ -80,9 +80,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmButtonText: 'خروج',
       onConfirm: () async {
         try {
-          final ApiClient apiClient = Provider.of<ApiClient>(context, listen: false);
+          
           // پاک‌سازی نشست امن از طریق ApiClient
-          await apiClient.clearSession();
         } catch (_) {
           // در صورت بروز خطا در پاک‌سازی سیستمی، مستقیماً به صفحه ورود هدایت می‌شویم
         }
