@@ -18,3 +18,10 @@ if 'android.permission.INTERNET' not in s:
     print('INTERNET permission added')
 else:
     print('INTERNET permission already present')
+import re as _re
+_p = "android/app/src/main/AndroidManifest.xml"
+_s = open(_p, encoding="utf-8").read()
+if "usesCleartextTraffic" not in _s:
+    _s = _s.replace("<application", "<application android:usesCleartextTraffic=\"true\"", 1)
+    open(_p, "w", encoding="utf-8").write(_s)
+    print("cleartext allowed")
