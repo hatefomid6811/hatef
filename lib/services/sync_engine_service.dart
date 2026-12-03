@@ -40,7 +40,7 @@ class SyncEngineService {
       for (final item in pendingList) {
         if (!_connectivity.isOnline.value) break;
 
-        await _db.updateMutationStatus(item.id, 'SYNCING', item.retryCount);
+        await _db.updateMutationStatus(item.id, 'SYNCING');
 
         try {
           final Map<String, dynamic> payload = jsonDecode(item.payload);
@@ -63,9 +63,9 @@ class SyncEngineService {
           debugPrint('SyncEngine: خطا در ارسال تغییرات (${item.id}): $e');
           
           if (newRetryCount >= 5) {
-            await _db.updateMutationStatus(item.id, 'FAILED', newRetryCount);
+            await _db.updateMutationStatus(item.id, 'FAILED', incrementRetry: newRetryCount);
           } else {
-            await _db.updateMutationStatus(item.id, 'PENDING', newRetryCount);
+            await _db.updateMutationStatus(item.id, 'PENDING', incrementRetry: newRetryCount);
           }
         }
       }

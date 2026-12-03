@@ -70,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
-  Future<List<OfflineMutationsData>> getPendingMutations() async {
+  Future<List<OfflineMutation>> getPendingMutations() async {
     return (select(offlineMutations)..where((t) => t.status.equals('PENDING') | t.status.equals('FAILED'))
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
         .get();
