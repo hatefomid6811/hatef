@@ -48,7 +48,7 @@ class _ScreenRegistrationSubscriptionState extends State<ScreenRegistrationSubsc
     final success = await ApiClient.instance.submitSubscriptionRequest(
       applicantName: _name.text.trim(),
       nationalId: _nationalId.text.trim(),
-      mobile: _phone.text.trim(),
+      phone: _phone.text.trim(),
       schoolName: _schoolName.text.trim(),
       kind: _kind == RegistrationKind.subscription ? "subscription" : "advertisement",
     );

@@ -12,7 +12,10 @@ import 'login_screen.dart';
 /// این صفحه اطلاعات کاربری را از طریق ApiClient دریافت کرده، در قالب کارت‌های استاندارد
 /// هاتف نمایش می‌دهد و امکان مدیریت حساب، خروج ایمن و پاک‌سازی توکن‌ها را فراهم می‌کند.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.apiClient});
+
+  /// کلاینت اختیاری؛ در صورت نبود از سینگلتون استفاده می‌شود.
+  final ApiClient? apiClient;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -38,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       
       // فراخوانی استاندارد متد get در ApiClient هاتف
-      final dynamic response = await ApiClient.instance.get('/api/v1/accounts/profile/');
+      final dynamic response = await (widget.apiClient ?? ApiClient.instance).get('/api/v1/accounts/profile/');
 
       if (mounted) {
         if (response is Map<String, dynamic>) {
@@ -81,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onConfirm: () async {
         try {
           // پاک‌سازی نشست امن از طریق ApiClient
-          await ApiClient.instance.clearToken();
+          await (widget.apiClient ?? ApiClient.instance).clearToken();
         } catch (_) {
           // در صورت بروز خطا در پاک‌سازی سیستمی، مستقیماً به صفحه ورود هدایت می‌شویم
         }
@@ -105,8 +108,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return SubpageLayout(
       title: 'پروفایل کاربری',
       showBottomBanner: true,
-      bannerSlot: 'rectangle_1',
-      child: _isLoading
+      bottomBannerSlot: 'rectangle_1',
+      body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(),
             )
@@ -135,7 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const SizedBox(height: AppUiStandards.space12),
                         Text(
-                          ${_userData?['first_name'] ?? ''} ${_userData?['last_name'] ?? ''}
+                          '${_userData?['first_name'] ?? ''} ${_userData?['last_name'] ?? ''}',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),

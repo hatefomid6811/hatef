@@ -11,7 +11,7 @@ class EntityCache extends Table {
   TextColumn get tenantId => text()();
   TextColumn get entityType => text()();
   TextColumn get payload => text()();
-  DateTime get updatedAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id, tenantId, entityType};
@@ -31,7 +31,7 @@ class OfflineMutations extends Table {
   IntColumn get baseRevision => integer().withDefault(const Constant(1))();
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
   TextColumn get status => text().withDefault(const Constant('PENDING'))(); // PENDING, SYNCING, FAILED
-  DateTime get createdAt => dateTime().clientDefault(() => DateTime.now())();
+  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
 
   @override
   Set<Column> get primaryKey => {id};

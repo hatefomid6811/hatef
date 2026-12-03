@@ -409,9 +409,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => SupportScreen(
-                                              apiClient: Provider.of<ApiClient>(context, listen: false),
-                                            ),
+                                            builder: (context) => const SupportScreen(),
                                           ),
                                         );
                                       },

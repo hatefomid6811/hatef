@@ -593,8 +593,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             if (_remainingSeconds > 0)
                               Text(
-                                'ارسال مجدد تا '
-                                ${_formatRemainingTime(_remainingSeconds)}
+                                'ارسال مجدد تا ${_formatRemainingTime(_remainingSeconds)}',
                                 style:
                                     theme.textTheme.bodySmall?.copyWith(
                                   color: theme
@@ -668,7 +667,7 @@ class _ErrorBox extends StatelessWidget {
         color: colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: colorScheme.error.withValues(alpha: 0.25),
+          color: colorScheme.error.withOpacity(0.25),
         ),
       ),
       child: Row(

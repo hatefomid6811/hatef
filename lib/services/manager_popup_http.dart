@@ -22,7 +22,7 @@ Future<Map<String, dynamic>> managerPopupHttpGetJson(String path) async {
         'Accept': 'application/json',
         if (token != null && token.isNotEmpty)
           ManagerPopupHttpConfig.authHeader:
-              ${ManagerPopupHttpConfig.authPrefix}$token
+              '${ManagerPopupHttpConfig.authPrefix}$token',
       })
       .timeout(const Duration(seconds: 12));
 
