@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   Future<void> _initializeApp() async {
     try {
-      await ApiClient.instance.init();
+      await ApiClient.init();
     } catch (_) {}
 
     // تاخیر ۲۷۰۰ میلی‌ثانیه‌ای برای تکمیل انیمیشن سینمایی
@@ -141,12 +141,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFFF2A46).withOpacity(0.40),
+                              color: const Color(0xFFFF2A46).withOpacity(0.26),
                               blurRadius: _pulseGlow.value,
                               spreadRadius: 2,
                             ),
                             BoxShadow(
-                              color: const Color(0xFF00E5FF).withOpacity(0.20),
+                              color: const Color(0xFF00E5FF).withOpacity(0.14),
                               blurRadius: _pulseGlow.value * 1.6,
                               spreadRadius: 1,
                             ),
@@ -155,7 +155,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(28),
                           child: Image.asset(
-                            'assets/images/logo.webp',
+                            'assets/images/logo_transparent.png',
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) {
                               return const Center(

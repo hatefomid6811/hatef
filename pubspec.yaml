@@ -16,8 +16,6 @@ dependencies:
   image_picker: ^1.1.2
   file_picker: ^8.0.0
   table_calendar: ^3.1.2
-  audioplayers: ^6.0.0
-  shamsi_date: ^1.0.0
   
   # اضافه‌شده برای Offline-First
   drift: ^2.14.1
@@ -37,10 +35,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/hatef_logo.webp
     - assets/images/logo.webp
     - assets/images/photo_1792589527432.webp
     - assets/images/photo_1794316263650.webp
     - assets/images/photo_1794342306279.webp
     - assets/images/urgent_news.webp
-    - assets/images/landing_bg.webp
+    - assets/images/landing_scene.webp
+    - assets/images/logo_transparent.png
