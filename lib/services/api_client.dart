@@ -261,24 +261,27 @@ class ApiClient {
     return post('/api/v1/urgent-news/mark-read/', const <String, dynamic>{});
   }
 
-  Future<bool> submitSubscriptionRequest({
-    required String applicantName,
-    required String nationalId,
-    required String phone,
-    required String schoolName,
-    required String kind,
-  }) async {
-    final result = await post(
-      '/api/tenants/register-subscription/',
-      {
-        'applicant_name': applicantName,
-        'national_id': nationalId,
-        'phone': phone,
-        'school_name': schoolName,
-        'kind': kind,
-      },
-      auth: false,
-    );
-    return result is Map && !result.containsKey('error');
-  }
+  static Future<bool> submitSubscriptionRequest({
+      required String applicantName,
+      required String nationalId,
+      String? mobile,
+      String? phone,
+      required String schoolName,
+      required String kind,
+    }) async {
+      final String _m = (mobile ?? phone ?? "").trim();
+      final result = await ApiClient.instance.post(
+        "/api/v1/subscription-requests/",
+        {
+          "applicant_name": applicantName,
+          "national_id": nationalId,
+          "mobile": _m,
+          "school_name": schoolName,
+          "kind": kind,
+        },
+        auth: false,
+      );
+      if (result is Map && result.containsKey("error")) return false;
+      return true;
+    }
 }
