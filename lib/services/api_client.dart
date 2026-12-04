@@ -251,44 +251,32 @@ class ApiClient {
   }) =>
       _send('GET', endpoint, query: query, auth: auth, timeout: timeout);
 
-  /// بدنه می‌تواند به‌صورت نام‌دار (`body:`) یا موقعیتی (`post(path, {...})`)
-  /// ارسال شود؛ هر دو شکل در کد پروژه استفاده شده است.
+  /// بدنه به‌صورت نام‌دار (`body:`) ارسال می‌شود.
   static Future<dynamic> post(
-    String endpoint, [
-    Map<String, dynamic>? positionalBody,
-  ], {
+    String endpoint, {
     Map<String, dynamic>? body,
     Map<String, dynamic>? query,
     bool auth = true,
     Duration? timeout,
   }) =>
       _send('POST', endpoint,
-          body: body ?? positionalBody,
-          query: query,
-          auth: auth,
-          timeout: timeout);
+          body: body, query: query, auth: auth, timeout: timeout);
 
   static Future<dynamic> put(
-    String endpoint, [
-    Map<String, dynamic>? positionalBody,
-  ], {
+    String endpoint, {
     Map<String, dynamic>? body,
     bool auth = true,
     Duration? timeout,
   }) =>
-      _send('PUT', endpoint,
-          body: body ?? positionalBody, auth: auth, timeout: timeout);
+      _send('PUT', endpoint, body: body, auth: auth, timeout: timeout);
 
   static Future<dynamic> patch(
-    String endpoint, [
-    Map<String, dynamic>? positionalBody,
-  ], {
+    String endpoint, {
     Map<String, dynamic>? body,
     bool auth = true,
     Duration? timeout,
   }) =>
-      _send('PATCH', endpoint,
-          body: body ?? positionalBody, auth: auth, timeout: timeout);
+      _send('PATCH', endpoint, body: body, auth: auth, timeout: timeout);
 
   static Future<dynamic> delete(
     String endpoint, {
@@ -558,29 +546,26 @@ class ApiClient {
       case #post:
         return ApiClient.post(
             pos[0] as String,
-            pos.length > 1 && pos[1] is Map
+            body: pos.length > 1 && pos[1] is Map
                 ? Map<String, dynamic>.from(pos[1] as Map)
-                : null,
-            body: b(),
+                : b(),
             query: q(),
             auth: a(),
             timeout: t());
       case #put:
         return ApiClient.put(
             pos[0] as String,
-            pos.length > 1 && pos[1] is Map
+            body: pos.length > 1 && pos[1] is Map
                 ? Map<String, dynamic>.from(pos[1] as Map)
-                : null,
-            body: b(),
+                : b(),
             auth: a(),
             timeout: t());
       case #patch:
         return ApiClient.patch(
             pos[0] as String,
-            pos.length > 1 && pos[1] is Map
+            body: pos.length > 1 && pos[1] is Map
                 ? Map<String, dynamic>.from(pos[1] as Map)
-                : null,
-            body: b(),
+                : b(),
             auth: a(),
             timeout: t());
       case #delete:
