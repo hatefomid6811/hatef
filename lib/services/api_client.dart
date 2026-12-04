@@ -62,7 +62,11 @@ class ApiClient {
   const ApiClient();
 
   /// نمونهٔ سراسری؛ کدهای قدیمی‌تر از `ApiClient.instance` استفاده می‌کنند.
-  static final ApiClient instance = const ApiClient();
+  ///
+  /// نوع آن عمداً `dynamic` است تا فراخوانی‌های نمونه‌ای
+  /// (`ApiClient.instance.get(...)`) در زمان کامپایل به اعضای استاتیک
+  /// گره نخورند و از طریق [noSuchMethod] به متدهای استاتیک هدایت شوند.
+  static final dynamic instance = const ApiClient();
 
   /// آدرس سرور. با `--dart-define=API_BASE_URL=...` قابل تغییر است.
   static String baseUrl = const String.fromEnvironment(
@@ -524,6 +528,21 @@ class ApiClient {
           return tenantId;
         case #tenantChanges:
           return tenantChanges;
+      }
+    }
+
+    if (invocation.isSetter) {
+      final v = pos.isEmpty ? null : pos[0];
+      switch (name) {
+        case #baseUrl:
+          baseUrl = (v as String?) ?? baseUrl;
+          return null;
+        case #token:
+          token = v as String?;
+          return null;
+        case #tenantId:
+          tenantId = v as String?;
+          return null;
       }
     }
 
