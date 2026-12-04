@@ -261,7 +261,7 @@ class ApiClient {
     return post('/api/v1/urgent-news/mark-read/', const <String, dynamic>{});
   }
 
-  static Future<bool> submitSubscriptionRequest({
+  Future<bool> submitSubscriptionRequest({
       required String applicantName,
       required String nationalId,
       String? mobile,
@@ -270,7 +270,7 @@ class ApiClient {
       required String kind,
     }) async {
       final String _m = (mobile ?? phone ?? "").trim();
-      final result = await ApiClient.instance.post(
+      final result = await post(
         "/api/v1/subscription-requests/",
         {
           "applicant_name": applicantName,
