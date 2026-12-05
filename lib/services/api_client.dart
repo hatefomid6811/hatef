@@ -584,8 +584,10 @@ class ApiClient {
     String? schoolCode,
     String? kind,
     String? description,
+    String? details,
     String? province,
     String? city,
+    String? referralCode,
   }) async {
     final data = <String, dynamic>{};
     if (payload != null) data.addAll(payload);
@@ -603,7 +605,9 @@ class ApiClient {
     putIf('school_name', schoolName);
     putIf('school_code', schoolCode);
     putIf('kind', kind);
-    putIf('description', description);
+    putIf('description', description ?? details);
+    putIf('details', details);
+    putIf('referral_code', referralCode);
     putIf('province', province);
     putIf('city', city);
 
