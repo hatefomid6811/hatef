@@ -12,9 +12,15 @@ import 'ad_registration_screen.dart';
 import 'subscription_registration_screen.dart';
 
 // ============================================================================
-// صفحه ورود (Landing) — تصویر تمام‌صفحه، بدون لوگو در بالای صفحه
-// لوگوی هاتف فقط در Splash نمایش داده می‌شود.
+// صفحه ورود (Landing) — طرح اصلی: پس‌زمینه کرم، لوگوی شفاف، صحنه مدرسه تمام‌عرض
+// و سه دکمه نارنجی مجزا در پایین صفحه.
 // ============================================================================
+const Color _kCream = Color(0xFFFDF7E5);
+const Color _kGreen = Color(0xFF0B5B3B);
+const Color _kGold = Color(0xFFC9A227);
+const Color _kOrange = Color(0xFFF5A623);
+const Color _kOrangeDeep = Color(0xFFEF8A00);
+
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -30,144 +36,156 @@ class LandingScreen extends StatelessWidget {
     );
   }
 
+  void _push(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final sceneHeight = (size.height * 0.46).clamp(220.0, 460.0);
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: _kCream,
         body: Stack(
-          fit: StackFit.expand,
           children: [
-            // ۱) تصویر پس‌زمینه تمام‌صفحه (بدون نوار خالی بالا)
-            Image.asset(
-              'assets/images/landing_scene.webp',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-              errorBuilder: (context, error, stackTrace) => const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFDF7E5), Color(0xFF0B5B3B)],
+            // ۱) صحنه مدرسه — تمام‌عرض با نسبت اصلی تصویر، چسبیده به پایین
+            Positioned(
+              left: -10,
+              right: -10,
+              bottom: 0,
+              child: Image.asset(
+                'assets/images/landing_scene.webp',
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.bottomCenter,
+                errorBuilder: (context, error, stackTrace) => SizedBox(
+                  height: sceneHeight,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFDF7E5), _kGreen],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
 
-            // ۲) سایه‌ی ملایم پایین برای خوانایی دکمه‌ها
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x00000000),
-                    Color(0x00000000),
-                    Color(0x66002B1B),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                ),
-              ),
-            ),
-
-            // ۳) محتوا
+            // ۲) محتوای بالای صفحه (لوگو و شعار)
             SafeArea(
+              bottom: false,
               child: Column(
                 children: [
-                  const SizedBox(height: 18),
-                  const Text(
-                    'سامانه هوشمند هاتف',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0B3D2C),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'مدیریت یکپارچه امور آموزشی و تربیتی مدرسه',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF2F5D4B),
-                    ),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _ActionCard(
-                                icon: Icons.workspace_premium_rounded,
-                                label: 'ثبت اشتراک',
-                                color: const Color(0xFF0B5B3B),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const SubscriptionRegistrationScreen(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _ActionCard(
-                                icon: Icons.campaign_rounded,
-                                label: 'ثبت آگهی',
-                                color: const Color(0xFFEF6C00),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const AdRegistrationScreen(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF050B20),
-                              foregroundColor: Colors.white,
-                              elevation: 6,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                            ),
-                            onPressed: () => _openLoginSheet(context),
-                            icon: const Icon(Icons.login_rounded, size: 22),
-                            label: const Text(
-                              'ورود به سامانه مدرسه',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () => _openLoginSheet(context),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Column(
+                        children: const [
+                          Icon(
+                            Icons.person_outline_rounded,
+                            size: 30,
+                            color: _kGreen,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MarketerRegistrationScreen(),
-                            ),
-                          ),
-                          child: const Text(
-                            'ثبت‌نام بازاریابان',
+                          SizedBox(height: 2),
+                          Text(
+                            'ورود به اپلیکیشن',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: _kOrangeDeep,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Image.asset(
+                    'assets/images/logo_transparent.png',
+                    height: (size.height * 0.20).clamp(110.0, 190.0),
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'H A T E F',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                      color: _kGold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'همگام با مدرسه، آگاه در خانه',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: _kGreen,
+                      ),
                     ),
                   ),
                 ],
+              ),
+            ),
+
+            // ۳) سه دکمه نارنجی مجزا در پایین صفحه
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _PillButton(
+                          label: 'ثبت اشتراک',
+                          onTap: () => _push(
+                            context,
+                            const SubscriptionRegistrationScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _PillButton(
+                          label: 'ثبت آگهی',
+                          onTap: () => _push(
+                            context,
+                            const AdRegistrationScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _PillButton(
+                          label: 'همکار',
+                          onTap: () => _push(
+                            context,
+                            const MarketerRegistrationScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -177,51 +195,64 @@ class LandingScreen extends StatelessWidget {
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+// ----------------------------------------------------------------------------
+// دکمه قرصی‌شکل نارنجی (هر دکمه مستقل و مجزا)
+// ----------------------------------------------------------------------------
+class _PillButton extends StatelessWidget {
+  const _PillButton({required this.label, required this.onTap});
 
-  final IconData icon;
   final String label;
-  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 92,
+      height: 48,
       child: Material(
-        color: Colors.white,
-        elevation: 6,
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(26),
           onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 24),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [_kOrange, _kOrangeDeep],
               ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: Colors.white, width: 1.6),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
                 ),
-              ),
-            ],
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.chevron_left_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 2),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
