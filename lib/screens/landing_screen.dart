@@ -20,6 +20,7 @@ const Color _kGreen = Color(0xFF0B5B3B);
 const Color _kGold = Color(0xFFC9A227);
 const Color _kOrange = Color(0xFFF5A623);
 const Color _kOrangeDeep = Color(0xFFEF8A00);
+const Color _kSceneGreen = Color(0xFF016135);
 
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
@@ -43,149 +44,166 @@ class LandingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final sceneHeight = (size.height * 0.46).clamp(220.0, 460.0);
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    // ارتفاع صحنه با نسبت اصلی تصویر (۱۰۲۴×۵۹۶) در عرض کامل صفحه
+    final sceneImgH = size.width * 596 / 1024;
+    // نوار سبز پایین که دکمه‌ها روی آن می‌نشینند
+    final bandH = 74.0 + bottomInset;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: _kCream,
-        body: Stack(
+        body: Column(
           children: [
-            // ۱) صحنه مدرسه — تمام‌عرض با نسبت اصلی تصویر، چسبیده به پایین
-            Positioned(
-              left: -10,
-              right: -10,
-              bottom: 0,
-              child: Image.asset(
-                'assets/images/landing_scene.webp',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.bottomCenter,
-                errorBuilder: (context, error, stackTrace) => SizedBox(
-                  height: sceneHeight,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFFDF7E5), _kGreen],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // ۲) محتوای بالای صفحه (لوگو و شعار)
+            // ۱) سربرگ: ورود به اپلیکیشن
             SafeArea(
               bottom: false,
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-                  InkWell(
-                    onTap: () => _openLoginSheet(context),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Column(
-                        children: const [
-                          Icon(
-                            Icons.person_outline_rounded,
-                            size: 30,
-                            color: _kGreen,
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'ورود به اپلیکیشن',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: _kOrangeDeep,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Image.asset(
-                    'assets/images/logo_transparent.png',
-                    height: (size.height * 0.20).clamp(110.0, 190.0),
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'H A T E F',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                      color: _kGold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      'همگام با مدرسه، آگاه در خانه',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+              child: InkWell(
+                onTap: () => _openLoginSheet(context),
+                borderRadius: BorderRadius.circular(20),
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 8, 14, 4),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.person_outline_rounded,
+                        size: 28,
                         color: _kGreen,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ۳) سه دکمه نارنجی مجزا در پایین صفحه
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _PillButton(
-                          label: 'ثبت اشتراک',
-                          onTap: () => _push(
-                            context,
-                            const SubscriptionRegistrationScreen(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _PillButton(
-                          label: 'ثبت آگهی',
-                          onTap: () => _push(
-                            context,
-                            const AdRegistrationScreen(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _PillButton(
-                          label: 'همکار',
-                          onTap: () => _push(
-                            context,
-                            const MarketerRegistrationScreen(),
-                          ),
+                      SizedBox(height: 2),
+                      Text(
+                        'ورود به اپلیکیشن',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: _kOrangeDeep,
                         ),
                       ),
                     ],
                   ),
                 ),
+              ),
+            ),
+
+            // ۲) لوگو، HATEF و شعار — وسط فضای بالایی
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: (size.height * 0.30).clamp(130.0, 260.0),
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo_transparent.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'H A T E F',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                        color: _kGold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'همگام با مدرسه، آگاه در خانه',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: _kGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ۳) صحنه مدرسه تمام‌عرض + نوار سبز + سه دکمه نارنجی
+            SizedBox(
+              height: sceneImgH + bandH,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Column(
+                      children: [
+                        Image.asset(
+                          'assets/images/landing_scene.webp',
+                          width: size.width,
+                          height: sceneImgH,
+                          fit: BoxFit.fill,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            height: sceneImgH,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [_kCream, _kSceneGreen],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(color: _kSceneGreen),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _PillButton(
+                                label: 'ثبت اشتراک',
+                                onTap: () => _push(
+                                  context,
+                                  const SubscriptionRegistrationScreen(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _PillButton(
+                                label: 'ثبت آگهی',
+                                onTap: () => _push(
+                                  context,
+                                  const AdRegistrationScreen(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _PillButton(
+                                label: 'همکار',
+                                onTap: () => _push(
+                                  context,
+                                  const MarketerRegistrationScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
