@@ -1,189 +1,209 @@
+import 'dart:collection';
 import 'dart:convert';
-import 'dart:io' show File;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-/// خطای لایهٔ شبکه؛ بدنهٔ پاسخ سرور را هم نگه می‌دارد تا UI بتواند
-/// پیام فارسی سرور را نمایش دهد.
+/// خطای لایهٔ شبکه/سرور.
+///
+/// همهٔ متدهای [ApiClient] در صورت خطا یک [ApiException] پرتاب می‌کنند تا
+/// نقاط فراخوانی بتوانند با `error.statusCode` تصمیم بگیرند.
 class ApiException implements Exception {
-  ApiException(this.statusCode, this.body);
+  ApiException(this.statusCode, this.body, {String? message})
+      : message = message ?? _defaultMessage(statusCode, body);
 
   final int statusCode;
   final dynamic body;
+  final String message;
 
-  String get message {
+  static String _defaultMessage(int statusCode, dynamic body) {
     if (body is Map) {
-      final m = body as Map;
-      for (final key in ['detail', 'message', 'error', 'non_field_errors']) {
-        final v = m[key];
-        if (v is String && v.isNotEmpty) return v;
-        if (v is List && v.isNotEmpty) return v.first.toString();
-      }
-      final firstKey = m.keys.isEmpty ? null : m.keys.first;
-      if (firstKey != null) {
-        final v = m[firstKey];
-        if (v is String && v.isNotEmpty) return v;
-        if (v is List && v.isNotEmpty) return v.first.toString();
+      for (final key in const ['detail', 'message', 'error', 'non_field_errors']) {
+        final value = body[key];
+        if (value is String && value.trim().isNotEmpty) return value;
+        if (value is List && value.isNotEmpty) return value.first.toString();
       }
     }
-    if (body is String && body.isNotEmpty) return body;
-    return 'خطای سرور ($statusCode)';
+    if (body is String && body.trim().isNotEmpty) return body;
+    switch (statusCode) {
+      case 400:
+        return 'اطلاعات ارسالی معتبر نیست.';
+      case 401:
+        return 'نشست معتبر نیست؛ دوباره وارد شوید.';
+      case 403:
+        return 'دسترسی به این بخش ممکن نیست.';
+      case 404:
+        return 'موردی یافت نشد.';
+      case 409:
+        return 'انجام این عملیات در حال حاضر ممکن نیست.';
+      case 429:
+        return 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.';
+      default:
+        return statusCode >= 500
+            ? 'سرور در دسترس نیست؛ دوباره تلاش کنید.'
+            : 'دریافت پاسخ سرور موفق نبود.';
+    }
   }
 
   @override
-  String toString() => 'ApiException($statusCode): $body';
+  String toString() => 'ApiException($statusCode): $message';
 }
 
-/// اعلان تغییر مستأجر (مدرسه) به ویجت‌هایی که به آن گوش می‌دهند.
+/// خطای اتصال (بدون پاسخ سرور).
+class ApiNetworkException implements Exception {
+  ApiNetworkException(this.cause);
+  final Object cause;
+  @override
+  String toString() => 'ارتباط با سرور برقرار نشد: $cause';
+}
+
+/// نقشهٔ پاسخ سرور که علاوه بر داده‌ها، `statusCode` را هم دارد.
+///
+/// این کار باعث می‌شود هم `response['field']` و هم `response.statusCode`
+/// روی نتیجهٔ متدهای [ApiClient] کار کند و هیچ نقطهٔ فراخوانی نشکند.
+class ApiMap extends MapBase<String, dynamic> {
+  ApiMap(this._data, {this.statusCode = 200});
+
+  final Map<String, dynamic> _data;
+  final int statusCode;
+
+  @override
+  dynamic operator [](Object? key) => _data[key];
+
+  @override
+  void operator []=(String key, dynamic value) => _data[key] = value;
+
+  @override
+  void clear() => _data.clear();
+
+  @override
+  Iterable<String> get keys => _data.keys;
+
+  @override
+  dynamic remove(Object? key) => _data.remove(key);
+
+  /// دسترسی به نقشهٔ خام (برای `Map<String, dynamic>.from(...)`).
+  Map<String, dynamic> toMap() => Map<String, dynamic>.from(_data);
+}
+
 class TenantNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-/// نتیجهٔ شمارش خبرهای فوری خوانده‌نشده.
-class UrgentUnreadResult {
-  const UrgentUnreadResult({required this.count, required this.ids});
-
-  final int count;
-  final List<dynamic> ids;
-}
-
-/// کلاینت API.
-///
-/// همهٔ متدها **استاتیک** هستند: `ApiClient.get(...)`، `ApiClient.post(...)`.
-///
-/// برای سازگاری با کدهای قدیمی که `ApiClient()` می‌ساختند و متدها را روی
-/// نمونه صدا می‌زدند (`apiClient.get(...)`)، کلاس یک سازندهٔ عمومی دارد و
-/// فراخوانی‌های نمونه‌ای از طریق [noSuchMethod] به همان متدهای استاتیک
-/// هدایت می‌شوند. بنابراین هیچ‌جای پروژه لازم نیست تغییر کند.
 class ApiClient {
-  const ApiClient();
+  static final ApiClient instance = ApiClient._();
 
-  /// نمونهٔ سراسری؛ کدهای قدیمی‌تر از `ApiClient.instance` استفاده می‌کنند.
-  ///
-  /// نوع آن عمداً `dynamic` است تا فراخوانی‌های نمونه‌ای
-  /// (`ApiClient.instance.get(...)`) در زمان کامپایل به اعضای استاتیک
-  /// گره نخورند و از طریق [noSuchMethod] به متدهای استاتیک هدایت شوند.
-  static final dynamic instance = const ApiClient();
+  /// سازندهٔ عمومی برای تست‌ها؛ در اپ از [instance] استفاده کنید.
+  ApiClient({String? baseUrl, String? tenantId}) {
+    if (baseUrl != null && baseUrl.isNotEmpty) this.baseUrl = baseUrl;
+    if (tenantId != null && tenantId.isNotEmpty) this.tenantId = tenantId;
+  }
 
-  /// آدرس سرور. با `--dart-define=API_BASE_URL=...` قابل تغییر است.
-  static String baseUrl = const String.fromEnvironment(
+  ApiClient._();
+
+  String baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.223.67.222:8000',
   );
 
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  final FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  static String? token;
-  static String? tenantId;
+  String? token;
+  String? tenantId;
 
-  static final TenantNotifier tenantChanges = TenantNotifier();
+  final TenantNotifier tenantChanges = TenantNotifier();
 
-  static const Duration _timeout = Duration(seconds: 30);
+  final Duration _timeout = const Duration(seconds: 30);
 
-  /// کلاینت تزریقی برای تست؛ در اجرای عادی `null` است.
+  /// کلاینت جایگزین برای تست‌ها (اختیاری).
   static http.Client? _testClient;
+  static void setHttpClientForTesting(http.Client? client) => _testClient = client;
 
-  static void setHttpClientForTesting(http.Client? client) {
-    _testClient = client;
-  }
-
-  static http.Client get _client => _testClient ?? http.Client();
-
-  /// کلیدهای ذخیره‌سازی. کدهای قدیمی از `access_token` استفاده می‌کردند،
-  /// نسخهٔ استاتیک از `auth_token`؛ هر دو پشتیبانی می‌شوند.
-  static const String _tokenKey = 'auth_token';
-  static const String _legacyTokenKey = 'access_token';
-  static const String _tenantKey = 'tenant_id';
-
-  // ---------------------------------------------------------------- headers
-
-  static Map<String, String> headers({bool auth = true}) {
+  Map<String, String> headers({bool auth = true}) {
     final h = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    if (tenantId != null && tenantId!.isNotEmpty) {
-      h['X-Tenant-ID'] = tenantId!;
-    }
+    if (tenantId != null && tenantId!.isNotEmpty) h['X-Tenant-ID'] = tenantId!;
     if (auth && token != null && token!.isNotEmpty) {
       h['Authorization'] = 'Bearer $token';
     }
     return h;
   }
 
-  // ------------------------------------------------------------- lifecycle
+  /// کلیدهای ذخیره‌سازی توکن.
+  ///
+  /// صفحهٔ ورود توکن را زیر `access_token` می‌نویسد و بعضی سرویس‌ها
+  /// `auth_token` را می‌خوانند؛ هر دو کلید هم‌زمان نگه داشته می‌شوند.
+  static const List<String> _tokenKeys = <String>['auth_token', 'access_token'];
 
-  static Future<void> init() async {
-    try {
-      token = await _storage.read(key: _tokenKey) ??
-          await _storage.read(key: _legacyTokenKey);
-      tenantId = await _storage.read(key: _tenantKey);
-    } catch (_) {
-      // در محیط بدون keystore بی‌صدا رد می‌شویم.
+  Future<String?> _readStoredToken() async {
+    for (final key in _tokenKeys) {
+      try {
+        final value = await _storage.read(key: key);
+        if (value != null && value.isNotEmpty) return value;
+      } catch (_) {}
     }
-    if (tenantId == null || tenantId!.isEmpty) tenantId = 'hatef';
+    return null;
   }
 
-  static Future<String?> getToken() async {
+  Future<void> init() async {
+    try {
+      token = await _readStoredToken();
+      tenantId = await _storage.read(key: 'tenant_id');
+    } catch (_) {}
+    tenantId ??= 'hatef';
+  }
+
+  Future<String?> getToken() async {
     if (token == null || token!.isEmpty) {
       try {
-        token = await _storage.read(key: _tokenKey) ??
-            await _storage.read(key: _legacyTokenKey);
+        token = await _readStoredToken();
       } catch (_) {}
     }
     return token;
   }
 
-  static Future<void> setToken(String? value) async {
+  Future<void> setToken(String? value) async {
     token = value;
     try {
-      if (value == null || value.isEmpty) {
-        await _storage.delete(key: _tokenKey);
-        await _storage.delete(key: _legacyTokenKey);
-      } else {
-        await _storage.write(key: _tokenKey, value: value);
-        await _storage.write(key: _legacyTokenKey, value: value);
+      for (final key in _tokenKeys) {
+        if (value == null || value.isEmpty) {
+          await _storage.delete(key: key);
+        } else {
+          await _storage.write(key: key, value: value);
+        }
       }
     } catch (_) {}
   }
 
-  static Future<void> clearToken() => setToken(null);
+  Future<void> clearToken() => setToken(null);
 
-  static Future<void> setTenantId(String? value) async {
+  Future<void> setTenantId(String? value) async {
     tenantId = value;
     try {
       if (value == null || value.isEmpty) {
-        await _storage.delete(key: _tenantKey);
+        await _storage.delete(key: 'tenant_id');
       } else {
-        await _storage.write(key: _tenantKey, value: value);
+        await _storage.write(key: 'tenant_id', value: value);
       }
     } catch (_) {}
     tenantChanges.notify();
   }
 
-  static Future<void> clearSession() async {
-    await clearToken();
-    await setTenantId(null);
-  }
-
-  // ---------------------------------------------------------------- helpers
-
-  static Uri _uri(String endpoint, [Map<String, dynamic>? query]) {
+  Uri _uri(String endpoint, [Map<String, dynamic>? query]) {
     final path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
     final uri = Uri.parse('$baseUrl$path');
     if (query == null || query.isEmpty) return uri;
-    final q = <String, String>{};
-    query.forEach((k, v) {
-      if (v == null) return;
-      q[k] = v.toString();
-    });
-    return uri.replace(queryParameters: {...uri.queryParameters, ...q});
+    final merged = <String, dynamic>{...uri.queryParameters, ...query};
+    return uri.replace(
+      queryParameters: merged.map((k, v) => MapEntry(k, '$v')),
+    );
   }
 
-  static dynamic _decode(http.Response response) {
+  dynamic _decode(http.Response response) {
     if (response.bodyBytes.isEmpty) return null;
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (text.trim().isEmpty) return null;
@@ -194,465 +214,421 @@ class ApiClient {
     }
   }
 
-  static dynamic _handle(http.Response response) {
-    final data = _decode(response);
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return data;
-    }
-    throw ApiException(response.statusCode, data);
-  }
-
-  static Future<dynamic> _send(
-    String method,
-    String endpoint, {
-    Map<String, dynamic>? body,
-    Map<String, dynamic>? query,
-    bool auth = true,
-    Duration? timeout,
-  }) async {
-    final uri = _uri(endpoint, query);
-    final h = headers(auth: auth);
-    final payload = body == null ? null : jsonEncode(body);
-    final t = timeout ?? _timeout;
-
-    late http.Response response;
-    try {
-      switch (method) {
-        case 'GET':
-          response = await _client.get(uri, headers: h).timeout(t);
-          break;
-        case 'POST':
-          response = await _client.post(uri, headers: h, body: payload).timeout(t);
-          break;
-        case 'PUT':
-          response = await _client.put(uri, headers: h, body: payload).timeout(t);
-          break;
-        case 'PATCH':
-          response =
-              await _client.patch(uri, headers: h, body: payload).timeout(t);
-          break;
-        case 'DELETE':
-          response = await _client.delete(uri, headers: h).timeout(t);
-          break;
-        default:
-          throw ApiException(0, 'متد نامعتبر: $method');
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      throw ApiException(0, 'اتصال به سرور برقرار نشد: $e');
-    }
-    return _handle(response);
-  }
-
-  // ------------------------------------------------------------ public API
-
-  static Future<dynamic> get(
-    String endpoint, {
-    Map<String, dynamic>? query,
-    bool auth = true,
-    Duration? timeout,
-  }) =>
-      _send('GET', endpoint, query: query, auth: auth, timeout: timeout);
-
-  /// بدنه به‌صورت نام‌دار (`body:`) ارسال می‌شود.
-  static Future<dynamic> post(
-    String endpoint, {
-    Map<String, dynamic>? body,
-    Map<String, dynamic>? query,
-    bool auth = true,
-    Duration? timeout,
-  }) =>
-      _send('POST', endpoint,
-          body: body, query: query, auth: auth, timeout: timeout);
-
-  static Future<dynamic> put(
-    String endpoint, {
-    Map<String, dynamic>? body,
-    bool auth = true,
-    Duration? timeout,
-  }) =>
-      _send('PUT', endpoint, body: body, auth: auth, timeout: timeout);
-
-  static Future<dynamic> patch(
-    String endpoint, {
-    Map<String, dynamic>? body,
-    bool auth = true,
-    Duration? timeout,
-  }) =>
-      _send('PATCH', endpoint, body: body, auth: auth, timeout: timeout);
-
-  static Future<dynamic> delete(
-    String endpoint, {
-    bool auth = true,
-    Duration? timeout,
-  }) =>
-      _send('DELETE', endpoint, auth: auth, timeout: timeout);
-
-  /// آپلود فایل (multipart/form-data).
+  /// ارسال درخواست و برگرداندن بدنهٔ JSON.
   ///
-  /// دو شکل فراخوانی پشتیبانی می‌شود:
-  /// * `uploadMultipart(path, field: 'logo', bytes: b, filename: 'x.png')`
-  /// * `uploadMultipart(path, fields: {...}, file: File(...), fileFieldKey: 'logo')`
-  static Future<dynamic> uploadMultipart(
-    String endpoint, {
-    String? field,
-    Uint8List? bytes,
-    String? filename,
-    Map<String, String>? fields,
-    File? file,
-    String? fileFieldKey,
-    bool auth = true,
-  }) async {
-    final uri = _uri(endpoint);
-    final request = http.MultipartRequest('POST', uri);
-    request.headers.addAll(headers(auth: auth)..remove('Content-Type'));
-    if (fields != null) request.fields.addAll(fields);
-    final key = fileFieldKey ?? field ?? 'file';
-    if (file != null) {
-      request.files.add(await http.MultipartFile.fromPath(key, file.path));
-    } else if (bytes != null) {
-      request.files.add(
-        http.MultipartFile.fromBytes(key, bytes, filename: filename ?? 'file'),
+  /// در صورت خطای HTTP یا شبکه، یک Map با کلید `error` برمی‌گردد تا
+  /// نقاط فراخوانی (مثل موتور همگام‌سازی) بتوانند بدون try/catch تصمیم بگیرند.
+  Future<dynamic> _send(Future<http.Response> Function() request) async {
+    http.Response response;
+    try {
+      response = await request().timeout(_timeout);
+    } catch (e) {
+      return <String, dynamic>{'error': 'ارتباط با سرور برقرار نشد: $e'};
+    }
+    final body = _decode(response);
+    if (response.statusCode >= 400) {
+      final error = ApiException(response.statusCode, body);
+      final data = body is Map
+          ? <String, dynamic>{
+              ...Map<String, dynamic>.from(body),
+              'error': error.message,
+              'status': response.statusCode,
+            }
+          : <String, dynamic>{
+              'error': error.message,
+              'status': response.statusCode,
+            };
+      return ApiMap(data, statusCode: response.statusCode);
+    }
+    if (body is Map) {
+      return ApiMap(
+        Map<String, dynamic>.from(body),
+        statusCode: response.statusCode,
       );
     }
+    return body;
+  }
+
+  Future<dynamic> get(
+    String endpoint, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+  }) {
+    final h = headers(auth: auth);
+    final uri = _uri(endpoint, query);
+    return _send(() => _testClient != null
+        ? _testClient!.get(uri, headers: h)
+        : http.get(uri, headers: h));
+  }
+
+  Future<dynamic> post(
+    String endpoint,
+    Map<String, dynamic> data, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+  }) {
+    final h = headers(auth: auth);
+    final uri = _uri(endpoint, query);
+    final body = jsonEncode(data);
+    return _send(() => _testClient != null
+        ? _testClient!.post(uri, headers: h, body: body)
+        : http.post(uri, headers: h, body: body));
+  }
+
+  /// نسخهٔ بدون بدنه برای درخواست‌های POST خالی.
+  Future<dynamic> postEmpty(
+    String endpoint, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+  }) =>
+      post(endpoint, const <String, dynamic>{}, auth: auth, query: query);
+
+  /// `put(path, body: {...})` — تنها شکل فراخوانی در اپ.
+  Future<dynamic> put(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool auth = true,
+  }) {
+    return _sendBody('PUT', endpoint, body, auth: auth);
+  }
+
+  Future<dynamic> patch(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool auth = true,
+  }) {
+    return _sendBody('PATCH', endpoint, body, auth: auth);
+  }
+
+  Future<dynamic> _sendBody(
+    String method,
+    String endpoint,
+    Map<String, dynamic>? data, {
+    bool auth = true,
+  }) {
+    final h = headers(auth: auth);
+    final uri = _uri(endpoint);
+    final encoded = jsonEncode(data ?? const <String, dynamic>{});
+    return _send(() {
+      final client = _testClient;
+      if (client != null) {
+        final request = http.Request(method, uri)
+          ..headers.addAll(h)
+          ..body = encoded;
+        return client.send(request).then(http.Response.fromStream);
+      }
+      switch (method) {
+        case 'PUT':
+          return http.put(uri, headers: h, body: encoded);
+        case 'PATCH':
+          return http.patch(uri, headers: h, body: encoded);
+        default:
+          return http.post(uri, headers: h, body: encoded);
+      }
+    });
+  }
+
+  Future<dynamic> delete(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    bool auth = true,
+  }) {
+    final h = headers(auth: auth);
+    final uri = _uri(endpoint);
+    final encoded = data == null ? null : jsonEncode(data);
+    return _send(() => _testClient != null
+        ? _testClient!.delete(uri, headers: h, body: encoded)
+        : http.delete(uri, headers: h, body: encoded));
+  }
+
+  /// آپلود چندبخشی.
+  ///
+  /// دو شکل فراخوانی پشتیبانی می‌شود:
+  /// - `uploadMultipart(path, fields: {...}, files: {'logo': '/path'})`
+  /// - `uploadMultipart(path, field: 'file', bytes: data, filename: 'a.pdf')`
+  Future<dynamic> uploadMultipart(
+    String endpoint, {
+    Map<String, dynamic> fields = const <String, dynamic>{},
+    Map<String, dynamic>? files,
+    String fileFieldKey = 'file',
+    String? field,
+    Uint8List? bytes,
+    List<int>? byteList,
+    String? filename,
+    String? filePath,
+    bool auth = true,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri(endpoint));
+    final h = headers(auth: auth)..remove('Content-Type');
+    request.headers.addAll(h);
+
+    fields.forEach((k, v) {
+      if (v == null) return;
+      if (v is List) {
+        for (final item in v) {
+          request.fields['$k[]'] = item.toString();
+        }
+      } else {
+        request.fields[k] = v.toString();
+      }
+    });
+
+    final key = field ?? fileFieldKey;
+
+    if (bytes != null) {
+      request.files.add(http.MultipartFile.fromBytes(
+        key,
+        bytes,
+        filename: filename ?? key,
+      ));
+    } else if (byteList != null) {
+      request.files.add(http.MultipartFile.fromBytes(
+        key,
+        byteList,
+        filename: filename ?? key,
+      ));
+    } else if (filePath != null && filePath.isNotEmpty) {
+      request.files.add(await http.MultipartFile.fromPath(key, filePath));
+    }
+
+    if (files != null) {
+      for (final entry in files.entries) {
+        final value = entry.value;
+        if (value == null) continue;
+        if (value is String) {
+          if (value.isEmpty) continue;
+          request.files.add(await http.MultipartFile.fromPath(entry.key, value));
+        } else if (value is Uint8List) {
+          request.files.add(http.MultipartFile.fromBytes(
+            entry.key,
+            value,
+            filename: entry.key,
+          ));
+        } else if (value is List<int>) {
+          request.files.add(http.MultipartFile.fromBytes(
+            entry.key,
+            value,
+            filename: entry.key,
+          ));
+        } else if (value is List) {
+          for (final item in value) {
+            if (item is String && item.isNotEmpty) {
+              request.files
+                  .add(await http.MultipartFile.fromPath(entry.key, item));
+            }
+          }
+        }
+      }
+    }
+
+    http.Response response;
     try {
-      final streamed = await request.send().timeout(_timeout * 2);
-      final response = await http.Response.fromStream(streamed);
-      return _handle(response);
-    } on ApiException {
-      rethrow;
+      final client = _testClient;
+      if (client != null) {
+        final streamed = await client.send(request).timeout(_timeout);
+        response = await http.Response.fromStream(streamed);
+      } else {
+        final streamed = await request.send().timeout(_timeout);
+        response = await http.Response.fromStream(streamed);
+      }
     } catch (e) {
-      throw ApiException(0, 'آپلود ناموفق بود: $e');
+      return <String, dynamic>{'error': 'ارتباط با سرور برقرار نشد: $e'};
     }
+
+    final body = _decode(response);
+    if (response.statusCode >= 400) {
+      final error = ApiException(response.statusCode, body);
+      final data = body is Map
+          ? <String, dynamic>{
+              ...Map<String, dynamic>.from(body),
+              'error': error.message,
+              'status': response.statusCode,
+            }
+          : <String, dynamic>{
+              'error': error.message,
+              'status': response.statusCode,
+            };
+      return ApiMap(data, statusCode: response.statusCode);
+    }
+    if (body is Map) {
+      return ApiMap(
+        Map<String, dynamic>.from(body),
+        statusCode: response.statusCode,
+      );
+    }
+    return body;
   }
 
-  // -------------------------------------------------------------- auth/OTP
+  Future<dynamic> requestWithIdempotency({
+    required String endpoint,
+    required String method,
+    dynamic data,
+    String? idempotencyKey,
+  }) {
+    final h = headers();
+    if (idempotencyKey != null && idempotencyKey.isNotEmpty) {
+      h['Idempotency-Key'] = idempotencyKey;
+    }
+    final body = data == null ? null : jsonEncode(data);
+    final uri = _uri(endpoint);
+    final m = method.toUpperCase();
+    return _send(() {
+      final client = _testClient;
+      if (client != null) {
+        final request = http.Request(m, uri)..headers.addAll(h);
+        if (body != null) request.body = body;
+        return client.send(request).then(http.Response.fromStream);
+      }
+      switch (m) {
+        case 'PUT':
+          return http.put(uri, headers: h, body: body);
+        case 'PATCH':
+          return http.patch(uri, headers: h, body: body);
+        case 'DELETE':
+          return http.delete(uri, headers: h, body: body);
+        case 'GET':
+          return http.get(uri, headers: h);
+        default:
+          return http.post(uri, headers: h, body: body);
+      }
+    });
+  }
 
-  /// درخواست کد یک‌بارمصرف. پاسخ معمولاً `{'detail': '...'}` است.
-  static Future<dynamic> requestOtp(String mobile) {
-    return post(
-      '/api/v1/auth/otp/request/',
-      body: {'mobile': mobile},
+  Future<dynamic> requestOtp(String phone) {
+    return post('/api/v1/auth/request-otp/', {'phone': phone}, auth: false);
+  }
+
+  Future<dynamic> verifyOtp(String phone, String code) async {
+    final result = await post(
+      '/api/v1/auth/verify-otp/',
+      {'phone': phone, 'code': code},
       auth: false,
     );
-  }
-
-  /// تأیید کد. توکن را ذخیره می‌کند و پاسخ کامل سرور را برمی‌گرداند.
-  static Future<Map<String, dynamic>> verifyOtp(
-    String mobile,
-    String code,
-  ) async {
-    final result = await post(
-      '/api/v1/auth/otp/verify/',
-      body: {'mobile': mobile, 'code': code},
-      auth: false,
-    );
-    final map = (result is Map)
-        ? Map<String, dynamic>.from(result)
-        : <String, dynamic>{};
-    final access = map['access'] ?? map['token'];
-    if (access is String && access.isNotEmpty) {
-      await setToken(access);
+    final raw = result is Map
+        ? (result['token'] ?? result['access'] ?? result['access_token'])
+        : null;
+    if (raw is String && raw.isNotEmpty) {
+      await setToken(raw);
     }
-    final school = map['school'] ?? map['school_id'];
-    if (school is String && school.isNotEmpty) {
-      await setTenantId(school);
-    }
-    return map;
-  }
-
-  static Future<dynamic> me() => get('/api/v1/auth/me/');
-
-  static Future<dynamic> authorizedSchools() =>
-      get('/api/v1/auth/schools/', auth: true);
-
-  static Future<dynamic> switchTenant(String schoolCode) async {
-    final result = await post(
-      '/api/v1/auth/switch-tenant/',
-      body: {'school': schoolCode},
-    );
-    if (result is Map) {
-      final access = result['access'] ?? result['token'];
-      if (access is String && access.isNotEmpty) await setToken(access);
-    }
-    await setTenantId(schoolCode);
     return result;
   }
 
-  // ------------------------------------------------------- urgent news/badge
-  //
-  // مسیرهای واقعی بک‌اند: /api/v1/announcements/{active-urgent,unread-urgent-count,mark-urgent-read}/
-
-  /// آخرین خبر فوری فعال مدرسه؛ در نبود خبر `null` برمی‌گردد.
-  static Future<Map<String, dynamic>?> getActiveUrgentNews() async {
-    final data = await get('/api/v1/announcements/active-urgent/');
-    if (data is! Map) return null;
-    final map = Map<String, dynamic>.from(data);
-    final body = (map['body'] ?? '').toString().trim();
-    if (body.isEmpty) return null;
-    return map;
+  Future<dynamic> switchTenant(dynamic id) async {
+    final result = await post('/api/v1/tenants/switch/', {'tenant_id': id});
+    final raw = result is Map
+        ? (result['token'] ?? result['access'] ?? result['access_token'])
+        : null;
+    if (raw is String && raw.isNotEmpty) {
+      await setToken(raw);
+    }
+    await setTenantId(id?.toString());
+    return result;
   }
 
-  /// تعداد خبرهای فوری خوانده‌نشده؛ شیئی با فیلد `count` برمی‌گرداند.
-  static Future<UrgentUnreadResult> getUnreadUrgentNews() async {
-    final data = await get('/api/v1/announcements/unread-urgent-count/');
-    if (data is! Map) return const UrgentUnreadResult(count: 0, ids: []);
-    final rawCount = data['count'];
-    final count = rawCount is int ? rawCount : int.tryParse('$rawCount') ?? 0;
-    final rawIds = data['ids'];
-    final ids = rawIds is List ? rawIds.toList() : const <dynamic>[];
-    return UrgentUnreadResult(count: count, ids: ids);
+  Future<List<dynamic>> authorizedSchools() async {
+    final result = await get('/api/v1/tenants/authorized-schools/');
+    if (result is List) return result;
+    if (result is Map && result['results'] is List) {
+      return result['results'] as List;
+    }
+    return <dynamic>[];
   }
 
-  /// ثبت تأییدیهٔ مطالعه برای همهٔ خبرهای فوری خوانده‌نشده.
-  static Future<dynamic> markUrgentNewsAsRead({List<dynamic>? ids}) => post(
-        '/api/v1/announcements/mark-urgent-read/',
-        body: {'ids': ids ?? const <dynamic>[]},
-      );
+  // ---------- خبر فوری ----------
 
-  // نام‌های قدیمی‌تر (سازگاری عقب‌رو)
-  static Future<dynamic> getUrgentNews() => getActiveUrgentNews();
+  Future<Map<String, dynamic>?> getActiveUrgentNews() async {
+    final result = await get('/api/v1/urgent-news/active/');
+    if (result is Map<String, dynamic>) return result;
+    if (result is Map) return Map<String, dynamic>.from(result);
+    if (result is List && result.isNotEmpty) {
+      final first = result.first;
+      if (first is Map) return Map<String, dynamic>.from(first);
+    }
+    return null;
+  }
 
-  static Future<int> getUrgentNewsCount() async =>
-      (await getUnreadUrgentNews()).count;
+  Future<UrgentUnreadResult> getUnreadUrgentNews() async {
+    final result = await get('/api/v1/urgent-news/unread/');
+    if (result is Map) {
+      final raw = result['count'] ?? result['unread_count'] ?? result['results'];
+      if (raw is int) return UrgentUnreadResult(count: raw);
+      if (raw is List) return UrgentUnreadResult(count: raw.length);
+      return UrgentUnreadResult(count: 0);
+    }
+    if (result is List) return UrgentUnreadResult(count: result.length);
+    return UrgentUnreadResult(count: 0);
+  }
 
-  static Future<dynamic> markUrgentNewsSeen(List<dynamic> ids) =>
+  Future<dynamic> markUrgentNewsAsRead({List<dynamic>? ids}) {
+    return post(
+      '/api/v1/urgent-news/mark-read/',
+      <String, dynamic>{if (ids != null && ids.isNotEmpty) 'ids': ids},
+    );
+  }
+
+  Future<dynamic> markUrgentNewsSeen({List<dynamic>? ids}) =>
       markUrgentNewsAsRead(ids: ids);
 
-  // -------------------------------------------------- idempotent mutations
+  // ---------- ثبت اشتراک / آگهی ----------
 
-  /// ارسال تغییر با کلید Idempotency (برای صف آفلاین).
-  static Future<dynamic> requestWithIdempotency({
-    required String endpoint,
-    required String method,
-    Map<String, dynamic>? data,
-    String? idempotencyKey,
-  }) async {
-    final uri = _uri(endpoint);
-    final h = headers()..['Idempotency-Key'] = idempotencyKey ?? '';
-    final payload = data == null ? null : jsonEncode(data);
-    late http.Response response;
-    try {
-      switch (method.toUpperCase()) {
-        case 'POST':
-          response = await _client.post(uri, headers: h, body: payload).timeout(_timeout);
-          break;
-        case 'PUT':
-          response = await _client.put(uri, headers: h, body: payload).timeout(_timeout);
-          break;
-        case 'PATCH':
-          response = await _client.patch(uri, headers: h, body: payload).timeout(_timeout);
-          break;
-        case 'DELETE':
-          response = await _client.delete(uri, headers: h).timeout(_timeout);
-          break;
-        default:
-          response = await _client.get(uri, headers: h).timeout(_timeout);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      throw ApiException(0, 'اتصال به سرور برقرار نشد: $e');
-    }
-    return _handle(response);
-  }
-
-  // ---------------------------------------------------------- subscriptions
-
-  /// ثبت درخواست اشتراک / آگهی.
+  /// ثبت درخواست اشتراک یا آگهی.
   ///
-  /// شکل فراخوانی:
-  /// `submitSubscriptionRequest(applicantName: ..., nationalId: ..., mobile: ..., schoolName: ..., kind: ...)`
-  /// یا با نقشهٔ آماده: `submitSubscriptionRequest(payload: {...})`.
-  static Future<bool> submitSubscriptionRequest({
+  /// هم با `payload:` (نقشهٔ آماده) و هم با فیلدهای نام‌دار قابل فراخوانی است.
+  Future<bool> submitSubscriptionRequest({
     Map<String, dynamic>? payload,
     String? applicantName,
     String? nationalId,
     String? mobile,
     String? phone,
     String? schoolName,
+    String? schoolCode,
     String? kind,
-    String? details,
-    String? referralCode,
+    String? description,
+    String? province,
+    String? city,
   }) async {
     final data = <String, dynamic>{};
     if (payload != null) data.addAll(payload);
-    if (applicantName != null) data['applicant_name'] = applicantName;
-    if (nationalId != null) data['national_id'] = nationalId;
-    final m = (mobile ?? phone ?? '').trim();
-    if (m.isNotEmpty) data['mobile'] = m;
-    if (schoolName != null) data['school_name'] = schoolName;
-    if (kind != null) data['kind'] = kind;
-    if (details != null) data['details'] = details;
-    if (referralCode != null) data['referral_code'] = referralCode;
-    try {
-      await post('/api/v1/subscription-requests/', body: data, auth: false);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
 
-  // ------------------------------------------------- instance compatibility
-
-  /// پل سازگاری: هر فراخوانی نمونه‌ای (`apiClient.get(...)`,
-  /// `apiClient.baseUrl`, `apiClient.token` ...) به متد/فیلد استاتیک
-  /// هدایت می‌شود.
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    final name = invocation.memberName;
-    final pos = invocation.positionalArguments;
-    final named = invocation.namedArguments;
-
-    Map<String, dynamic>? q() {
-      final v = named[#query];
-      return v == null ? null : Map<String, dynamic>.from(v as Map);
-    }
-
-    Map<String, dynamic>? b() {
-      final v = named[#body];
-      return v == null ? null : Map<String, dynamic>.from(v as Map);
-    }
-
-    bool a() => (named[#auth] as bool?) ?? true;
-    Duration? t() => named[#timeout] as Duration?;
-
-    if (invocation.isGetter) {
-      switch (name) {
-        case #baseUrl:
-          return baseUrl;
-        case #token:
-          return token;
-        case #tenantId:
-          return tenantId;
-        case #tenantChanges:
-          return tenantChanges;
+    void putIf(String key, String? value) {
+      if (value != null && value.trim().isNotEmpty && !data.containsKey(key)) {
+        data[key] = value.trim();
       }
     }
 
-    if (invocation.isSetter) {
-      final v = pos.isEmpty ? null : pos[0];
-      switch (name) {
-        case #baseUrl:
-          baseUrl = (v as String?) ?? baseUrl;
-          return null;
-        case #token:
-          token = v as String?;
-          return null;
-        case #tenantId:
-          tenantId = v as String?;
-          return null;
-      }
-    }
+    putIf('applicant_name', applicantName);
+    putIf('national_id', nationalId);
+    putIf('mobile', mobile ?? phone);
+    putIf('phone', phone ?? mobile);
+    putIf('school_name', schoolName);
+    putIf('school_code', schoolCode);
+    putIf('kind', kind);
+    putIf('description', description);
+    putIf('province', province);
+    putIf('city', city);
 
-    switch (name) {
-      case #init:
-        return ApiClient.init();
-      case #getToken:
-        return ApiClient.getToken();
-      case #setToken:
-        return ApiClient.setToken(pos.isEmpty ? null : pos[0] as String?);
-      case #clearToken:
-        return ApiClient.clearToken();
-      case #setTenantId:
-        return ApiClient.setTenantId(pos.isEmpty ? null : pos[0] as String?);
-      case #clearSession:
-        return ApiClient.clearSession();
-      case #get:
-        return ApiClient.get(pos[0] as String,
-            query: q(), auth: a(), timeout: t());
-      case #post:
-        return ApiClient.post(
-            pos[0] as String,
-            body: pos.length > 1 && pos[1] is Map
-                ? Map<String, dynamic>.from(pos[1] as Map)
-                : b(),
-            query: q(),
-            auth: a(),
-            timeout: t());
-      case #put:
-        return ApiClient.put(
-            pos[0] as String,
-            body: pos.length > 1 && pos[1] is Map
-                ? Map<String, dynamic>.from(pos[1] as Map)
-                : b(),
-            auth: a(),
-            timeout: t());
-      case #patch:
-        return ApiClient.patch(
-            pos[0] as String,
-            body: pos.length > 1 && pos[1] is Map
-                ? Map<String, dynamic>.from(pos[1] as Map)
-                : b(),
-            auth: a(),
-            timeout: t());
-      case #delete:
-        return ApiClient.delete(pos[0] as String, auth: a(), timeout: t());
-      case #uploadMultipart:
-        return ApiClient.uploadMultipart(
-          pos[0] as String,
-          field: named[#field] as String?,
-          bytes: named[#bytes] as Uint8List?,
-          filename: named[#filename] as String?,
-          fields: named[#fields] == null
-              ? null
-              : Map<String, String>.from(named[#fields] as Map),
-          file: named[#file] as File?,
-          fileFieldKey: named[#fileFieldKey] as String?,
-          auth: a(),
-        );
-      case #requestOtp:
-        return ApiClient.requestOtp(pos[0] as String);
-      case #verifyOtp:
-        return ApiClient.verifyOtp(pos[0] as String, pos[1] as String);
-      case #me:
-        return ApiClient.me();
-      case #authorizedSchools:
-        return ApiClient.authorizedSchools();
-      case #switchTenant:
-        return ApiClient.switchTenant(pos[0] as String);
-      case #getActiveUrgentNews:
-        return ApiClient.getActiveUrgentNews();
-      case #getUnreadUrgentNews:
-        return ApiClient.getUnreadUrgentNews();
-      case #markUrgentNewsAsRead:
-        return ApiClient.markUrgentNewsAsRead(
-            ids: named[#ids] as List<dynamic>?);
-      case #getUrgentNews:
-        return ApiClient.getUrgentNews();
-      case #getUrgentNewsCount:
-        return ApiClient.getUrgentNewsCount();
-      case #markUrgentNewsSeen:
-        return ApiClient.markUrgentNewsSeen(pos[0] as List<dynamic>);
-      case #headers:
-        return ApiClient.headers(auth: a());
-      case #requestWithIdempotency:
-        return ApiClient.requestWithIdempotency(
-          endpoint: named[#endpoint] as String,
-          method: named[#method] as String,
-          data: named[#data] == null
-              ? null
-              : Map<String, dynamic>.from(named[#data] as Map),
-          idempotencyKey: named[#idempotencyKey] as String?,
-        );
-      case #submitSubscriptionRequest:
-        if (pos.isNotEmpty && pos[0] is Map) {
-          return ApiClient.submitSubscriptionRequest(
-              payload: Map<String, dynamic>.from(pos[0] as Map));
-        }
-        return ApiClient.submitSubscriptionRequest(
-          applicantName: named[#applicantName] as String?,
-          nationalId: named[#nationalId] as String?,
-          mobile: named[#mobile] as String?,
-          phone: named[#phone] as String?,
-          schoolName: named[#schoolName] as String?,
-          kind: named[#kind] as String?,
-          details: named[#details] as String?,
-          referralCode: named[#referralCode] as String?,
-        );
+    var result = await post(
+      '/api/v1/subscription-requests/',
+      data,
+      auth: false,
+    );
+    if (result is Map && result.containsKey('error')) {
+      // مسیر قدیمی بک‌اند به‌عنوان جایگزین.
+      result = await post(
+        '/api/tenants/register-subscription/',
+        data,
+        auth: false,
+      );
     }
-
-    return super.noSuchMethod(invocation);
+    if (result is! Map) return false;
+    if (result.containsKey('error')) return false;
+    return true;
   }
+}
+
+/// نتیجهٔ شمارش خبرهای فوری خوانده‌نشده.
+class UrgentUnreadResult {
+  const UrgentUnreadResult({required this.count, this.items = const []});
+  final int count;
+  final List<dynamic> items;
 }
