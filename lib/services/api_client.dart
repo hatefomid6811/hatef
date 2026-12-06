@@ -105,7 +105,7 @@ class ApiClient {
 
   String baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.145.51.222:8000',
+    defaultValue: 'http://10.223.67.222:8000',
   );
 
   final FlutterSecureStorage _storage = FlutterSecureStorage();
@@ -548,7 +548,14 @@ class ApiClient {
 
   /// ورود یک‌کلیکی به مدرسهٔ نمایشی؛ توکن برگشتی اسکوپ‌شده به همان مدرسه است.
   Future<dynamic> demoSession() async {
-    final result = await post('/api/v1/demo/session/', const {}, auth: false);
+    final savedTenant = tenantId;
+    tenantId = null;
+    dynamic result;
+    try {
+      result = await post('/api/v1/demo/session/', const {}, auth: false);
+    } finally {
+      tenantId = savedTenant;
+    }
     final raw = result is Map
         ? (result['access'] ?? result['token'] ?? result['access_token'])
         : null;
@@ -560,8 +567,14 @@ class ApiClient {
   }
 
   /// پوستهٔ ظاهری مدرسه (رنگ/تم) — مسیر ریشه‌ای، بدون پیشوند api/v1.
-  Future<dynamic> schoolSkin(String schoolCode) {
-    return get('/schools/$schoolCode/', auth: false);
+  Future<dynamic> schoolSkin(String schoolCode) async {
+    final savedTenant = tenantId;
+    tenantId = null;
+    try {
+      return await get('/schools/$schoolCode/', auth: false);
+    } finally {
+      tenantId = savedTenant;
+    }
   }
 
   // ---------- خبر فوری ----------
