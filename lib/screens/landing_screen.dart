@@ -49,7 +49,7 @@ class LandingScreen extends StatelessWidget {
     // ارتفاع صحنه با نسبت اصلی تصویر (۱۰۲۴×۵۹۶) در عرض کامل صفحه
     final sceneImgH = size.width * 596 / 1024;
     // نوار سبز پایین که دکمه‌ها روی آن می‌نشینند
-    final bandH = 74.0 + bottomInset;
+    final bandH = 122.0 + bottomInset;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -167,7 +167,13 @@ class LandingScreen extends StatelessWidget {
                       top: false,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                        child: Row(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // دکمهٔ مشاهدهٔ دمو — ورود یک‌کلیکی به مدرسهٔ نمایشی
+                            const _DemoButton(),
+                            const SizedBox(height: 8),
+                            Row(
                           children: [
                             Expanded(
                               child: _PillButton(
@@ -199,6 +205,8 @@ class LandingScreen extends StatelessWidget {
                               ),
                             ),
                           ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -207,6 +215,114 @@ class LandingScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ----------------------------------------------------------------------------
+// دکمهٔ «مشاهده دمو» — ورود یک‌کلیکی به محیط نمایشی بدون کد شناسه
+// ----------------------------------------------------------------------------
+class _DemoButton extends StatefulWidget {
+  const _DemoButton();
+
+  @override
+  State<_DemoButton> createState() => _DemoButtonState();
+}
+
+class _DemoButtonState extends State<_DemoButton> {
+  bool _busy = false;
+
+  Future<void> _openDemo() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final apiClient = context.read<ApiClient>();
+      final result = await apiClient.demoSession();
+      if (!mounted) return;
+      final ok = result is Map &&
+          (result['access'] ?? result['token'] ?? result['access_token']) != null;
+      if (!ok) {
+        final message = result is Map
+            ? (result['error'] ?? result['detail'] ?? 'ورود به حالت نمایشی ممکن نشد.')
+            : 'ورود به حالت نمایشی ممکن نشد.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message.toString())),
+        );
+        return;
+      }
+      await context.read<ThemeProvider>().loadSchoolSkin('demo');
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => _TenantHomeWithOnboarding(
+            schoolCode: 'demo',
+            child: PersistentShell(apiClient: apiClient),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ارتباط با سرور برقرار نشد: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 46,
+      width: double.infinity,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: _busy ? null : _openDemo,
+          child: Ink(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: _kGold, width: 1.8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Center(
+              child: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: _kGreen,
+                      ),
+                    )
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.play_circle_outline_rounded,
+                            size: 20, color: _kGreen),
+                        SizedBox(width: 6),
+                        Text(
+                          'مشاهده دمو (بدون کد شناسه)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: _kGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
         ),
       ),
     );

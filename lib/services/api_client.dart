@@ -105,7 +105,7 @@ class ApiClient {
 
   String baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.223.67.222:8000',
+    defaultValue: 'http://10.145.51.222:8000',
   );
 
   final FlutterSecureStorage _storage = FlutterSecureStorage();
@@ -495,13 +495,17 @@ class ApiClient {
   }
 
   Future<dynamic> requestOtp(String phone) {
-    return post('/api/v1/auth/request-otp/', {'phone': phone}, auth: false);
+    return post(
+      '/api/v1/auth/otp/request/',
+      {'phone': phone, 'mobile': phone},
+      auth: false,
+    );
   }
 
   Future<dynamic> verifyOtp(String phone, String code) async {
     final result = await post(
-      '/api/v1/auth/verify-otp/',
-      {'phone': phone, 'code': code},
+      '/api/v1/auth/otp/verify/',
+      {'phone': phone, 'mobile': phone, 'code': code},
       auth: false,
     );
     final raw = result is Map
@@ -514,7 +518,10 @@ class ApiClient {
   }
 
   Future<dynamic> switchTenant(dynamic id) async {
-    final result = await post('/api/v1/tenants/switch/', {'tenant_id': id});
+    final result = await post(
+      '/api/v1/auth/switch-tenant/',
+      {'school_id': id, 'school_slug': id},
+    );
     final raw = result is Map
         ? (result['token'] ?? result['access'] ?? result['access_token'])
         : null;
@@ -526,7 +533,10 @@ class ApiClient {
   }
 
   Future<List<dynamic>> authorizedSchools() async {
-    final result = await get('/api/v1/tenants/authorized-schools/');
+    final result = await get('/api/v1/auth/schools/');
+    if (result is Map && result['schools'] is List) {
+      return result['schools'] as List;
+    }
     if (result is List) return result;
     if (result is Map && result['results'] is List) {
       return result['results'] as List;
@@ -534,10 +544,30 @@ class ApiClient {
     return <dynamic>[];
   }
 
+  // ---------- حالت نمایشی (دمو) ----------
+
+  /// ورود یک‌کلیکی به مدرسهٔ نمایشی؛ توکن برگشتی اسکوپ‌شده به همان مدرسه است.
+  Future<dynamic> demoSession() async {
+    final result = await post('/api/v1/demo/session/', const {}, auth: false);
+    final raw = result is Map
+        ? (result['access'] ?? result['token'] ?? result['access_token'])
+        : null;
+    if (raw is String && raw.isNotEmpty) {
+      await setToken(raw);
+      await setTenantId('demo');
+    }
+    return result;
+  }
+
+  /// پوستهٔ ظاهری مدرسه (رنگ/تم) — مسیر ریشه‌ای، بدون پیشوند api/v1.
+  Future<dynamic> schoolSkin(String schoolCode) {
+    return get('/schools/$schoolCode/', auth: false);
+  }
+
   // ---------- خبر فوری ----------
 
   Future<Map<String, dynamic>?> getActiveUrgentNews() async {
-    final result = await get('/api/v1/urgent-news/active/');
+    final result = await get('/api/v1/announcements/active-urgent/');
     if (result is Map<String, dynamic>) return result;
     if (result is Map) return Map<String, dynamic>.from(result);
     if (result is List && result.isNotEmpty) {
@@ -548,7 +578,7 @@ class ApiClient {
   }
 
   Future<UrgentUnreadResult> getUnreadUrgentNews() async {
-    final result = await get('/api/v1/urgent-news/unread/');
+    final result = await get('/api/v1/announcements/unread-urgent-count/');
     if (result is Map) {
       final raw = result['count'] ?? result['unread_count'] ?? result['results'];
       if (raw is int) return UrgentUnreadResult(count: raw);
@@ -561,7 +591,7 @@ class ApiClient {
 
   Future<dynamic> markUrgentNewsAsRead({List<dynamic>? ids}) {
     return post(
-      '/api/v1/urgent-news/mark-read/',
+      '/api/v1/announcements/mark-urgent-read/',
       <String, dynamic>{if (ids != null && ids.isNotEmpty) 'ids': ids},
     );
   }

@@ -35,9 +35,6 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
   void initState() {
     super.initState();
     _loadStoredData();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showHatefInfoDialog(context);
-    });
   }
 
   Future<void> _loadStoredData() async {
