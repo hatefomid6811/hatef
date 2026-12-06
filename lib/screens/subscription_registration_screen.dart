@@ -1,12 +1,20 @@
 // ==============================================================================
 // صفحه «ثبت اشتراک مدرسه» — فرم مستقل (جدا از ثبت آگهی)
 // مسیر فایل: hatef_mobile/lib/screens/subscription_registration_screen.dart
+// ------------------------------------------------------------------------------
+// انتخاب استان/شهر با Modal Bottom Sheet (ارتفاع ۶۰٪) + جستجوی زنده،
+// به‌جای Dropdown سنتی — مطابق استاندارد اپلیکیشن‌های دیجی‌کالا/اسنپ.
 // ==============================================================================
 
 import 'package:flutter/material.dart';
 
 import '../data/iran_locations.dart';
 import '../services/api_client.dart';
+
+const Color _kPrimary = Color(0xFF0B5B3B);
+const Color _kBg = Color(0xFFF8FAFC);
+const Color _kInk = Color(0xFF111827);
+const Color _kMuted = Color(0xFF6B7280);
 
 class SubscriptionRegistrationScreen extends StatefulWidget {
   const SubscriptionRegistrationScreen({super.key});
@@ -42,6 +50,57 @@ class _SubscriptionRegistrationScreenState
     super.dispose();
   }
 
+  Future<void> _pickProvince() async {
+    final value = await _showPickerSheet(
+      title: 'انتخاب استان',
+      searchHint: 'جستجوی استان…',
+      items: iranProvinces,
+      selected: _selectedProvince,
+    );
+    if (value == null || !mounted) return;
+    setState(() {
+      _selectedProvince = value;
+      _selectedCity = null;
+    });
+  }
+
+  Future<void> _pickCity() async {
+    if (_selectedProvince == null) {
+      _snack('ابتدا استان را انتخاب کنید.', false);
+      return;
+    }
+    final cities = iranProvinceCities[_selectedProvince!] ?? const <String>[];
+    final value = await _showPickerSheet(
+      title: 'انتخاب شهر — $_selectedProvince',
+      searchHint: 'جستجوی شهر…',
+      items: cities,
+      selected: _selectedCity,
+    );
+    if (value == null || !mounted) return;
+    setState(() => _selectedCity = value);
+  }
+
+  Future<String?> _showPickerSheet({
+    required String title,
+    required String searchHint,
+    required List<String> items,
+    String? selected,
+  }) {
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => _PickerSheet(
+        title: title,
+        searchHint: searchHint,
+        items: items,
+        selected: selected,
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
     if (!_formKey.currentState!.validate()) return;
@@ -57,8 +116,11 @@ class _SubscriptionRegistrationScreenState
       mobile: _phoneController.text.trim(),
       schoolName: _schoolNameController.text.trim(),
       kind: 'subscription',
-      details:
-          'استان: $_selectedProvince | شهر: $_selectedCity | ${_detailsController.text.trim()}',
+      province: _selectedProvince,
+      city: _selectedCity,
+      details: _detailsController.text.trim().isEmpty
+          ? null
+          : _detailsController.text.trim(),
       referralCode: _referralController.text.trim().isEmpty
           ? null
           : _referralController.text.trim(),
@@ -82,24 +144,20 @@ class _SubscriptionRegistrationScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
-        backgroundColor: success ? const Color(0xFF0B5B3B) : Colors.red.shade700,
+        backgroundColor: success ? _kPrimary : Colors.red.shade700,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cities = _selectedProvince == null
-        ? const <String>[]
-        : iranProvinceCities[_selectedProvince!] ?? const <String>[];
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
+        backgroundColor: _kBg,
         appBar: AppBar(
           title: const Text('ثبت اشتراک مدرسه'),
-          backgroundColor: const Color(0xFF0B5B3B),
+          backgroundColor: _kPrimary,
           foregroundColor: Colors.white,
           elevation: 0,
         ),
@@ -111,7 +169,7 @@ class _SubscriptionRegistrationScreenState
               children: [
                 _Header(
                   icon: Icons.workspace_premium_rounded,
-                  color: const Color(0xFF0B5B3B),
+                  color: _kPrimary,
                   title: 'اشتراک سامانه هاتف',
                   subtitle:
                       'پس از ثبت این فرم، کارشناسان ما برای فعال‌سازی پنل مدرسه و تعیین سطح اشتراک با شما تماس می‌گیرند.',
@@ -127,31 +185,23 @@ class _SubscriptionRegistrationScreenState
                       : null,
                 ),
                 const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
+                _pickerField(
+                  label: 'استان',
+                  icon: Icons.location_city_rounded,
                   value: _selectedProvince,
-                  isExpanded: true,
-                  decoration: _decoration('استان', Icons.location_city_rounded),
-                  items: iranProvinces
-                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                      .toList(),
-                  onChanged: (v) => setState(() {
-                    _selectedProvince = v;
-                    _selectedCity = null;
-                  }),
-                  validator: (v) => v == null ? 'استان را انتخاب کنید.' : null,
+                  hint: 'انتخاب استان',
+                  onTap: _pickProvince,
                 ),
                 const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
+                _pickerField(
+                  label: 'شهر',
+                  icon: Icons.map_rounded,
                   value: _selectedCity,
-                  isExpanded: true,
-                  decoration: _decoration('شهر', Icons.map_rounded),
-                  items: cities
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: _selectedProvince == null
-                      ? null
-                      : (v) => setState(() => _selectedCity = v),
-                  validator: (v) => v == null ? 'شهر را انتخاب کنید.' : null,
+                  hint: _selectedProvince == null
+                      ? 'ابتدا استان را انتخاب کنید'
+                      : 'انتخاب شهر',
+                  onTap: _pickCity,
+                  enabled: _selectedProvince != null,
                 ),
                 const SizedBox(height: 22),
                 _SectionTitle('اطلاعات متقاضی'),
@@ -214,7 +264,7 @@ class _SubscriptionRegistrationScreenState
                   height: 52,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0B5B3B),
+                      backgroundColor: _kPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -237,6 +287,8 @@ class _SubscriptionRegistrationScreenState
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+                const _FooterNote(),
               ],
             ),
           ),
@@ -247,10 +299,22 @@ class _SubscriptionRegistrationScreenState
 
   InputDecoration _decoration(String label, IconData icon) => InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        prefixIcon: Icon(icon, size: 20),
         filled: true,
         fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _kPrimary, width: 1.4),
+        ),
       );
 
   Widget _field({
@@ -271,6 +335,234 @@ class _SubscriptionRegistrationScreenState
       decoration: _decoration(label, icon).copyWith(
         counterText: '',
         alignLabelWithHint: maxLines > 1,
+      ),
+    );
+  }
+
+  /// فیلد انتخاب استان/شهر — ظاهر یکسان با TextField، رفتار Bottom Sheet.
+  Widget _pickerField({
+    required String label,
+    required IconData icon,
+    required String? value,
+    required String hint,
+    required VoidCallback onTap,
+    bool enabled = true,
+  }) {
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(14),
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: _decoration(label, icon).copyWith(
+          suffixIcon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: enabled ? _kMuted : const Color(0xFFCBD5E1),
+          ),
+        ),
+        child: Text(
+          value ?? hint,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: value == null ? FontWeight.w400 : FontWeight.w700,
+            color: value == null
+                ? (enabled ? const Color(0xFF9CA3AF) : const Color(0xFFBFC7D1))
+                : _kInk,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------
+// شیت انتخاب استان/شهر: ارتفاع ۶۰٪، گوشه‌های گرد، جستجوی زنده، تیک انتخاب فعلی
+// ------------------------------------------------------------------------------
+class _PickerSheet extends StatefulWidget {
+  const _PickerSheet({
+    required this.title,
+    required this.searchHint,
+    required this.items,
+    this.selected,
+  });
+
+  final String title;
+  final String searchHint;
+  final List<String> items;
+  final String? selected;
+
+  @override
+  State<_PickerSheet> createState() => _PickerSheetState();
+}
+
+class _PickerSheetState extends State<_PickerSheet> {
+  final _searchController = TextEditingController();
+  late List<String> _filtered = widget.items;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String query) {
+    final q = query.trim();
+    setState(() {
+      _filtered = q.isEmpty
+          ? widget.items
+          : widget.items
+              .where((e) => e.contains(q) || e.replaceAll('‌', '').contains(q))
+              .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.of(context).size.height * 0.6;
+    final keyboard = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: Container(
+        height: height,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5E7EB),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                        color: _kInk,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: _kMuted),
+                    tooltip: 'بستن',
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearch,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: widget.searchHint,
+                  hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF9CA3AF)),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: _kMuted),
+                  filled: true,
+                  fillColor: const Color(0xFFF1F5F9),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _filtered.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'موردی پیدا نشد.',
+                        style: TextStyle(fontSize: 13.5, color: _kMuted),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 16),
+                      itemCount: _filtered.length,
+                      separatorBuilder: (_, __) => const Divider(
+                        height: 1,
+                        thickness: 0.6,
+                        color: Color(0xFFF1F5F9),
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = _filtered[index];
+                        final isSelected = item == widget.selected;
+                        return ListTile(
+                          dense: true,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          title: Text(
+                            item,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight:
+                                  isSelected ? FontWeight.w800 : FontWeight.w500,
+                              color: isSelected ? _kPrimary : _kInk,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? const Icon(Icons.check_circle_rounded,
+                                  size: 20, color: _kPrimary)
+                              : null,
+                          onTap: () => Navigator.of(context).pop(item),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// یادداشت پایانی فرم — شفاف‌سازی مراحل بعد از ثبت درخواست.
+class _FooterNote extends StatelessWidget {
+  const _FooterNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded, size: 18, color: _kMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'اطلاعات شما فقط برای بررسی درخواست اشتراک استفاده می‌شود. '
+              'پس از ثبت، کد پیگیری از طریق پیامک برای شما ارسال خواهد شد.',
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.8,
+                color: Color(0xFF4B5563),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -346,7 +638,7 @@ class _SectionTitle extends StatelessWidget {
         style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF111827),
+          color: _kInk,
         ),
       ),
     );

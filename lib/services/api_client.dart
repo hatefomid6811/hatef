@@ -626,11 +626,14 @@ class ApiClient {
     String? schoolName,
     String? schoolCode,
     String? kind,
+    String? educationLevel,
     String? description,
     String? details,
     String? province,
     String? city,
     String? referralCode,
+    Uint8List? logoBytes,
+    String? logoFilename,
   }) async {
     final data = <String, dynamic>{};
     if (payload != null) data.addAll(payload);
@@ -648,17 +651,34 @@ class ApiClient {
     putIf('school_name', schoolName);
     putIf('school_code', schoolCode);
     putIf('kind', kind);
+    putIf('education_level', educationLevel);
     putIf('description', description ?? details);
     putIf('details', details);
     putIf('referral_code', referralCode);
     putIf('province', province);
     putIf('city', city);
 
-    var result = await post(
-      '/api/v1/subscription-requests/',
-      data,
-      auth: false,
-    );
+    dynamic result;
+    if (logoBytes != null && logoBytes.isNotEmpty) {
+      // ارسال به‌صورت multipart تا لوگوی مدرسه هم همراه فرم برود.
+      final fields = <String, dynamic>{
+        for (final entry in data.entries) entry.key: entry.value,
+      };
+      result = await uploadMultipart(
+        '/api/v1/subscription-requests/',
+        fields: fields,
+        field: 'logo',
+        bytes: logoBytes,
+        filename: logoFilename ?? 'logo.png',
+        auth: false,
+      );
+    } else {
+      result = await post(
+        '/api/v1/subscription-requests/',
+        data,
+        auth: false,
+      );
+    }
     if (result is Map && result.containsKey('error')) {
       // مسیر قدیمی بک‌اند به‌عنوان جایگزین.
       result = await post(
