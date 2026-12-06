@@ -42,3 +42,7 @@ flutter:
     - assets/images/urgent_news.webp
     - assets/images/landing_scene.webp
     - assets/images/logo_transparent.png
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
