@@ -374,12 +374,12 @@ class _SubscriptionOnboardingPopupState
 
       if (_schoolLogoFile != null) {
         await ApiClient.instance.uploadMultipart(
-          '/api/tenants/register-subscription/',
+          '/api/v1/register-subscription/',
           fields: payload,
           files: {'logo': _schoolLogoFile!.path},
         );
       } else {
-        await ApiClient.instance.post('/api/tenants/register-subscription/', payload);
+        await ApiClient.instance.post('/api/v1/register-subscription/', payload);
       }
 
       if (mounted) Navigator.pop(context); // Close dialog

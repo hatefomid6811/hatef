@@ -107,7 +107,7 @@ class ApiClient {
   /// آدرس پیش‌فرض سرور (قابل تغییر از داخل برنامه و ذخیره‌شده روی دستگاه).
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.51.103.222:8000',
+    defaultValue: 'http://10.223.67.222:8000',
   );
 
   /// آدرس فعال سرور. با [setServerUrl] تغییر می‌کند و روی دستگاه می‌ماند.
@@ -182,12 +182,14 @@ class ApiClient {
   static http.Client? _testClient;
   static void setHttpClientForTesting(http.Client? client) => _testClient = client;
 
-  Map<String, String> headers({bool auth = true}) {
+  Map<String, String> headers({bool auth = true, bool tenant = true}) {
     final h = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    if (tenantId != null && tenantId!.isNotEmpty) h['X-Tenant-ID'] = tenantId!;
+    if (tenant && tenantId != null && tenantId!.isNotEmpty) {
+      h['X-Tenant-ID'] = tenantId!;
+    }
     if (auth && token != null && token!.isNotEmpty) {
       h['Authorization'] = 'Bearer $token';
     }
@@ -320,9 +322,10 @@ class ApiClient {
   Future<dynamic> get(
     String endpoint, {
     bool auth = true,
+    bool tenant = true,
     Map<String, dynamic>? query,
   }) {
-    final h = headers(auth: auth);
+    final h = headers(auth: auth, tenant: tenant);
     final uri = _uri(endpoint, query);
     return _send(() => _testClient != null
         ? _testClient!.get(uri, headers: h)
@@ -333,9 +336,10 @@ class ApiClient {
     String endpoint,
     Map<String, dynamic> data, {
     bool auth = true,
+    bool tenant = true,
     Map<String, dynamic>? query,
   }) {
-    final h = headers(auth: auth);
+    final h = headers(auth: auth, tenant: tenant);
     final uri = _uri(endpoint, query);
     final body = jsonEncode(data);
     return _send(() => _testClient != null
@@ -347,9 +351,15 @@ class ApiClient {
   Future<dynamic> postEmpty(
     String endpoint, {
     bool auth = true,
+    bool tenant = true,
     Map<String, dynamic>? query,
-  }) =>
-      post(endpoint, const <String, dynamic>{}, auth: auth, query: query);
+  }) => post(
+        endpoint,
+        const <String, dynamic>{},
+        auth: auth,
+        tenant: tenant,
+        query: query,
+      );
 
   /// `put(path, body: {...})` — تنها شکل فراخوانی در اپ.
   Future<dynamic> put(
@@ -616,7 +626,14 @@ class ApiClient {
 
   /// ورود یک‌کلیکی به مدرسهٔ نمایشی؛ توکن برگشتی اسکوپ‌شده به همان مدرسه است.
   Future<dynamic> demoSession() async {
-    final result = await post('/api/v1/demo/session/', const {}, auth: false);
+    // مسیر عمومی است: نباید هدر X-Tenant-ID بفرستد، وگرنه میان‌افزار
+    // مستأجر «hatef» را می‌بیند، مدرسه‌ای با این شناسه پیدا نمی‌کند و ۴۰۳ می‌دهد.
+    final result = await post(
+      '/api/v1/demo/session/',
+      const {},
+      auth: false,
+      tenant: false,
+    );
     final raw = result is Map
         ? (result['access'] ?? result['token'] ?? result['access_token'])
         : null;
@@ -629,7 +646,7 @@ class ApiClient {
 
   /// پوستهٔ ظاهری مدرسه (رنگ/تم) — مسیر ریشه‌ای، بدون پیشوند api/v1.
   Future<dynamic> schoolSkin(String schoolCode) {
-    return get('/schools/$schoolCode/', auth: false);
+    return get('/schools/$schoolCode/', auth: false, tenant: false);
   }
 
   // ---------- خبر فوری ----------
