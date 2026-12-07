@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// خطای لایهٔ شبکه/سرور.
 ///
@@ -103,10 +104,70 @@ class ApiClient {
 
   ApiClient._();
 
-  String baseUrl = const String.fromEnvironment(
+  /// آدرس پیش‌فرض سرور (قابل تغییر از داخل برنامه و ذخیره‌شده روی دستگاه).
+  static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.145.51.222:8000',
+    defaultValue: 'http://10.51.103.222:8000',
   );
+
+  /// آدرس فعال سرور. با [setServerUrl] تغییر می‌کند و روی دستگاه می‌ماند.
+  String baseUrl = defaultBaseUrl;
+
+  static const String _serverUrlKey = 'server_base_url';
+
+  /// نرمال‌سازی آدرس واردشده توسط کاربر.
+  ///
+  /// «10.51.103.222» → «http://10.51.103.222:8000»
+  /// «http://1.2.3.4» → «http://1.2.3.4:8000»
+  static String normalizeServerUrl(String input) {
+    var value = input.trim();
+    if (value.isEmpty) return defaultBaseUrl;
+    if (!value.startsWith('http://') && !value.startsWith('https://')) {
+      value = 'http://$value';
+    }
+    while (value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.host.isEmpty) return defaultBaseUrl;
+    if (!uri.hasPort) {
+      value = '$value:8000';
+    }
+    return value;
+  }
+
+  /// ذخیرهٔ آدرس سرور روی دستگاه و اعمال فوری آن.
+  Future<String> setServerUrl(String input) async {
+    final normalized = normalizeServerUrl(input);
+    baseUrl = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_serverUrlKey, normalized);
+    } catch (_) {}
+    return normalized;
+  }
+
+  /// بازگرداندن آدرس سرور به مقدار پیش‌فرض.
+  Future<String> resetServerUrl() async {
+    baseUrl = defaultBaseUrl;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_serverUrlKey);
+    } catch (_) {}
+    return baseUrl;
+  }
+
+  /// بررسی سریع در دسترس بودن سرور (بدون پرتاب خطا).
+  Future<bool> pingServer() async {
+    try {
+      final response = await http
+          .get(_uri('/healthz'), headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 6));
+      return response.statusCode >= 200 && response.statusCode < 400;
+    } catch (_) {
+      return false;
+    }
+  }
 
   final FlutterSecureStorage _storage = FlutterSecureStorage();
 
@@ -115,7 +176,7 @@ class ApiClient {
 
   final TenantNotifier tenantChanges = TenantNotifier();
 
-  final Duration _timeout = const Duration(seconds: 30);
+  final Duration _timeout = const Duration(seconds: 15);
 
   /// کلاینت جایگزین برای تست‌ها (اختیاری).
   static http.Client? _testClient;
@@ -150,6 +211,13 @@ class ApiClient {
   }
 
   Future<void> init() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_serverUrlKey);
+      if (saved != null && saved.trim().isNotEmpty) {
+        baseUrl = normalizeServerUrl(saved);
+      }
+    } catch (_) {}
     try {
       token = await _readStoredToken();
       tenantId = await _storage.read(key: 'tenant_id');
@@ -548,14 +616,7 @@ class ApiClient {
 
   /// ورود یک‌کلیکی به مدرسهٔ نمایشی؛ توکن برگشتی اسکوپ‌شده به همان مدرسه است.
   Future<dynamic> demoSession() async {
-    final savedTenant = tenantId;
-    tenantId = null;
-    dynamic result;
-    try {
-      result = await post('/api/v1/demo/session/', const {}, auth: false);
-    } finally {
-      tenantId = savedTenant;
-    }
+    final result = await post('/api/v1/demo/session/', const {}, auth: false);
     final raw = result is Map
         ? (result['access'] ?? result['token'] ?? result['access_token'])
         : null;
@@ -567,14 +628,8 @@ class ApiClient {
   }
 
   /// پوستهٔ ظاهری مدرسه (رنگ/تم) — مسیر ریشه‌ای، بدون پیشوند api/v1.
-  Future<dynamic> schoolSkin(String schoolCode) async {
-    final savedTenant = tenantId;
-    tenantId = null;
-    try {
-      return await get('/schools/$schoolCode/', auth: false);
-    } finally {
-      tenantId = savedTenant;
-    }
+  Future<dynamic> schoolSkin(String schoolCode) {
+    return get('/schools/$schoolCode/', auth: false);
   }
 
   // ---------- خبر فوری ----------
@@ -626,14 +681,11 @@ class ApiClient {
     String? schoolName,
     String? schoolCode,
     String? kind,
-    String? educationLevel,
     String? description,
     String? details,
     String? province,
     String? city,
     String? referralCode,
-    Uint8List? logoBytes,
-    String? logoFilename,
   }) async {
     final data = <String, dynamic>{};
     if (payload != null) data.addAll(payload);
@@ -651,34 +703,17 @@ class ApiClient {
     putIf('school_name', schoolName);
     putIf('school_code', schoolCode);
     putIf('kind', kind);
-    putIf('education_level', educationLevel);
     putIf('description', description ?? details);
     putIf('details', details);
     putIf('referral_code', referralCode);
     putIf('province', province);
     putIf('city', city);
 
-    dynamic result;
-    if (logoBytes != null && logoBytes.isNotEmpty) {
-      // ارسال به‌صورت multipart تا لوگوی مدرسه هم همراه فرم برود.
-      final fields = <String, dynamic>{
-        for (final entry in data.entries) entry.key: entry.value,
-      };
-      result = await uploadMultipart(
-        '/api/v1/subscription-requests/',
-        fields: fields,
-        field: 'logo',
-        bytes: logoBytes,
-        filename: logoFilename ?? 'logo.png',
-        auth: false,
-      );
-    } else {
-      result = await post(
-        '/api/v1/subscription-requests/',
-        data,
-        auth: false,
-      );
-    }
+    var result = await post(
+      '/api/v1/subscription-requests/',
+      data,
+      auth: false,
+    );
     if (result is Map && result.containsKey('error')) {
       // مسیر قدیمی بک‌اند به‌عنوان جایگزین.
       result = await post(

@@ -248,7 +248,11 @@ class _DemoButtonState extends State<_DemoButton> {
             ? (result['error'] ?? result['detail'] ?? 'ورود به حالت نمایشی ممکن نشد.')
             : 'ورود به حالت نمایشی ممکن نشد.';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message.toString())),
+          SnackBar(
+            content: Text(
+              '${message.toString()}\nسرور: ${apiClient.baseUrl}',
+            ),
+          ),
         );
         return;
       }
@@ -406,8 +410,43 @@ class _LoginFloatingSheet extends StatefulWidget {
 
 class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
   final TextEditingController _codeController = TextEditingController();
+  late final TextEditingController _serverController =
+      TextEditingController(text: ApiClient.instance.baseUrl);
+  bool _showServer = false;
+  bool _testing = false;
+  String? _serverStatus;
+  bool _serverOk = false;
   String? _error;
   bool _busy = false;
+
+  Future<void> _saveServer() async {
+    final saved =
+        await ApiClient.instance.setServerUrl(_serverController.text);
+    if (!mounted) return;
+    _serverController.text = saved;
+    setState(() {
+      _serverStatus = 'ذخیره شد: $saved';
+      _serverOk = true;
+    });
+  }
+
+  Future<void> _testServer() async {
+    if (_testing) return;
+    setState(() {
+      _testing = true;
+      _serverStatus = null;
+    });
+    await _saveServer();
+    final ok = await ApiClient.instance.pingServer();
+    if (!mounted) return;
+    setState(() {
+      _testing = false;
+      _serverOk = ok;
+      _serverStatus = ok
+          ? 'اتصال به سرور برقرار است ✅'
+          : 'سرور پاسخ نداد ❌ — آدرس و روشن بودن سرور را بررسی کنید.';
+    });
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -449,7 +488,7 @@ class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.';
+        _error = 'خطا در برقراری ارتباط با سرور. آدرس سرور را در «تنظیمات سرور» بررسی کنید.';
       });
     } finally {
       if (mounted) {
@@ -461,6 +500,7 @@ class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
   @override
   void dispose() {
     _codeController.dispose();
+    _serverController.dispose();
     super.dispose();
   }
 
@@ -506,7 +546,112 @@ class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
             'جهت ورود، لطفاً کد شناسه را وارد کنید.',
             style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _showServer = !_showServer),
+              icon: Icon(
+                _showServer
+                    ? Icons.expand_less_rounded
+                    : Icons.dns_outlined,
+                size: 18,
+                color: const Color(0xFF64748B),
+              ),
+              label: const Text(
+                'تنظیمات سرور',
+                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              ),
+            ),
+          ),
+          if (_showServer) ...[
+            TextField(
+              controller: _serverController,
+              enabled: !_busy && !_testing,
+              keyboardType: TextInputType.url,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.left,
+              style: const TextStyle(fontSize: 14),
+              decoration: InputDecoration(
+                labelText: 'آدرس سرور',
+                hintText: 'http://192.168.1.10:8000',
+                helperText: 'مثال: 10.51.103.222  (پورت پیش‌فرض ۸۰۰۰)',
+                helperStyle: const TextStyle(fontSize: 11),
+                filled: true,
+                fillColor: const Color(0xFFF1F5F9),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide:
+                      const BorderSide(color: Color(0xFF0F172A), width: 2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: (_busy || _testing) ? null : _testServer,
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _testing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('ذخیره و تست اتصال'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: (_busy || _testing)
+                      ? null
+                      : () async {
+                          final url =
+                              await ApiClient.instance.resetServerUrl();
+                          if (!mounted) return;
+                          setState(() {
+                            _serverController.text = url;
+                            _serverStatus = 'به مقدار پیش‌فرض بازگشت: $url';
+                            _serverOk = true;
+                          });
+                        },
+                  child: const Text('پیش‌فرض'),
+                ),
+              ],
+            ),
+            if (_serverStatus != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _serverStatus!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _serverOk
+                        ? const Color(0xFF0B5B3B)
+                        : const Color(0xFFB91C1C),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 16),
           TextField(
             controller: _codeController,
             enabled: !_busy,
