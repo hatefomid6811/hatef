@@ -107,7 +107,7 @@ class ApiClient {
   /// آدرس پیش‌فرض سرور (قابل تغییر از داخل برنامه و ذخیره‌شده روی دستگاه).
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.223.67.222:8000',
+    defaultValue: 'https://api.hatefap.ir',
   );
 
   /// آدرس فعال سرور. با [setServerUrl] تغییر می‌کند و روی دستگاه می‌ماند.
