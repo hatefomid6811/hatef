@@ -105,7 +105,7 @@ class ApiClient {
 
   String baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.223.67.222:8000',
+    defaultValue: 'http://10.145.51.222:8000',
   );
 
   final FlutterSecureStorage _storage = FlutterSecureStorage();
