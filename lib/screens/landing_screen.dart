@@ -258,12 +258,10 @@ class _DemoButtonState extends State<_DemoButton> {
       }
       await context.read<ThemeProvider>().loadSchoolSkin('demo');
       if (!mounted) return;
+      // حالت نمایشی: مستقیم وارد پنل می‌شویم و آنبوردینگ ثبت‌نام اجرا نمی‌شود.
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => _TenantHomeWithOnboarding(
-            schoolCode: 'demo',
-            child: PersistentShell(apiClient: apiClient),
-          ),
+          builder: (_) => PersistentShell(apiClient: apiClient),
         ),
       );
     } catch (e) {

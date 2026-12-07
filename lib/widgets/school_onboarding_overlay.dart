@@ -131,8 +131,10 @@ class _SchoolOnboardingOverlayState extends State<SchoolOnboardingOverlay> {
       textDirection: TextDirection.rtl,
       child: Container(
         color: Colors.white,
-        padding: const EdgeInsets.all(20),
-        child: SingleChildScrollView(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
           child: Form(
             key: _formKey,
             child: Column(
@@ -206,7 +208,7 @@ class _SchoolOnboardingOverlayState extends State<SchoolOnboardingOverlay> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _selectedTrack,
-                    decoration: const InputDecoration(labelText: 'شاخه تحصیلی (ویۚه پایه‌های ۱۰ تا ۱۲)'),
+                    decoration: const InputDecoration(labelText: 'شاخه تحصیلی (ویژه پایه‌های ۱۰ تا ۱۲)'),
                     items: const [
                       DropdownMenuItem(value: 'theoretical', child: Text('نظری')),
                       DropdownMenuItem(value: 'technical', child: Text('فنی‌حرفه‌ای')),
@@ -269,6 +271,8 @@ class _SchoolOnboardingOverlayState extends State<SchoolOnboardingOverlay> {
                         ),
                 ),
               ],
+            ),
+          ),
             ),
           ),
         ),
