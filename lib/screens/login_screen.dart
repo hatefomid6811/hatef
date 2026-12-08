@@ -680,7 +680,7 @@ class _ErrorBox extends StatelessWidget {
         color: colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: colorScheme.error.withValues(alpha: 0.25),
+          color: colorScheme.error.withOpacity(0.25),
         ),
       ),
       child: Row(
