@@ -37,6 +37,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/landing_bg.webp
+    - assets/images/hatef_logo.webp
     - assets/images/logo.webp
     - assets/images/photo_1792589527432.webp
     - assets/images/photo_1794316263650.webp
