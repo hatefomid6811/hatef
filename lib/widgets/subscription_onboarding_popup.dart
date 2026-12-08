@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../data/iran_locations.dart';
 import '../services/api_client.dart';
 
 bool isValidIranianNationalId(String input) {
@@ -57,73 +58,7 @@ class _SubscriptionOnboardingPopupState
   XFile? _schoolLogoFile;
   String _selectedSchoolIcon = 'school';
 
-  final Map<String, List<String>> _provinces = {
-    'آذربایجان شرقی': ['تبریز', 'مراغه', 'مرند'],
-    'آذربایجان غربی': ['آذربایجان غربی'],
-    'اردبیل': ['اردبیل'],
-    'اصفهان': ['اصفهان', 'کاشان', 'نجف\u200cآباد'],
-    'البرز': ['البرز'],
-    'ایلام': ['ایلام'],
-    'بوشهر': ['بوشهر'],
-    'تهران': ['تهران', 'ری', 'شمیرانات', 'اسلامشهر'],
-    'چهارمحال و بختیاری': ['چهارمحال و بختیاری'],
-    'خراسان جنوبی': ['خراسان جنوبی'],
-    'خراسان رضوی': ['مشهد', 'نیشابور', 'سبزوار'],
-    'خراسان شمالی': ['خراسان شمالی'],
-    'خوزستان': ['خوزستان'],
-    'زنجان': ['زنجان'],
-    'سمنان': ['سمنان'],
-    'سیستان و بلوچستان': ['سیستان و بلوچستان'],
-    'فارس': ['شیراز', 'مرودشت', 'جهرم'],
-    'قزوین': ['قزوین'],
-    'قم': ['قم'],
-    'کردستان': ['کردستان'],
-    'کرمان': ['کرمان'],
-    'کرمانشاه': ['کرمانشاه'],
-    'کهگیلویه و بویراحمد': ['کهگیلویه و بویراحمد'],
-    'گلستان': ['گلستان'],
-    'گیلان': ['گیلان'],
-    'لرستان': ['لرستان'],
-    'مازندران': ['مازندران'],
-    'مرکزی': ['مرکزی'],
-    'هرمزگان': ['هرمزگان'],
-    'همدان': ['همدان'],
-    'یزد': ['یزد'],
-  };
-
-  final Map<String, String> _provinceCodes = {
-    'آذربایجان شرقی': '01',
-    'آذربایجان غربی': '02',
-    'اردبیل': '03',
-    'اصفهان': '04',
-    'البرز': '05',
-    'ایلام': '06',
-    'بوشهر': '07',
-    'تهران': '08',
-    'چهارمحال و بختیاری': '09',
-    'خراسان جنوبی': '10',
-    'خراسان رضوی': '11',
-    'خراسان شمالی': '12',
-    'خوزستان': '13',
-    'زنجان': '14',
-    'سمنان': '15',
-    'سیستان و بلوچستان': '16',
-    'فارس': '17',
-    'قزوین': '18',
-    'قم': '19',
-    'کردستان': '20',
-    'کرمان': '21',
-    'کرمانشاه': '22',
-    'کهگیلویه و بویراحمد': '23',
-    'گلستان': '24',
-    'گیلان': '25',
-    'لرستان': '26',
-    'مازندران': '27',
-    'مرکزی': '28',
-    'هرمزگان': '29',
-    'همدان': '30',
-    'یزد': '31',
-  };
+  final Map<String, List<String>> _provinces = iranProvinceCities;
 
   final List<Map<String, dynamic>> _plans = [
     {'id': 'eco', 'title': 'اشتراک اقتصادی (Eco)', 'price': '۵۰۰,۰۰۰ تومان', 'duration': '۳ ماهه'},
@@ -355,47 +290,60 @@ class _SubscriptionOnboardingPopupState
     );
 
     try {
-      final pCode = _provinceCodes[_selectedProvince] ?? '01';
-      final generated8DigitSchoolCode = '$pCode${DateTime.now().millisecondsSinceEpoch.toString().substring(7, 13)}';
-
-      final Map<String, String> payload = {
-        'is_new_registration': _isNewRegistration.toString(),
-        'full_name': _nameController.text.trim(),
+      final Map<String, dynamic> payload = {
+        'applicant_type': 'school',
+        'applicant_name': _nameController.text.trim(),
         'national_id': _nationalIdController.text.trim(),
+        'national_code': _nationalIdController.text.trim(),
         'mobile': _mobileController.text.trim(),
         'province': _selectedProvince!,
         'city': _selectedCity!,
-        'referral_code': _referralController.text.trim(),
         'plan_id': _selectedPlan ?? 'eco',
         'school_name': _schoolNameController.text.trim(),
-        'school_code': generated8DigitSchoolCode,
-        'school_icon': _selectedSchoolIcon,
+        'kind': _isNewRegistration ? 'subscription' : 'renewal',
       };
-
-      if (_schoolLogoFile != null) {
-        await ApiClient.instance.uploadMultipart(
-          '/api/v1/register-subscription/',
-          fields: payload,
-          files: {'logo': _schoolLogoFile!.path},
-        );
-      } else {
-        await ApiClient.instance.post('/api/v1/register-subscription/', payload);
+      if (_referralController.text.trim().isNotEmpty) {
+        payload['payment_ref'] = _referralController.text.trim();
       }
 
-      if (mounted) Navigator.pop(context); // Close dialog
+      dynamic result;
+      if (_schoolLogoFile != null) {
+        result = await ApiClient.uploadMultipart(
+          '/api/tenants/register-subscription/',
+          fields: payload,
+          file: _schoolLogoFile!,
+          fileFieldKey: 'logo',
+          auth: false,
+        );
+      } else {
+        result = await ApiClient.post(
+          '/api/tenants/register-subscription/',
+          payload,
+          auth: false,
+        );
+      }
+
+      // کد مدرسه فقط توسط سرور صادر می‌شود (PPXXXXXX).
+      String? issuedCode;
+      if (result is Map) {
+        final raw = result['reference_code'] ?? result['school_code'];
+        if (raw != null) issuedCode = raw.toString();
+      }
+
+      if (mounted) Navigator.pop(context); // close progress dialog
 
       if (mounted) {
         Navigator.pop(context, {
           ...payload,
-          'school_code': generated8DigitSchoolCode,
+          if (issuedCode != null) 'reference_code': issuedCode,
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               _isNewRegistration
-                  ? 'ثبت‌نام با موفقیت انجام شد! کد ۸ رقمی مدرسه: $generated8DigitSchoolCode (پیامک تایید ارسال شد)'
-                  : 'اشتراک با موفقیت تمدید شد و کدهای سازمانی فعال گردیدند.',
+                  ? 'ثبت‌نام با موفقیت ثبت شد. کد پیگیری: ${issuedCode ?? 'در پنل مدیریت قابل مشاهده است'}'
+                  : 'درخواست تمدید اشتراک با موفقیت ثبت شد.',
             ),
             backgroundColor: Colors.green,
           ),

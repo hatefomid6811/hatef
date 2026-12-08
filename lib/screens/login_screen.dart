@@ -104,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (!SchoolCodeValidator.isValid(schoolCode)) {
-      return 'کد مدرسه نامعتبر است؛ مثال: AB123456';
+      return SchoolCodeValidator.errorText;
     }
 
     return null;
@@ -224,10 +224,19 @@ class _LoginScreenState extends State<LoginScreen> {
     _setLoading(true);
 
     try {
-      await ApiClient.instance.setTenantId(schoolCode);
-      await ApiClient.instance.requestOtp(phone);
+      await ApiClient.setTenantId(schoolCode);
+      final dynamic otpResult = await ApiClient.requestOtp(phone);
 
       if (!mounted) return;
+
+      // حالت توسعه: تا اتصال درگاه پیامک، کد از پاسخ سرور پر می‌شود.
+      String? devCode;
+      if (otpResult is Map) {
+        final raw = otpResult['dev_code'];
+        if (raw != null && raw.toString().trim().isNotEmpty) {
+          devCode = raw.toString().trim();
+        }
+      }
 
       setState(() {
         _otpSent = true;
@@ -236,6 +245,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (!isResend) {
           _codeController.clear();
+        }
+        if (devCode != null) {
+          _codeController.text = devCode;
         }
       });
 
@@ -252,9 +264,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              isResend
-                  ? 'کد تأیید مجدداً ارسال شد.'
-                  : 'کد تأیید برای شماره $phone ارسال شد.',
+              devCode != null
+                  ? 'کد تأیید (حالت توسعه): $devCode'
+                  : (isResend
+                      ? 'کد تأیید مجدداً ارسال شد.'
+                      : 'کد تأیید برای شماره $phone ارسال شد.'),
             ),
           ),
         );
@@ -296,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _setLoading(true);
 
     try {
-      final dynamic result = await ApiClient.instance.verifyOtp(phone, code);
+      final dynamic result = await ApiClient.verifyOtp(phone, code);
 
       if (!mounted) return;
 
@@ -478,15 +492,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextCapitalization.characters,
                         textInputAction: TextInputAction.next,
                         maxLength: 8,
+                        keyboardType: TextInputType.number,
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'[a-zA-Z0-9]'),
-                          ),
-                          _UpperCaseTextFormatter(),
+                          FilteringTextInputFormatter.digitsOnly,
                         ],
                         decoration: const InputDecoration(
                           labelText: 'کد مدرسه',
-                          hintText: 'AB123456',
+                          hintText: '08000001',
                           prefixIcon: Icon(
                             Icons.apartment_rounded,
                           ),
@@ -593,7 +605,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             if (_remainingSeconds > 0)
                               Text(
-                                'ارسال مجدد تا ${_formatRemainingTime(_remainingSeconds)}',
+                                'ارسال مجدد تا '
+                                '${_formatRemainingTime(_remainingSeconds)}',
                                 style:
                                     theme.textTheme.bodySmall?.copyWith(
                                   color: theme
@@ -667,7 +680,7 @@ class _ErrorBox extends StatelessWidget {
         color: colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: colorScheme.error.withOpacity(0.25),
+          color: colorScheme.error.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
