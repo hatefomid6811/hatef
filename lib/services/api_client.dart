@@ -679,6 +679,7 @@ class ApiClient {
     String? planId,
     String? paymentRef,
     String? referralCode,
+    String? educationLevel,
   }) async {
     final data = <String, dynamic>{};
     if (payload != null) data.addAll(payload);
@@ -705,6 +706,7 @@ class ApiClient {
     putIf('plan_id', planId);
     putIf('payment_ref', paymentRef);
     putIf('referral_code', referralCode);
+    putIf('education_level', educationLevel);
 
     var result = await post(
       '/api/v1/subscription-requests/',
