@@ -93,7 +93,13 @@ class ApiClient {
   ApiClient._();
 
   /// سازندهٔ عمومی: `ApiClient()` → نمونهٔ کامل.
-  factory ApiClient() => ApiClientInstance();
+  factory ApiClient({String? baseUrl, String? tenantId}) {
+    if (baseUrl != null && baseUrl.trim().isNotEmpty) ApiClient.baseUrl = normalizeServerUrl(baseUrl);
+    if (tenantId != null) ApiClient.tenantId = tenantId;
+    return ApiClientInstance();
+  }
+
+  static final ApiClient instance = ApiClientInstance();
 
   // ---------------------------------------------------------------------------
   // پیکربندی سرور
