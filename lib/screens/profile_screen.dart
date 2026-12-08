@@ -15,7 +15,7 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.apiClient});
 
   /// کلاینت اختیاری؛ در صورت نبود از سینگلتون استفاده می‌شود.
-  final ApiClient? apiClient;
+  final ApiClientInstance? apiClient;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();

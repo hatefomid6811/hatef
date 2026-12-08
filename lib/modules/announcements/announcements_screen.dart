@@ -38,7 +38,7 @@ class AnnouncementItem {
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key, required this.apiClient});
-  final ApiClient apiClient;
+  final ApiClientInstance apiClient;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();

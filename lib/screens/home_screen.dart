@@ -14,7 +14,7 @@ import '../modules/cultural/cultural_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  List<(IconData, String, Widget)> _sections(ApiClient apiClient) => [
+  List<(IconData, String, Widget)> _sections(ApiClientInstance apiClient) => [
         (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final apiClient = context.read<ApiClient>();
+    final apiClient = context.read<ApiClientInstance>();
     final bannerService = BannerService(apiClient);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;

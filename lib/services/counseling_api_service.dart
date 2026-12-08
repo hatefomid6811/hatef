@@ -4,9 +4,9 @@ import 'api_client.dart';
 
 /// سرویس ارسال محتوا برای ماژول‌های رسانه (گالری، نشریه دیجیتال، روزنامه دیواری، پادکست).
 class CounselingApiService {
-  CounselingApiService({ApiClient? client}) : _client = client ?? ApiClient.instance;
+  CounselingApiService({ApiClientInstance? client}) : _client = client ?? ApiClient.instance;
 
-  final ApiClient _client;
+  final ApiClientInstance _client;
 
   Future<dynamic> submitModuleContent({
     required String endpoint,

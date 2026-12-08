@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../services/api_client.dart';
 
 class SendMessageDialog extends StatefulWidget {
-  final ApiClient apiClient;
+  final ApiClientInstance apiClient;
   final int threadId;
 
   const SendMessageDialog({

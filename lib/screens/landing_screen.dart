@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -333,7 +334,7 @@ class _LoginFloatingSheetState extends State<_LoginFloatingSheet> {
       await themeProvider.loadSchoolSkin(normalizedCode);
       if (!mounted) return;
 
-      final apiClient = context.read<ApiClient>();
+      final apiClient = context.read<ApiClientInstance>();
 
       Navigator.of(context).pop();
       Navigator.of(context).pushReplacement(

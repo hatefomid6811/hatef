@@ -5,6 +5,7 @@
 // با setServerUrl تغییر می‌کند و روی دستگاه ذخیره می‌ماند.
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -99,7 +100,7 @@ class ApiClient {
     return ApiClientInstance();
   }
 
-  static final ApiClient instance = ApiClientInstance();
+  static final ApiClientInstance instance = ApiClientInstance();
 
   // ---------------------------------------------------------------------------
   // پیکربندی سرور

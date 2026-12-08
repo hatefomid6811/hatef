@@ -1,5 +1,6 @@
 import 'principal_dashboard_shell.dart';
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
@@ -19,7 +20,7 @@ import 'app_bottom_nav.dart';
 class PersistentShell extends StatefulWidget {
   const PersistentShell({super.key, required this.apiClient});
 
-  final ApiClient apiClient;
+  final ApiClientInstance apiClient;
 
   @override
   State<PersistentShell> createState() => _PersistentShellState();

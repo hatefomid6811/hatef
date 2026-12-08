@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -358,7 +359,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       _resendTimer?.cancel();
 
-      final apiClient = Provider.of<ApiClient>(context, listen: false);
+      final apiClient = Provider.of<ApiClientInstance>(context, listen: false);
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(

@@ -439,7 +439,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final apiClient = Provider.of<ApiClient>(context);
+    final apiClient = Provider.of<ApiClientInstance>(context);
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Color(0xFF111318),

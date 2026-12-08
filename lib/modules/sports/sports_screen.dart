@@ -30,7 +30,7 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   Future<void> _fetchSportsData() async {
     setState(() => _isLoading = true);
     try {
-      final apiClient = context.read<ApiClient>();
+      final apiClient = context.read<ApiClientInstance>();
       try {
         final response = await apiClient.get('/api/sports/content/');
         if (response != null && response is Map && response['results'] != null) {
