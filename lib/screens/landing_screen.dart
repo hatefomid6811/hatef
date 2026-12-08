@@ -105,7 +105,7 @@ class LandingScreen extends StatelessWidget {
                     icon: Icons.arrow_back_ios_rounded,
                     onPressed: () {Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const MarketerRegistrationScreen()),
+                        MaterialPageRoute(builder: (_) => MarketerRegistrationScreen()),
                       );
                     },
                   ),
@@ -118,7 +118,7 @@ class LandingScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const AdSubmissionScreen()),
+                        MaterialPageRoute(builder: (_) => AdSubmissionScreen()),
                       );
                     },
                   ),
@@ -131,7 +131,7 @@ class LandingScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const SubscriptionRegistrationScreen()),
+                        MaterialPageRoute(builder: (_) => SubscriptionRegistrationScreen()),
                       );
                     },
                   ),
