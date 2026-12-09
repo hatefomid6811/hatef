@@ -1,6 +1,7 @@
 import '../messages/live_event_dialog.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
+import '../../widgets/shell_router.dart';
 
 class VicePrincipalWorkbenchScreen extends StatefulWidget {
   const VicePrincipalWorkbenchScreen({Key? key}) : super(key: key);
@@ -32,7 +33,7 @@ class _VicePrincipalWorkbenchScreenState
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: ShellRouter.insideShell(context) ? null : AppBar(
           title: const Text('میز کار معاون'),
           centerTitle: true,
           bottom: TabBar(

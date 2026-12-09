@@ -1,21 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../modules/announcements/announcements_screen.dart';
+import '../modules/cultural/cultural_screen.dart';
+import '../modules/education/education_screen.dart';
+import '../modules/media/media_screen.dart';
+import '../modules/messages/messages_screen.dart';
+import '../modules/skyroom/skyroom_screen.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slot_widget.dart';
-import '../modules/announcements/announcements_screen.dart';
-import '../modules/messages/messages_screen.dart';
-import '../modules/education/education_screen.dart';
-import '../modules/media/media_screen.dart';
-import '../modules/skyroom/skyroom_screen.dart';
-import '../modules/cultural/cultural_screen.dart';
+import '../widgets/shell_router.dart';
 
-/// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
+/// صفحهٔ خانه: سه بنر دایره‌ای + شش کاشی (دو ستون × سه ردیف) + بنر مستطیلی.
+///
+/// کاشی‌ها با [ShellRouter] باز می‌شوند تا هدر ثابت و نوار پایین پنج‌تبی
+/// حذف نشوند.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   List<(IconData, String, Widget)> _sections(ApiClientInstance apiClient) => [
-        (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
+        (
+          Icons.campaign,
+          'اعلانات و اخبار',
+          AnnouncementsScreen(apiClient: apiClient)
+        ),
         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
         (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
@@ -32,7 +41,7 @@ class HomeScreen extends StatelessWidget {
 
     return CustomScrollView(
       slivers: [
-        // بخش بالایی: جایگاه‌های بنر و اسلایدرها
+        // بنرها: سه جایگاه دایره‌ای در یک ردیف + بنر مستطیلی اول.
         SliverToBoxAdapter(
           child: FutureBuilder<dynamic>(
             future: bannerService.groupedBanners(),
@@ -50,22 +59,28 @@ class HomeScreen extends StatelessWidget {
               final rect1 = data['rectangle_1'] ?? [];
 
               return Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Expanded(child: BannerSlotWidget(slot: 'circle_1', slides: circle1)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_1', slides: circle1)),
                         const SizedBox(width: 8),
-                        Expanded(child: BannerSlotWidget(slot: 'circle_2', slides: circle2)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_2', slides: circle2)),
                         const SizedBox(width: 8),
-                        Expanded(child: BannerSlotWidget(slot: 'circle_3', slides: circle3)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_3', slides: circle3)),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    // بنر مستطیلی اول در جریان صفحه؛ بنر مستطیلی دوم به‌صورت
-                    // ثابت بالای نوار پایین در PersistentShell نمایش داده می‌شود.
+                    // بنر مستطیلی اول در جریان صفحه؛ بنر مستطیلی دوم ثابت
+                    // بالای نوار پایین در PersistentShell است.
                     BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
                   ],
                 ),
@@ -73,20 +88,19 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
-        
-        // بخش پایینی: شبکه کارت‌های ماژول‌ها با استانداردهای بصری یکپارچه و تمیز
+
+        // شش کاشی در دو ستون و سه ردیف (۲×۳).
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           sliver: SliverGrid.count(
             crossAxisCount: 2,
             crossAxisSpacing: 12.0,
             mainAxisSpacing: 12.0,
-            childAspectRatio: 1.15,
+            childAspectRatio: 1.35,
             children: [
               for (final (icon, title, page) in _sections(apiClient))
                 Builder(
                   builder: (context) {
-                    final isOnlineClass = (title == 'کلاس آنلاین');
                     return Container(
                       decoration: BoxDecoration(
                         color: theme.cardColor,
@@ -97,7 +111,9 @@ class HomeScreen extends StatelessWidget {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: isDark ? Colors.black26 : Colors.black.withOpacity(0.05),
+                            color: isDark
+                                ? Colors.black26
+                                : Colors.black.withOpacity(0.05),
                             blurRadius: 8.0,
                             offset: const Offset(0, 3),
                           ),
@@ -108,68 +124,33 @@ class HomeScreen extends StatelessWidget {
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: () {
-                              if (isOnlineClass) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
-                                    duration: Duration(seconds: 3),
+                            onTap: () => ShellRouter.push(context, page),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    icon,
+                                    size: 42,
+                                    color: theme.colorScheme.primary,
                                   ),
-                                );
-                              } else {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => page),
-                                );
-                              }
-                            },
-                            child: Stack(
-                              children: [
-                                Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        icon,
-                                        size: 42,
-                                        color: isOnlineClass 
-                                            ? theme.colorScheme.primary.withOpacity(0.5) 
-                                            : theme.colorScheme.primary,
+                                  const SizedBox(height: 10),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
+                                    child: Text(
+                                      title,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.bold,
                                       ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        title,
-                                        style: theme.textTheme.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: isOnlineClass 
-                                              ? theme.textTheme.titleMedium?.color?.withOpacity(0.6)
-                                              : null,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (isOnlineClass)
-                                  Positioned(
-                                    top: 10,
-                                    right: 10,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: theme.colorScheme.secondary.withOpacity(0.85),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Text(
-                                        'به‌زودی',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -180,6 +161,8 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
       ],
     );
   }

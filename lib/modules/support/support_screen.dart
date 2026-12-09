@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
+import '../../widgets/shell_router.dart';
 
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});
@@ -146,16 +147,29 @@ class _SupportScreenState extends State<SupportScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('پشتیبانی و تیکت‌ها'),
-          backgroundColor: Colors.indigo,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: _fetchTickets,
-            ),
-          ],
-        ),
+        // داخل پوستهٔ اصلی هدر ثابت هاتف هست؛ فقط دکمهٔ تازه‌سازی می‌ماند.
+        appBar: ShellRouter.insideShell(context)
+            ? AppBar(
+                toolbarHeight: 44,
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _fetchTickets,
+                  ),
+                ],
+              )
+            : AppBar(
+                title: const Text('پشتیبانی و تیکت‌ها'),
+                backgroundColor: Colors.indigo,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _fetchTickets,
+                  ),
+                ],
+              ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _errorMessage != null

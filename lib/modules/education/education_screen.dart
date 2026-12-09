@@ -12,6 +12,7 @@ import 'class_attendance_filter_dialog.dart';
 import 'class_attendance_report_dialog.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 /// Gregorian date rendered in Persian calendar notation.
 class _JalaliDate {
@@ -76,7 +77,7 @@ class EducationScreen extends StatelessWidget {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: const SchoolHeader(title: 'آموزش و ارزیابی'),
+        appBar: ShellRouter.subpageAppBar(context, 'آموزش و ارزیابی'),
         body: Column(
           children: [
             const TabBar(

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
+import '../../widgets/shell_router.dart';
 
 class SportsScreen extends StatefulWidget {
   const SportsScreen({Key? key}) : super(key: key);
@@ -68,7 +69,7 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFF5F6F8),
-    appBar: const SchoolHeader(title: 'فرهنگی و ورزشی'),
+    appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و ورزشی'),
     floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')),
     body: SafeArea(child: Column(children: [
       Container(color: Colors.white, child: TabBar(controller: _tabController, labelColor: Colors.indigo, unselectedLabelColor: Colors.grey, indicatorColor: Colors.indigo, tabs: const [Tab(text:'رویدادها و اخبار'),Tab(text:'مسابقات ورزشی'),Tab(text:'تناسب اندام')])),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
+import '../../widgets/shell_router.dart';
 
 class SportsGroupCreateScreen extends StatefulWidget {
   const SportsGroupCreateScreen({super.key});
@@ -64,7 +65,7 @@ class _SportsGroupCreateScreenState extends State<SportsGroupCreateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ایجاد گروه و کانال ورزشی'), backgroundColor: const Color(0xFF0F172A)),
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: const Text('ایجاد گروه و کانال ورزشی'), backgroundColor: const Color(0xFF0F172A)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(

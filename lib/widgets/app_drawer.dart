@@ -1,83 +1,302 @@
 import 'package:flutter/material.dart';
-import '../features/admin_dashboard/screens/principal_web_dashboard.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../screens/login_screen.dart';
+import '../screens/settings_screen.dart';
+import '../screens/subscription_tariffs_screen.dart';
+import '../screens/terms_and_conditions_screen.dart';
+import '../services/api_client.dart';
+import '../widgets/guide_bottom_sheet.dart';
+import '../widgets/school_switcher_widget.dart';
+import '../widgets/shell_router.dart';
+import '../modules/support/support_screen.dart';
+
+/// منوی همبرگری هاتف — هشت آیتم مطابق اسپک تأییدشده.
+///
+/// ۱) مدیریت مدارس من   ۲) اشتراک و وضعیت مالی   ۳) قوانین و مقررات
+/// ۴) راهنمای استفاده   ۵) اشتراک‌گذاری اپلیکیشن ۶) تنظیمات سیستم
+/// ۷) پشتیبانی و تیکت‌ها ۸) خروج از حساب کاربری
+///
+/// آیتم ۲ فقط برای نقش‌های مدیریتی مدرسه (مدیر/مدیرکل) نمایش داده می‌شود.
 class AppDrawer extends StatelessWidget {
+  const AppDrawer({super.key, required this.userRole});
+
   /// نقش خام کاربر از بک‌اند (principal / manager / staff / student / parent).
   final String userRole;
 
-  const AppDrawer({Key? key, required this.userRole}) : super(key: key);
-
-  /// نقش‌های دارای دسترسی به میز کار مدیر.
-  static const Set<String> _adminRoles = {
+  /// نقش‌های دارای دسترسی به بخش اشتراک و وضعیت مالی.
+  static const Set<String> _billingRoles = {
     'principal',
     'manager',
     'admin',
     'school_admin',
-    'staff',
     'modir',
+    'tenant_manager',
   };
 
-  bool get _isAdmin => _adminRoles.contains(userRole.trim().toLowerCase());
+  bool get _canSeeBilling =>
+      _billingRoles.contains(userRole.trim().toLowerCase());
 
-  @override
-  Widget build(BuildContext context) {
-    return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          DrawerHeader(
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor,
+  void _open(BuildContext context, Widget page) {
+    Navigator.of(context).pop(); // بستن منوی کناری
+    ShellRouter.push(context, page);
+  }
+
+  Future<void> _openSchoolSwitcher(BuildContext context) async {
+    Navigator.of(context).pop();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 8,
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Colors.white,
-                  child: Icon(Icons.school, size: 35, color: Colors.blue),
+                const Text(
+                  'مدیریت مدارس من',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 10),
-                Text(
-                  'سامانه هوشمند هاتف',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                const SizedBox(height: 16),
+                SchoolSwitcherWidget(
+                  onSwitched: (result) {
+                    Navigator.of(sheetContext).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'مدرسهٔ فعال تغییر کرد: '
+                          '${result['school_name'] ?? result['name'] ?? ''}',
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.home),
-            title: const Text('صفحه اصلی'),
-            onTap: () {
-              Navigator.pop(context);
-            },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _shareApp(BuildContext context) async {
+    Navigator.of(context).pop();
+    const text = 'اپلیکیشن هاتف — سامانهٔ هوشمند مدیریت مدرسه\n'
+        'https://hatefap.ir';
+    try {
+      await Share.share(text);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اشتراک‌گذاری در این دستگاه ممکن نشد.')),
+      );
+    }
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    Navigator.of(context).pop();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('خروج از حساب کاربری'),
+          content: const Text(
+            'آیا مایلید از حساب کاربری خود خارج شوید؟ برای ورود مجدد به '
+            'شمارهٔ موبایل و رمز یک‌بارمصرف نیاز دارید.',
           ),
-          if (_isAdmin) ...[
-            const Divider(),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              child: Text('بخش مدیریت کلان', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('انصراف'),
             ),
-            ListTile(
-              leading: const Icon(Icons.dashboard, color: Colors.indigo),
-              title: const Text('میز کار مدیر (و تنظیمات اسکین کاشی‌ها)'),
-              subtitle: const Text('مدیریت آیکون‌ها و پوسته‌های ۱۳گانه', style: TextStyle(fontSize: 12)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const PrincipalWebDashboard(initialTab: 'tile_skins')),
-                );
-              },
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('خروج'),
             ),
           ],
-          ListTile(
-            leading: const Icon(Icons.message),
-            title: const Text('پیام‌ها و گفتگوها'),
-            onTap: () {
-              Navigator.pop(context);
-            },
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ApiClient.instance.clearSession();
+      await const FlutterSecureStorage().delete(key: 'user_role');
+    } catch (_) {
+      // حتی با خطای پاک‌سازی، کاربر به صفحهٔ ورود هدایت می‌شود.
+    }
+    ShellRouter.clear();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Drawer(
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Column(
+            children: [
+              _DrawerHeader(theme: theme),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  children: [
+                    _item(
+                      context,
+                      icon: Icons.apartment_outlined,
+                      title: 'مدیریت مدارس من',
+                      onTap: () => _openSchoolSwitcher(context),
+                    ),
+                    if (_canSeeBilling)
+                      _item(
+                        context,
+                        icon: Icons.receipt_long_outlined,
+                        title: 'اشتراک و وضعیت مالی',
+                        onTap: () => _open(
+                          context,
+                          const SubscriptionTariffsScreen(),
+                        ),
+                      ),
+                    _item(
+                      context,
+                      icon: Icons.gavel_outlined,
+                      title: 'قوانین و مقررات',
+                      onTap: () => _open(
+                        context,
+                        const TermsAndConditionsScreen(),
+                      ),
+                    ),
+                    _item(
+                      context,
+                      icon: Icons.menu_book_outlined,
+                      title: 'راهنمای استفاده',
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        showGuideBottomSheet(context);
+                      },
+                    ),
+                    _item(
+                      context,
+                      icon: Icons.share_outlined,
+                      title: 'اشتراک‌گذاری اپلیکیشن',
+                      onTap: () => _shareApp(context),
+                    ),
+                    _item(
+                      context,
+                      icon: Icons.settings_outlined,
+                      title: 'تنظیمات سیستم',
+                      onTap: () => _open(context, const SettingsScreen()),
+                    ),
+                    _item(
+                      context,
+                      icon: Icons.support_agent_outlined,
+                      title: 'پشتیبانی و تیکت‌ها',
+                      onTap: () => _open(context, const SupportScreen()),
+                    ),
+                    const Divider(height: 24),
+                    _item(
+                      context,
+                      icon: Icons.logout,
+                      title: 'خروج از حساب کاربری',
+                      color: theme.colorScheme.error,
+                      onTap: () => _logout(context),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'هاتف — نسخهٔ ۱٫۱٫۰',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.55),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final effective = color ?? theme.colorScheme.onSurface;
+    return ListTile(
+      leading: Icon(icon, color: effective),
+      title: Text(
+        title,
+        style: TextStyle(color: effective, fontWeight: FontWeight.w600),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _DrawerHeader extends StatelessWidget {
+  const _DrawerHeader({required this.theme});
+
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      color: theme.colorScheme.primaryContainer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: theme.colorScheme.primary,
+            child: Icon(
+              Icons.school_outlined,
+              color: theme.colorScheme.onPrimary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'سامانهٔ هوشمند هاتف',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'مدیریت یکپارچهٔ مدرسه',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onPrimaryContainer.withOpacity(0.75),
+            ),
           ),
         ],
       ),

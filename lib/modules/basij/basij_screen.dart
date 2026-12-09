@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/shell_router.dart';
 
 
 class BasijScreen extends StatefulWidget {
@@ -66,7 +67,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     return Scaffold(
       // SchoolHeader خودش PreferredSizeWidget است؛ ارتفاعش را خودش اعلام می‌کند.
-      appBar: const SchoolHeader(title: 'انجمن اسلامی دانش‌آموزان'),
+      appBar: ShellRouter.subpageAppBar(context, 'انجمن اسلامی دانش‌آموزان'),
       body: Column(
         children: [
           // سه آیکون و کاشی بالای صفحه

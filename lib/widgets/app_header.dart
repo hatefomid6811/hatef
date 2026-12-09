@@ -9,14 +9,23 @@ import "ticker.dart";
 /// هویت مدرسه از بک‌اند و بر اساس کد مستأجر (X-Tenant-ID / school_code) خوانده
 /// می‌شود؛ اگر سرور لوگو یا نامی نداشته باشد، از لوگوی بسته‌بندی‌شدهٔ برنامه
 /// استفاده می‌شود تا هیچ‌گاه کادر سیاه/خالی دیده نشود.
+///
+/// چیدمان (مطابق اسپک تأییدشده):
+/// - ارتفاع کل ۹۶ (ردیف هویت ۴۴ + فاصلهٔ ۲ + تیکر ۵۰).
+/// - لوگو ۳۶، نام مدرسه ۱۶/بولد، کد مدرسه ۱۱ با شفافیت ۰٫۸۵.
+/// - تیکر: ارتفاع ۵۰، فونت Vazirmatn ۱۴، پس‌زمینهٔ primaryContainer.
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
 
   final String title;
   final VoidCallback? onSupportTap;
 
+  static const double rowHeight = 44;
+  static const double tickerHeight = 50;
+  static const double totalHeight = rowHeight + 2 + tickerHeight;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 40);
+  Size get preferredSize => const Size.fromHeight(totalHeight);
 
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
@@ -57,8 +66,10 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       if (!mounted || data is! Map) return;
       final theme = data["theme"];
       final themeMap = theme is Map ? theme : const {};
-      final String name = (data["name"] ?? themeMap["title"] ?? "").toString().trim();
-      String logo = (data["logo_url"] ?? themeMap["logo"] ?? "").toString().trim();
+      final String name =
+          (data["name"] ?? themeMap["title"] ?? "").toString().trim();
+      String logo =
+          (data["logo_url"] ?? themeMap["logo"] ?? "").toString().trim();
       // مسیرهای نسبی رسانهٔ بک‌اند به URL کامل تبدیل می‌شوند.
       if (logo.isNotEmpty && !logo.startsWith("http")) {
         final base = ApiClient.baseUrl.replaceAll(RegExp(r"/+$"), "");
@@ -81,7 +92,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
           await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
       if (!mounted) return;
       final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
-      final String name = data is Map ? (data["name"]?.toString() ?? "").trim() : "";
+      final String name =
+          data is Map ? (data["name"]?.toString() ?? "").trim() : "";
       setState(() {
         if (name.isNotEmpty && _schoolName.isEmpty) _schoolName = name;
         _ticker = t.trim().isNotEmpty
@@ -101,14 +113,16 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   Widget _logo() {
     final url = _logoUrl;
     if (url == null || url.isEmpty) {
-      return Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain);
+      return Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain);
     }
     return CachedNetworkImage(
       imageUrl: url,
-      height: 30,
+      height: 36,
       fit: BoxFit.contain,
-      placeholder: (_, __) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
-      errorWidget: (_, __, ___) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
+      placeholder: (_, __) =>
+          Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain),
+      errorWidget: (_, __, ___) =>
+          Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain),
     );
   }
 
@@ -119,50 +133,64 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
 
     return AppBar(
-      toolbarHeight: kToolbarHeight + 40,
+      toolbarHeight: SchoolHeader.totalHeight,
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
       titleSpacing: 8,
       title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              _logo(),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                    ),
-                    if (code.isNotEmpty)
+          SizedBox(
+            height: SchoolHeader.rowHeight,
+            child: Row(
+              children: [
+                _logo(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        "کد مدرسه: $code",
+                        name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: scheme.onPrimary.withOpacity(0.8)),
+                        style: const TextStyle(
+                          fontFamily: "Vazirmatn",
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
                       ),
-                  ],
+                      if (code.isNotEmpty)
+                        Text(
+                          "کد مدرسه: $code",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: "Vazirmatn",
+                            fontSize: 11,
+                            height: 1.3,
+                            color: scheme.onPrimary.withOpacity(0.85),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 2),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Ticker(
               text: _ticker,
-              height: 30,
-              fontSize: 11.5,
-              backgroundColor: scheme.onPrimary.withOpacity(0.14),
-              foregroundColor: scheme.onPrimary,
+              height: SchoolHeader.tickerHeight,
+              fontSize: 14,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
             ),
           ),
         ],

@@ -15,7 +15,7 @@ void main() async {
     MultiProvider(
       providers: [
         Provider<ApiClientInstance>(create: (_) => ApiClient.instance),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()..restore()),
       ],
       child: const HatefApp(),
     ),
@@ -37,13 +37,19 @@ class HatefApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = context.watch<ThemeProvider>().skin;
+    final themeProvider = context.watch<ThemeProvider>();
+    final skin = themeProvider.skin;
     final seed = _seed(skin);
     final scheme = ColorScheme.fromSeed(seedColor: seed);
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: Brightness.dark,
+    );
 
     return MaterialApp(
       title: "هاتف",
       debugShowCheckedModeBanner: false,
+      themeMode: themeProvider.themeMode,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: scheme,
@@ -111,6 +117,33 @@ class HatefApp extends StatelessWidget {
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
+          ),
+        ),
+        textTheme: const TextTheme(
+          bodyMedium: TextStyle(fontFamily: "Vazirmatn", fontSize: 14),
+          bodySmall: TextStyle(fontFamily: "Vazirmatn", fontSize: 12),
+          titleMedium: TextStyle(
+            fontFamily: "Vazirmatn",
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: darkScheme,
+        fontFamily: "Vazirmatn",
+        scaffoldBackgroundColor: const Color(0xFF0B1220),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF111C2E),
+          foregroundColor: Color(0xFFE2E8F0),
+          elevation: 0,
+          centerTitle: true,
+          titleTextStyle: TextStyle(
+            fontFamily: "Vazirmatn",
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFE2E8F0),
           ),
         ),
         textTheme: const TextTheme(

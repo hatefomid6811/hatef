@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/app_header.dart';
 import '../../services/api_client.dart';
+import '../../widgets/shell_router.dart';
 
 class ClassOnlineScreen extends StatefulWidget {
   const ClassOnlineScreen({Key? key}) : super(key: key);
@@ -124,7 +125,7 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: const SchoolHeader(title: 'کلاس آنلاین و جلسات زنده'),
+      appBar: ShellRouter.subpageAppBar(context, 'کلاس آنلاین و جلسات زنده'),
       body: SafeArea(
         child: Column(
           children: [

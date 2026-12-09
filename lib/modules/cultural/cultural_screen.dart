@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../sports/sports_screen.dart';
 import '../basij/basij_screen.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 class CulturalScreen extends StatefulWidget {
   const CulturalScreen({Key? key}) : super(key: key);
@@ -80,7 +81,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6F8),
-      appBar: const SchoolHeader(title: 'فرهنگی و پرورشی'),
+      appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و پرورشی'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Colors.indigo))
           : Column(
@@ -91,9 +92,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                     children: [
                       Expanded(child: _buildAssociationButton(title: 'انجمن اسلامی', icon: Icons.school_outlined, color: const Color(0xFFE3F2FD), borderColor: const Color(0xFF90CAF9), onTap: () => _showAssociationDialog(context, 'انجمن اسلامی', 'برنامه‌ها و فعالیت‌های انجمن اسلامی دانش‌آموزان دبیرستان'))),
                       const SizedBox(width: 12),
-                      Expanded(child: _buildAssociationButton(title: 'بسیج دانش‌آموزی', icon: Icons.star_outline_rounded, color: const Color(0xFFE8F5E9), borderColor: const Color(0xFFA5D6A7), onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const BasijScreen()),
-                      ))),
+                      Expanded(child: _buildAssociationButton(title: 'بسیج دانش‌آموزی', icon: Icons.star_outline_rounded, color: const Color(0xFFE8F5E9), borderColor: const Color(0xFFA5D6A7), onTap: () => ShellRouter.push(context, const BasijScreen()))),
                     ],
                   ),
                 ),
@@ -106,9 +105,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                       icon: Icons.sports_soccer,
                       color: const Color(0xFFFFF3E0),
                       borderColor: const Color(0xFFFFCC80),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SportsScreen()),
-                      ),
+                      onTap: () => ShellRouter.push(context, const SportsScreen()),
                     ),
                   ),
                 ),

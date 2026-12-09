@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slider.dart';
 import '../modules/support/support_screen.dart';
+import '../widgets/shell_router.dart';
 
 class HatefAboutScreen extends StatefulWidget {
   const HatefAboutScreen({Key? key}) : super(key: key);
@@ -402,12 +403,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                       ),
                                       onPressed: () {
                                         Navigator.of(context).pop();
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => const SupportScreen(),
-                                          ),
-                                        );
+                                        ShellRouter.push(context, const SupportScreen());
                                       },
                                       icon: const Icon(Icons.chat, size: 13),
                                       label: const Text('پشتیبانی / چت'),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import '../../utils/app_ui_standards.dart';
+import '../../widgets/shell_router.dart';
 
 class AnjomanAdminFormScreen extends StatefulWidget {
   final String provinceCode; // کد استان انتخاب شده (01 تا 31)
@@ -89,7 +90,7 @@ class _AnjomanAdminFormScreenState extends State<AnjomanAdminFormScreen> with Si
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(
         title: Text('مدیریت محتوای انجمن (استان ${widget.provinceCode})'),
         backgroundColor: Colors.indigo,
         bottom: TabBar(

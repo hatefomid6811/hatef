@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/shell_router.dart';
+
 /// مدل ساختار داده تعرفه اشتراک مدرسه (شفاف و بدون ابهام)
 class SubscriptionTariffItem {
   final int id;
@@ -212,20 +214,23 @@ class _SubscriptionTariffsScreenState extends State<SubscriptionTariffsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: const Color(0xfff5f7fa),
-        appBar: AppBar(
-          title: const Text('تعرفه‌های اشتراک و پیش‌فاکتور شفاف'),
-          centerTitle: true,
-          elevation: 0,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xffffa726), Color(0xffef6c00)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
+        // داخل پوستهٔ اصلی هدر ثابت هاتف هست؛ بیرون از آن هدر گرادیانی.
+        appBar: ShellRouter.insideShell(context)
+            ? null
+            : AppBar(
+                title: const Text('تعرفه‌های اشتراک و پیش‌فاکتور شفاف'),
+                centerTitle: true,
+                elevation: 0,
+                flexibleSpace: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xffffa726), Color(0xffef6c00)],
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

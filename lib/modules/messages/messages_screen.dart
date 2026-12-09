@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import 'sports_group_create_screen.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 // زمینه پیام‌رسان با واترمارک کم‌رنگ.
 Widget buildChatBackground(BuildContext context, Widget child) {
@@ -41,7 +42,7 @@ Widget buildSportsTeacherGroupActionCard(BuildContext context) {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
           onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const SportsGroupCreateScreen()));
+            ShellRouter.push(context, const SportsGroupCreateScreen());
           },
           icon: const Icon(Icons.group_add, color: Colors.white, size: 20),
           label: const Text('ساخت گروه/کانال ورزشی', style: TextStyle(color: Colors.white, fontSize: 13)),
@@ -102,7 +103,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: const SchoolHeader(title: 'پیام‌ها'),
+      appBar: ShellRouter.subpageAppBar(context, 'پیام‌ها'),
       body: buildChatBackground(
         context,
         Column(

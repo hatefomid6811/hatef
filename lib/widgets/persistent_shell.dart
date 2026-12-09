@@ -14,14 +14,18 @@ import 'app_drawer.dart';
 import 'app_header.dart';
 import 'banner_slot_widget.dart';
 import 'principal_dashboard_shell.dart';
+import 'shell_router.dart';
 
 /// پوستهٔ اصلی برنامه پس از ورود.
 ///
-/// ساختار ثابت (مطابق اسپک):
+/// ساختار ثابت (مطابق اسپک تأییدشده):
 /// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه + تیکر ([SchoolHeader]).
-/// - منوی همبرگری بالا-چپ ([AppDrawer]).
-/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] با جایگاه rectangle_2).
+/// - منوی همبرگری ([AppDrawer]) با هشت آیتم.
+/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] جایگاه rectangle_2).
 /// - نوار پایین پنج‌تبی [AppBottomNav] — ترتیب و تعداد تب‌ها تغییر نمی‌کند.
+///
+/// صفحه‌های فرعی با [ShellRouter] داخل همین پوسته باز می‌شوند؛ بنابراین هدر و
+/// نوار پایین در همهٔ صفحه‌ها ثابت می‌مانند.
 class PersistentShell extends StatefulWidget {
   const PersistentShell({super.key, required this.apiClient});
 
@@ -49,6 +53,7 @@ class _PersistentShellState extends State<PersistentShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ShellRouter.clear();
     _refreshUnreadState();
     _loadUserRole();
     _loadBottomBanner();
@@ -132,6 +137,8 @@ class _PersistentShellState extends State<PersistentShell>
       unawaited(_showUrgentPopup());
       return;
     }
+    // انتخاب هر تب، پشتهٔ صفحه‌های فرعی را می‌بندد.
+    ShellRouter.clear();
     if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
   }
@@ -250,20 +257,36 @@ class _PersistentShellState extends State<PersistentShell>
     final safeIndex =
         _currentIndex < 0 || _currentIndex >= pages.length ? 4 : _currentIndex;
 
-    return Scaffold(
-      appBar: const SchoolHeader(),
-      drawer: AppDrawer(userRole: _userRole),
-      body: IndexedStack(index: safeIndex, children: pages),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _bottomBanner(),
-          AppBottomNav(
-            currentIndex: safeIndex,
-            onTap: _onItemTapped,
-            unreadUrgentCount: _unreadUrgentCount,
-          ),
-        ],
+    return ShellScope(
+      child: ValueListenableBuilder<List<Widget>>(
+        valueListenable: ShellRouter.stack,
+        builder: (context, stack, _) {
+          final hasSubpage = stack.isNotEmpty;
+          return PopScope(
+            canPop: !hasSubpage,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && ShellRouter.canPop) ShellRouter.pop();
+            },
+            child: Scaffold(
+              appBar: const SchoolHeader(),
+              drawer: AppDrawer(userRole: _userRole),
+              body: hasSubpage
+                  ? stack.last
+                  : IndexedStack(index: safeIndex, children: pages),
+              bottomNavigationBar: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _bottomBanner(),
+                  AppBottomNav(
+                    currentIndex: safeIndex,
+                    onTap: _onItemTapped,
+                    unreadUrgentCount: _unreadUrgentCount,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

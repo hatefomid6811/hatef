@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../services/tile_skin_service.dart';
+import '../../../widgets/shell_router.dart';
 
 class PrincipalWebDashboard extends StatefulWidget {
   final String initialTab;
@@ -35,7 +36,7 @@ class _PrincipalWebDashboardState extends State<PrincipalWebDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(
         title: const Text('میز کار مدیر و تنظیمات اسکین کاشی‌ها'),
       ),
       body: _isLoading

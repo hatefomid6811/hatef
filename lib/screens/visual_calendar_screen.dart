@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../services/api_client.dart';
+import '../widgets/shell_router.dart';
 
 class VisualCalendarScreen extends StatefulWidget {
   const VisualCalendarScreen({super.key});
@@ -116,7 +117,7 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
   Widget build(BuildContext context) {
     final events = _getEventsForDay(_selectedDay ?? _focusedDay);
     return Scaffold(
-      appBar: AppBar(
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(
         title: const Text('تقویم آموزشی'),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,

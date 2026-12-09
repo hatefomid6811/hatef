@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'digital_magazine_screen.dart';
 import 'gallery_detail_screen.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 
 class MediaScreen extends StatelessWidget {
@@ -12,7 +13,7 @@ class MediaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: const SchoolHeader(title: 'رسانه و نشریه'),
+        appBar: ShellRouter.subpageAppBar(context, 'رسانه و نشریه'),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -20,11 +21,7 @@ class MediaScreen extends StatelessWidget {
               icon: Icons.photo_library_outlined,
               title: 'گالری تصاویر',
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const GalleryDetailScreen(),
-                  ),
-                );
+                ShellRouter.push(context, const GalleryDetailScreen());
               },
             ),
             const SizedBox(height: 8),
@@ -32,11 +29,7 @@ class MediaScreen extends StatelessWidget {
               icon: Icons.menu_book_outlined,
               title: 'نشریه دیجیتال',
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DigitalMagazineScreen(),
-                  ),
-                );
+                ShellRouter.push(context, const DigitalMagazineScreen());
               },
             ),
           ],

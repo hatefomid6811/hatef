@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart'; // استفاده از پکیج استاندارد تقویم شمسی
+import '../../widgets/shell_router.dart';
 
 // ۱. صفحه اصلی ثبت آگهی و اسلایدر پویا (مدیریت سوپرادمین)
 class AdSubmissionScreen extends StatefulWidget {
@@ -41,7 +42,7 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
       body: Column(
         children: [
           // اسلایدر ۳ طرح گرافیکی زیرین تحت مدیریت سوپرادمین

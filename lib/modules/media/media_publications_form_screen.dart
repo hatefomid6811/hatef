@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../services/counseling_api_service.dart';
+import '../../widgets/shell_router.dart';
 
 class MediaPublicationsFormScreen extends StatefulWidget {
   final String moduleType; // 'gallery', 'digital_magazine', 'wall_newspaper', 'podcast'
@@ -101,7 +102,7 @@ class _MediaPublicationsFormScreenState extends State<MediaPublicationsFormScree
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_getAppBarTitle())),
+      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: Text(_getAppBarTitle())),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(

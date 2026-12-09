@@ -5,6 +5,10 @@ import "package:flutter/material.dart";
 /// تا ۴ پیام مجزا پشتیبانی می‌شود؛ پیام‌ها بالادست در [SchoolHeader] با
 /// جداکنندهٔ «||» به هم متصل می‌شوند و مدیر مدرسه آن‌ها را از طریق
 /// `PATCH /api/v1/tenant/ticker/` با `ticker_text = "m1||m2||m3||m4"` ویرایش می‌کند.
+///
+/// جهت حرکت: متن فارسی از چپ به راست حرکت می‌کند (ورود از لبهٔ چپ، خروج از
+/// لبهٔ راست). برای این کار در RTL از انتهای دامنهٔ اسکرول شروع می‌کنیم و به
+/// ابتدای آن می‌رسیم؛ یعنی `offset = max * (1 - value)`.
 class Ticker extends StatefulWidget {
   const Ticker({
     super.key,
@@ -12,7 +16,7 @@ class Ticker extends StatefulWidget {
     this.height = 50.0,
     this.backgroundColor,
     this.foregroundColor,
-    this.fontSize = 13.0,
+    this.fontSize = 14.0,
   });
 
   final String text;
@@ -38,19 +42,31 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
       ..addListener(_onTick)
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
-          // حلقهٔ RTL: بازگشت به ابتدا برای مارکی یکدست.
-          if (_controller.hasClients) _controller.jumpTo(0);
+          // حلقهٔ یکدست: بازگشت به نقطهٔ شروع حرکت (انتهای دامنه در RTL).
+          _jumpToStart();
           _anim.forward(from: 0);
         }
       });
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
+  bool get _isRtl =>
+      Directionality.maybeOf(context)?.textDirection == TextDirection.rtl;
+
+  /// نقطهٔ شروع حرکت: در RTL انتهای دامنه (سمت چپ)، در LTR ابتدای آن.
+  void _jumpToStart() {
+    if (!_controller.hasClients) return;
+    final max = _controller.position.maxScrollExtent;
+    _controller.jumpTo(_isRtl ? max : 0);
+  }
+
   void _onTick() {
     if (!_controller.hasClients) return;
     final max = _controller.position.maxScrollExtent;
     if (max <= 0) return;
-    _controller.jumpTo(_anim.value * max);
+    final v = _anim.value.clamp(0.0, 1.0);
+    // RTL: از max به 0 → حرکت متن به سمت راست. LTR: از 0 به max.
+    _controller.jumpTo(_isRtl ? max * (1 - v) : max * v);
   }
 
   void _start() {
@@ -58,6 +74,7 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
     final max = _controller.position.maxScrollExtent;
     if (max <= 0) return;
     _anim.duration = Duration(seconds: (max / 40).round().clamp(8, 40));
+    _jumpToStart();
     _anim.forward(from: 0);
   }
 
@@ -67,7 +84,7 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
     if (oldWidget.text != widget.text) {
       _anim.stop();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_controller.hasClients) _controller.jumpTo(0);
+        _jumpToStart();
         _start();
       });
     }
@@ -102,7 +119,12 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
             widget.text,
             maxLines: 1,
             softWrap: false,
-            style: TextStyle(color: fg, fontSize: widget.fontSize),
+            style: TextStyle(
+              color: fg,
+              fontSize: widget.fontSize,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+            ),
           ),
         ),
       ),
