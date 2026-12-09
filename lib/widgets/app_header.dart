@@ -15,10 +15,19 @@ import "ticker.dart";
 /// - لوگو ۳۶، نام مدرسه ۱۶/بولد، کد مدرسه ۱۱ با شفافیت ۰٫۸۵.
 /// - تیکر: ارتفاع ۵۰، فونت Vazirmatn ۱۴، پس‌زمینهٔ primaryContainer.
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
-  const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
+  const SchoolHeader({
+    super.key,
+    this.title = "هاتف",
+    this.onSupportTap,
+    this.onBack,
+  });
 
   final String title;
   final VoidCallback? onSupportTap;
+
+  /// اگر مقدار داشته باشد، دکمهٔ بازگشت در ابتدای هدر نمایش داده می‌شود
+  /// (زمانی که یک صفحهٔ فرعی داخل پوسته باز است).
+  final VoidCallback? onBack;
 
   static const double rowHeight = 44;
   static const double tickerHeight = 50;
@@ -196,6 +205,12 @@ class _SchoolHeaderState extends State<SchoolHeader> {
         ],
       ),
       actions: [
+        if (widget.onBack != null)
+          IconButton(
+            tooltip: "بازگشت",
+            icon: const Icon(Icons.arrow_forward),
+            onPressed: widget.onBack,
+          ),
         if (widget.onSupportTap != null)
           IconButton(
             tooltip: "پشتیبانی تلگرام",
