@@ -1,11 +1,11 @@
 // ==============================================================================
-// صفحه «ثبت آگهی» — فرم مستقل (جدا از ثبت اشتراک)
+// صفحه «ثبت آگهی» — جریان سه‌مرحله‌ای (اطلاعات پایه ← جزئیات و تاریخ نشر ← پیش‌فاکتور)
 // مسیر فایل: hatef_mobile/lib/screens/ad_registration_screen.dart
 // ==============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
-import '../data/iran_locations.dart';
 import '../services/api_client.dart';
 
 class AdRegistrationScreen extends StatefulWidget {
@@ -18,332 +18,358 @@ class AdRegistrationScreen extends StatefulWidget {
 class _AdRegistrationScreenState extends State<AdRegistrationScreen> {
   static const Color _accent = Color(0xFFEF6C00);
 
-  static const List<String> _categories = [
-    'آموزشی و کنکور',
-    'کتاب و لوازم‌التحریر',
-    'پوشاک و فرم مدرسه',
-    'خدمات مدرسه',
-    'سایر موارد',
-  ];
+  int _step = 1;
+  bool _submitting = false;
 
-  static const List<String> _durations = [
-    '۷ روز',
-    '۱۵ روز',
-    '۳۰ روز',
-    '۹۰ روز',
-  ];
+  // مرحله ۱
+  final _fullNameController = TextEditingController();
+  final _nationalIdController = TextEditingController();
+  final _mobileController = TextEditingController();
+  final _brandNameController = TextEditingController();
 
-  final _formKey = GlobalKey<FormState>();
+  // مرحله ۲
+  final _adTitleController = TextEditingController();
+  String _scope = 'ملی';
+  String _placement = 'صفحه اول';
+  Jalali _publishDate = Jalali.now();
 
-  final _titleController = TextEditingController();
-  final _advertiserController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _textController = TextEditingController();
-
-  String _category = _categories.first;
-  String _duration = _durations.first;
-  String? _selectedProvince;
-  String? _selectedCity;
-  bool _busy = false;
+  static const List<String> _scopes = ['ملی', 'استانی', 'شهر'];
+  static const List<String> _placements = ['صفحه اول', 'صفحه دوم', 'بنر ویژه هدر'];
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _advertiserController.dispose();
-    _phoneController.dispose();
-    _textController.dispose();
+    _fullNameController.dispose();
+    _nationalIdController.dispose();
+    _mobileController.dispose();
+    _brandNameController.dispose();
+    _adTitleController.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_busy) return;
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedProvince == null || _selectedCity == null) {
-      _snack('لطفاً استان و شهر محل نمایش آگهی را انتخاب کنید.', false);
-      return;
-    }
+  String get _dateLabel {
+    final f = _publishDate.formatter;
+    return '${f.yyyy}/${f.mm}/${f.dd}';
+  }
 
-    setState(() => _busy = true);
-    final ok = await ApiClient.instance.submitSubscriptionRequest(
-      applicantName: _advertiserController.text.trim(),
-      mobile: _phoneController.text.trim(),
-      schoolName: _titleController.text.trim(),
-      kind: 'advertisement',
-      details: 'دسته: $_category | مدت: $_duration | '
-          'استان: $_selectedProvince | شهر: $_selectedCity | '
-          'متن آگهی: ${_textController.text.trim()}',
+  void _toast(String msg, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: error ? Colors.red : Colors.green),
     );
-    if (!mounted) return;
-    setState(() => _busy = false);
+  }
 
-    if (ok) {
-      _snack('آگهی شما ثبت شد و پس از تأیید کارشناسان نمایش داده می‌شود.', true);
-      _formKey.currentState!.reset();
-      setState(() {
-        _selectedProvince = null;
-        _selectedCity = null;
-        _category = _categories.first;
-        _duration = _durations.first;
-      });
-    } else {
-      _snack('ثبت آگهی ناموفق بود؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.', false);
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _publishDate.toDateTime(),
+      firstDate: Jalali(1400, 1, 1).toDateTime(),
+      lastDate: Jalali(1410, 12, 29).toDateTime(),
+    );
+    if (picked != null) {
+      setState(() => _publishDate = Jalali.fromDateTime(picked));
     }
   }
 
-  void _snack(String text, bool success) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        backgroundColor: success ? const Color(0xFF0B5B3B) : Colors.red.shade700,
-      ),
+  void _nextFromStepOne() {
+    if (_fullNameController.text.trim().isEmpty ||
+        _nationalIdController.text.trim().length != 10 ||
+        _mobileController.text.trim().isEmpty ||
+        _brandNameController.text.trim().isEmpty) {
+      _toast('نام، کد ملی ۱۰ رقمی، موبایل و نام برند الزامی است.', error: true);
+      return;
+    }
+    setState(() => _step = 2);
+  }
+
+  void _nextFromStepTwo() {
+    if (_adTitleController.text.trim().isEmpty) {
+      _toast('عنوان آگهی الزامی است.', error: true);
+      return;
+    }
+    setState(() => _step = 3);
+  }
+
+  Future<void> _confirmAndSubmit() async {
+    setState(() => _submitting = true);
+    final ok = await ApiClient.submitSubscriptionRequest(
+      applicantName: _fullNameController.text.trim(),
+      nationalId: _nationalIdController.text.trim(),
+      mobile: _mobileController.text.trim(),
+      schoolName: _brandNameController.text.trim(),
+      kind: 'advertisement',
+      description: 'عنوان: ${_adTitleController.text.trim()} | محدوده: $_scope | '
+          'جایگاه: $_placement | تاریخ نشر: $_dateLabel',
     );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (ok) {
+      _toast('آگهی ثبت شد؛ پیش‌فاکتور برای پیگیری ارسال می‌شود.');
+      Navigator.of(context).maybePop();
+    } else {
+      _toast('ثبت آگهی ناموفق بود؛ اتصال و اطلاعات را بررسی کنید.', error: true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cities = _selectedProvince == null
-        ? const <String>[]
-        : iranProvinceCities[_selectedProvince!] ?? const <String>[];
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AppBar(
           title: const Text('ثبت آگهی'),
           backgroundColor: _accent,
           foregroundColor: Colors.white,
-          elevation: 0,
         ),
         body: SafeArea(
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
-              children: [
-                _Header(),
-                const SizedBox(height: 18),
-                _SectionTitle('مشخصات آگهی'),
-                _field(
-                  controller: _titleController,
-                  label: 'عنوان آگهی',
-                  icon: Icons.campaign_rounded,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'عنوان آگهی الزامی است.'
-                      : null,
+          child: Column(
+            children: [
+              _buildStepHeader(),
+              const Divider(height: 1),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: _step == 1
+                      ? _buildStepOne()
+                      : _step == 2
+                          ? _buildStepTwo()
+                          : _buildStepThree(),
                 ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  value: _category,
-                  isExpanded: true,
-                  decoration: _decoration('دسته‌بندی', Icons.category_rounded),
-                  items: _categories
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _category = v ?? _category),
-                ),
-                const SizedBox(height: 14),
-                _field(
-                  controller: _textController,
-                  label: 'متن کامل آگهی',
-                  icon: Icons.article_rounded,
-                  maxLines: 5,
-                  validator: (v) => (v == null || v.trim().length < 10)
-                      ? 'متن آگهی را کامل‌تر بنویسید (حداقل ۱۰ نویسه).'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  value: _duration,
-                  isExpanded: true,
-                  decoration: _decoration('مدت نمایش', Icons.timer_rounded),
-                  items: _durations
-                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _duration = v ?? _duration),
-                ),
-                const SizedBox(height: 22),
-                _SectionTitle('محل نمایش'),
-                DropdownButtonFormField<String>(
-                  value: _selectedProvince,
-                  isExpanded: true,
-                  decoration: _decoration('استان', Icons.location_city_rounded),
-                  items: iranProvinces
-                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                      .toList(),
-                  onChanged: (v) => setState(() {
-                    _selectedProvince = v;
-                    _selectedCity = null;
-                  }),
-                  validator: (v) => v == null ? 'استان را انتخاب کنید.' : null,
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  value: _selectedCity,
-                  isExpanded: true,
-                  decoration: _decoration('شهر', Icons.map_rounded),
-                  items: cities
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: _selectedProvince == null
-                      ? null
-                      : (v) => setState(() => _selectedCity = v),
-                  validator: (v) => v == null ? 'شهر را انتخاب کنید.' : null,
-                ),
-                const SizedBox(height: 22),
-                _SectionTitle('اطلاعات تماس آگهی‌دهنده'),
-                _field(
-                  controller: _advertiserController,
-                  label: 'نام آگهی‌دهنده / کسب‌وکار',
-                  icon: Icons.storefront_rounded,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'نام آگهی‌دهنده الزامی است.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                _field(
-                  controller: _phoneController,
-                  label: 'شماره همراه',
-                  icon: Icons.phone_android_rounded,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 11,
-                  validator: (v) {
-                    final s = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                    if (s.length != 11 || !s.startsWith('09')) {
-                      return 'شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 26),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _accent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    onPressed: _busy ? null : _submit,
-                    icon: _busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.send_rounded),
-                    label: Text(
-                      _busy ? 'در حال ارسال…' : 'ثبت آگهی',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-      );
-
-  Widget _field({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType? keyboardType,
-    int? maxLength,
-    int maxLines = 1,
-    String? Function(String?)? validator,
-  }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      maxLength: maxLength,
-      maxLines: maxLines,
-      validator: validator,
-      decoration: _decoration(label, icon).copyWith(
-        counterText: '',
-        alignLabelWithHint: maxLines > 1,
+  Widget _buildStepHeader() {
+    const titles = ['اطلاعات پایه', 'جزئیات آگهی', 'پیش‌فاکتور'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Row(
+        children: List.generate(3, (i) {
+          final n = i + 1;
+          final active = _step >= n;
+          return Expanded(
+            child: Column(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: active ? _accent : Colors.grey.shade300,
+                  ),
+                  child: Text(
+                    '$n',
+                    style: TextStyle(
+                      color: active ? Colors.white : Colors.grey.shade700,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  titles[i],
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: active ? _accent : Colors.grey,
+                    fontWeight: active ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEF6C00).withOpacity(0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEF6C00).withOpacity(0.25)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.campaign_rounded,
-              color: Color(0xFFEF6C00), size: 30),
-          const SizedBox(width: 12),
-          const Expanded(
+  Widget _buildStepOne() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('مرحله ۱ از ۳ — اطلاعات پایه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _fullNameController,
+          decoration: const InputDecoration(
+            labelText: 'نام و نام خانوادگی',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.person),
+          ),
+        ),
+        const SizedBox(height: 15),
+        TextField(
+          controller: _nationalIdController,
+          keyboardType: TextInputType.number,
+          maxLength: 10,
+          decoration: const InputDecoration(
+            labelText: 'کد ملی (۱۰ رقم)',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.badge),
+            counterText: '',
+          ),
+        ),
+        const SizedBox(height: 15),
+        TextField(
+          controller: _mobileController,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(
+            labelText: 'شماره موبایل',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.phone_android),
+          ),
+        ),
+        const SizedBox(height: 15),
+        TextField(
+          controller: _brandNameController,
+          decoration: const InputDecoration(
+            labelText: 'نام برند کسب‌وکار',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.storefront),
+          ),
+        ),
+        const SizedBox(height: 28),
+        SizedBox(
+          height: 48,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
+            onPressed: _nextFromStepOne,
+            child: const Text('بعدی', style: TextStyle(fontSize: 16)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepTwo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('مرحله ۲ از ۳ — جزئیات و تاریخ نشر', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _adTitleController,
+          decoration: const InputDecoration(
+            labelText: 'عنوان آگهی',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.campaign),
+          ),
+        ),
+        const SizedBox(height: 15),
+        DropdownButtonFormField<String>(
+          value: _scope,
+          decoration: const InputDecoration(labelText: 'محدوده نمایش', border: OutlineInputBorder()),
+          items: _scopes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+          onChanged: (v) => setState(() => _scope = v ?? _scope),
+        ),
+        const SizedBox(height: 15),
+        DropdownButtonFormField<String>(
+          value: _placement,
+          decoration: const InputDecoration(labelText: 'جایگاه نشر', border: OutlineInputBorder()),
+          items: _placements.map((p) => DropdownMenuItem(value: p, child: Text(p))).toList(),
+          onChanged: (v) => setState(() => _placement = v ?? _placement),
+        ),
+        const SizedBox(height: 15),
+        InputDecorator(
+          decoration: const InputDecoration(labelText: 'تاریخ نشر (شمسی)', border: OutlineInputBorder()),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_dateLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+              TextButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_month),
+                label: const Text('انتخاب تاریخ'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _step = 1),
+                  child: const Text('بازگشت'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
+                  onPressed: _nextFromStepTwo,
+                  child: const Text('تایید و پیش‌فاکتور'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepThree() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('مرحله ۳ از ۳ — پیش‌فاکتور نهایی', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 2,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'تبلیغات در سامانه هاتف',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFFEF6C00),
-                  ),
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'آگهی شما پس از بررسی کارشناسان، برای خانواده‌ها و مدارس شهر انتخابی نمایش داده می‌شود.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.7,
-                    color: Color(0xFF4B5563),
-                  ),
-                ),
+                Text('نام کامل: ${_fullNameController.text.trim()}'),
+                Text('کد ملی: ${_nationalIdController.text.trim()}'),
+                Text('شماره موبایل: ${_mobileController.text.trim()}'),
+                Text('برند کسب‌وکار: ${_brandNameController.text.trim()}'),
+                const Divider(),
+                Text('عنوان آگهی: ${_adTitleController.text.trim()}'),
+                Text('محدوده نمایش: $_scope'),
+                Text('جایگاه نشر: $_placement'),
+                Text('تاریخ نشر (شمسی): $_dateLabel'),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF111827),
         ),
-      ),
+        const SizedBox(height: 28),
+        if (_submitting)
+          const Center(child: CircularProgressIndicator())
+        else
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => setState(() => _step = 2),
+                    child: const Text('ویرایش'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                    onPressed: _confirmAndSubmit,
+                    child: const Text('تایید و ثبت نهایی'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

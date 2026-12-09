@@ -1,5 +1,5 @@
 // ==============================================================================
-// آیتم ۱۱ تا ۱۵ از چک‌لیست هاتف: صفحه فرم چندبخشی ثبت اشتراک و آگهی
+// صفحه «ثبت اشتراک مدرسه» — فقط اشتراک (بدون انتخاب نوع درخواست)
 // مسیر فایل: hatef_mobile/lib/screens/subscription_registration_screen.dart
 // ==============================================================================
 
@@ -8,45 +8,35 @@ import 'package:flutter/material.dart';
 import '../data/iran_locations.dart';
 import '../services/api_client.dart';
 
-enum SubscriptionRegistrationKind { subscription, advertisement }
-
 class SubscriptionRegistrationScreen extends StatefulWidget {
-  const SubscriptionRegistrationScreen({super.key, this.initialKind = SubscriptionRegistrationKind.subscription});
-  
-  final SubscriptionRegistrationKind initialKind;
+  const SubscriptionRegistrationScreen({super.key});
 
   @override
   State<SubscriptionRegistrationScreen> createState() => _SubscriptionRegistrationScreenState();
 }
 
 class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistrationScreen> {
+  static const Color _accent = Color(0xFFEF6C00);
+  static const String _title = 'ثبت اشتراک مدرسه';
+
   final _formKey = GlobalKey<FormState>();
-  
-  // Controllers (آیتم ۱۲: نام، کد ملی، موبایل)
+
   final _fullNameController = TextEditingController();
   final _nationalIdController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _referralController = TextEditingController(); // آیتم ۱۴: کد معرف
+  final _referralController = TextEditingController();
   final _detailsController = TextEditingController();
 
-  late SubscriptionRegistrationKind _kind;
-
-  // آیتم ۱۳: استان‌ها و شهرهای وابسته
   final Map<String, List<String>> _provinceCities = iranProvinceCities;
 
   String? _selectedProvince;
   String? _selectedCity;
 
-  // آیتم ۱۵: آپلود لوگو / آیکون مدرسه (فرمت‌های مجاز و حجم)
   Uint8List? _logoBytes;
   String? _logoFileName;
   String? _logoError;
 
-  @override
-  void initState() {
-    super.initState();
-    _kind = widget.initialKind;
-  }
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -58,14 +48,9 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
     super.dispose();
   }
 
-  String get _title => _kind == SubscriptionRegistrationKind.subscription ? 'ثبت اشتراک مدرسه' : 'ثبت آگهی';
-
-  // شبیه‌سازی انتخاب فایل لوگو با اعتبارسنجی فرمت و حجم (آیتم ۱۵)
   void _pickLogo() {
-    // در محیط فلاتر وب/موبایل از FilePicker یا ImagePicker استفاده می‌شود
-    // شبیه‌سازی نمونه استاندارد برای رعایت محدودیت فرمت JPG/PNG/WEBP و حداکثر حجم ۲ مگابایت
     setState(() {
-      _logoBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]); // هدر نمونه JPEG
+      _logoBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]);
       _logoFileName = 'school_logo.jpg';
       _logoError = null;
     });
@@ -80,6 +65,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
       return;
     }
 
+    setState(() => _submitting = true);
     final success = await ApiClient.submitSubscriptionRequest(
       applicantName: _fullNameController.text.trim(),
       nationalId: _nationalIdController.text.trim(),
@@ -87,18 +73,20 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
       schoolName: _detailsController.text.trim().isNotEmpty
           ? _detailsController.text.trim()
           : '$_selectedProvince - $_selectedCity',
-      kind: _kind == SubscriptionRegistrationKind.subscription
-          ? 'subscription'
-          : 'advertisement',
+      kind: 'subscription',
       province: _selectedProvince,
       city: _selectedCity,
+      referralCode: _referralController.text.trim().isEmpty ? null : _referralController.text.trim(),
     );
     if (!mounted) return;
+    setState(() => _submitting = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success
-          ? 'درخواست $_title با موفقیت در سامانه ثبت شد.'
-          : 'ثبت درخواست ناموفق بود؛ اتصال و اطلاعات را بررسی و دوباره تلاش کنید.'),
-        backgroundColor: success ? Colors.green : Colors.red),
+      SnackBar(
+        content: Text(success
+            ? 'درخواست $_title با موفقیت در سامانه ثبت شد.'
+            : 'ثبت درخواست ناموفق بود؛ اتصال و اطلاعات را بررسی و دوباره تلاش کنید.'),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
     );
   }
 
@@ -108,8 +96,8 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_title),
-          backgroundColor: const Color(0xffef6c00),
+          title: const Text(_title),
+          backgroundColor: _accent,
           foregroundColor: Colors.white,
         ),
         body: SafeArea(
@@ -118,34 +106,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                // انتخاب نوع درخواست
-                Card(
-                  elevation: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('نوع درخواست', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        RadioListTile<SubscriptionRegistrationKind>(
-                          title: const Text('ثبت اشتراک'),
-                          value: SubscriptionRegistrationKind.subscription,
-                          groupValue: _kind,
-                          onChanged: (val) => setState(() => _kind = val!),
-                        ),
-                        RadioListTile<SubscriptionRegistrationKind>(
-                          title: const Text('ثبت آگهی'),
-                          value: SubscriptionRegistrationKind.advertisement,
-                          groupValue: _kind,
-                          onChanged: (val) => setState(() => _kind = val!),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // آیتم ۱۲: فیلدهای اطلاعات فردی
+                // اطلاعات فردی متقاضی
                 TextFormField(
                   controller: _fullNameController,
                   decoration: const InputDecoration(
@@ -191,7 +152,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
                 ),
                 const SizedBox(height: 16),
 
-                // آیتم ۱۳: دراپ‌داون‌های استان و شهر وابسته
+                // استان و شهر وابسته
                 DropdownButtonFormField<String>(
                   value: _selectedProvince,
                   decoration: const InputDecoration(
@@ -205,7 +166,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
                   onChanged: (province) {
                     setState(() {
                       _selectedProvince = province;
-                      _selectedCity = null; // ریست کردن شهر با تغییر استان
+                      _selectedCity = null;
                     });
                   },
                 ),
@@ -227,7 +188,7 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
                 ),
                 const SizedBox(height: 16),
 
-                // آیتم ۱۴: فیلد اختیاری کد معرف با اعتبارسنجی
+                // کد معرف (اختیاری)
                 TextFormField(
                   controller: _referralController,
                   decoration: const InputDecoration(
@@ -244,10 +205,10 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
                 ),
                 const SizedBox(height: 16),
 
-                // آیتم ۱۵: آپلود لوگو / آیکون مدرسه (PNG/JPG/WEBP)
+                // لوگو / آیکون مدرسه
                 InputDecorator(
                   decoration: InputDecoration(
-                    labelText: 'لوگو یا آیکون مدرسه (فرمت JPG/PNG/WEBP، حداکثر ۲ مگابایت)',
+                    labelText: 'لوگو یا آیکون مدرسه (JPG/PNG/WEBP، حداکثر ۲ مگابایت)',
                     border: const OutlineInputBorder(),
                     errorText: _logoError,
                   ),
@@ -271,35 +232,32 @@ class _SubscriptionRegistrationScreenState extends State<SubscriptionRegistratio
                 ),
                 const SizedBox(height: 16),
 
-                // توضیحات یا متن آگهی
+                // توضیحات تکمیلی
                 TextFormField(
                   controller: _detailsController,
                   minLines: 3,
                   maxLines: 5,
-                  decoration: InputDecoration(
-                    labelText: _kind == SubscriptionRegistrationKind.subscription ? 'توضیحات تکمیلی اشتراک (اختیاری)' : 'متن کامل آگهی',
-                    border: const OutlineInputBorder(),
+                  decoration: const InputDecoration(
+                    labelText: 'توضیحات تکمیلی اشتراک (اختیاری)',
+                    border: OutlineInputBorder(),
                   ),
-                  validator: (val) {
-                    if (_kind == SubscriptionRegistrationKind.advertisement && (val == null || val.trim().isEmpty)) {
-                      return 'وارد کردن متن آگهی الزامی است.';
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 24),
 
-                // دکمه ثبت نهایی
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xffef6c00),
-                    ),
-                    onPressed: _submit,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: Text('ثبت درخواست $_title', style: const TextStyle(fontSize: 16)),
+                    style: FilledButton.styleFrom(backgroundColor: _accent),
+                    onPressed: _submitting ? null : _submit,
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.check_circle_outline),
+                    label: const Text('ثبت درخواست اشتراک', style: TextStyle(fontSize: 16)),
                   ),
                 ),
               ],
