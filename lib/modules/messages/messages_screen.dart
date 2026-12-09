@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import 'sports_group_create_screen.dart';
+import '../../widgets/app_header.dart';
 
 // زمینه پیام‌رسان با واترمارک کم‌رنگ.
 Widget buildChatBackground(BuildContext context, Widget child) {
@@ -101,16 +102,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('پیام‌ها'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'بارگذاری مجدد',
-            onPressed: _loading ? null : _load,
-          ),
-        ],
-      ),
+      appBar: const SchoolHeader(title: 'پیام‌ها'),
       body: buildChatBackground(
         context,
         Column(

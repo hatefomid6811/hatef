@@ -1,7 +1,6 @@
 // hatef_mobile/lib/modules/basij/basij_screen.dart
 import 'package:flutter/material.dart';
 import '../../widgets/app_header.dart';
-import '../../widgets/ticker.dart';
 import '../../widgets/app_bottom_nav.dart';
 
 
@@ -66,15 +65,10 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PreferredSize(
-        preferredSize: Size.fromHeight(kToolbarHeight),
-        child: AppHeader(title: 'انجمن اسلامی دانش‌آموزان'),
-      ),
+      // SchoolHeader خودش PreferredSizeWidget است؛ ارتفاعش را خودش اعلام می‌کند.
+      appBar: const SchoolHeader(title: 'انجمن اسلامی دانش‌آموزان'),
       body: Column(
         children: [
-          // نوار اطلاع‌رسانی متحرک
-          const Ticker(text: 'خبر فوری'),
-          
           // سه آیکون و کاشی بالای صفحه
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),

@@ -107,6 +107,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return SubpageLayout(
       title: 'پروفایل کاربری',
+      // هدر ثابت مدرسه از PersistentShell می‌آید.
+      showAppBar: false,
       showBottomBanner: true,
       bottomBannerSlot: 'rectangle_1',
       body: _isLoading

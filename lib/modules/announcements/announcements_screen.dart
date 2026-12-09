@@ -106,17 +106,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    // هدر ثابت مدرسه از PersistentShell می‌آید؛ نوار عنوان تکراری لازم نیست.
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("اعلانات و اخبار مدرسه"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loading ? null : _fetchAnnouncements,
-            tooltip: "بارگذاری مجدد",
-          ),
-        ],
-      ),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: _loading

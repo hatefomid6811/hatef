@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'digital_magazine_screen.dart';
 import 'gallery_detail_screen.dart';
+import '../../widgets/app_header.dart';
 
 
 class MediaScreen extends StatelessWidget {
@@ -11,9 +12,7 @@ class MediaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('رسانه و نشریه'),
-        ),
+        appBar: const SchoolHeader(title: 'رسانه و نشریه'),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

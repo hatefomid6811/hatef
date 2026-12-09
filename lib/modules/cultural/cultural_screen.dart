@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../sports/sports_screen.dart';
 import '../basij/basij_screen.dart';
+import '../../widgets/app_header.dart';
 
 class CulturalScreen extends StatefulWidget {
   const CulturalScreen({Key? key}) : super(key: key);
@@ -79,13 +80,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6F8),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        centerTitle: true,
-        title: const Text('فرهنگی و پرورشی', style: TextStyle(color: Color(0xFF1E293B), fontSize: 16, fontWeight: FontWeight.bold)),
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18, color: Colors.black87), onPressed: () => Navigator.pop(context)),
-      ),
+      appBar: const SchoolHeader(title: 'فرهنگی و پرورشی'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Colors.indigo))
           : Column(

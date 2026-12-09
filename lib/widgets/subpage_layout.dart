@@ -68,6 +68,7 @@ class SubpageLayout extends StatefulWidget {
     this.scrollController,
     this.physics,
     this.emptyState,
+    this.showAppBar = true,
   })  : assert(
           body != null || tabs.length > 0,
           'Either body or at least one tab must be provided.',
@@ -92,6 +93,12 @@ class SubpageLayout extends StatefulWidget {
               bottomBannerSlot == 'rectangle_2',
           'bottomBannerSlot must be one of the supported banner slots.',
         );
+
+  /// نمایش نوار عنوان داخلی.
+  ///
+  /// وقتی این صفحه داخل [PersistentShell] رندر می‌شود، هدر ثابت مدرسه از
+  /// پوسته می‌آید و نوار عنوان داخلی باید خاموش باشد تا هدر تکراری نسازیم.
+  final bool showAppBar;
 
   /// عنوان اصلی صفحه.
   final String title;
@@ -268,7 +275,7 @@ class _SubpageLayoutState extends State<SubpageLayout> {
       backgroundColor:
           widget.backgroundColor ?? theme.scaffoldBackgroundColor,
       resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
-      appBar: _buildAppBar(context),
+      appBar: widget.showAppBar ? _buildAppBar(context) : null,
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation:
           widget.floatingActionButtonLocation,

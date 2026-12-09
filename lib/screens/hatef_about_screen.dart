@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slider.dart';
-import '../widgets/ticker.dart';
 import '../modules/support/support_screen.dart';
 
 class HatefAboutScreen extends StatefulWidget {
@@ -447,21 +446,19 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
       );
     }
 
+    // هدر ثابت مدرسه از PersistentShell می‌آید؛ اینجا فقط محتوا رندر می‌شود.
     return Scaffold(
       backgroundColor: const Color(0xFF111318),
-      appBar: AppBar(
-        title: const Text('هاتف'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            onPressed: () => _showHatefInfoDialog(context),
-          ),
-        ],
-      ),
       body: SingleChildScrollView(
         child: Column(
           children: [
-            const Ticker(text: 'خبر فوری'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(Icons.info_outline, color: Colors.white70),
+                onPressed: () => _showHatefInfoDialog(context),
+              ),
+            ),
             BannerSlider(bannerService: BannerService(apiClient)),
             const SizedBox(height: 30),
             Center(

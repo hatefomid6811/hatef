@@ -11,6 +11,7 @@ import 'attendance_reports_dialog.dart';
 import 'class_attendance_filter_dialog.dart';
 import 'class_attendance_report_dialog.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
+import '../../widgets/app_header.dart';
 
 /// Gregorian date rendered in Persian calendar notation.
 class _JalaliDate {
@@ -75,31 +76,24 @@ class EducationScreen extends StatelessWidget {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('آموزش و ارزیابی'),
-          actions: [
-            IconButton(tooltip: 'ثبت گزارش زنده اردو / مسابقه', icon: const Icon(Icons.campaign), onPressed: () { LiveEventDialog.show(context); }),
-            IconButton(
-              tooltip: 'ثبت گزارش لحظه‌ای خارج از مدرسه',
-              icon: const Icon(Icons.camera_alt_outlined),
-              onPressed: () => showDialog(
-                context: context,
-                builder: (context) => const OutOfSchoolActivityReportDialog(roleTitle: 'دبیر'),
+        appBar: const SchoolHeader(title: 'آموزش و ارزیابی'),
+        body: Column(
+          children: [
+            const TabBar(
+              isScrollable: true,
+              tabs: [
+                Tab(text: 'تکالیف', icon: Icon(Icons.assignment_outlined)),
+                Tab(text: 'گزارشات درسی', icon: Icon(Icons.assessment_outlined)),
+                Tab(text: 'تقویم بصری', icon: Icon(Icons.calendar_month_outlined)),
+                Tab(text: 'حضور و غیاب', icon: Icon(Icons.fact_check_outlined)),
+              ],
+            ),
+            const Expanded(
+              child: TabBarView(
+                children: [_AssignmentsTab(), _GradesTab(), _CalendarTab(), _AttendanceTab()],
               ),
             ),
           ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: 'تکالیف', icon: Icon(Icons.assignment_outlined)),
-              Tab(text: 'گزارشات درسی', icon: Icon(Icons.assessment_outlined)),
-              Tab(text: 'تقویم بصری', icon: Icon(Icons.calendar_month_outlined)),
-              Tab(text: 'حضور و غیاب', icon: Icon(Icons.fact_check_outlined)),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [_AssignmentsTab(), _GradesTab(), _CalendarTab(), _AttendanceTab()],
         ),
       ),
     );

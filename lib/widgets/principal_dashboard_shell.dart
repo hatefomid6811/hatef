@@ -7,8 +7,8 @@ class PrincipalDashboardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // هدر ثابت مدرسه در PersistentShell است؛ اینجا AppBar تکراری نمی‌گذاریم.
     return Scaffold(
-      appBar: AppBar(title: const Text('داشبورد مدیر')),
       body: FutureBuilder<dynamic>(
         future: ApiClient.instance.authorizedSchools(),
         builder: (context, snapshot) {

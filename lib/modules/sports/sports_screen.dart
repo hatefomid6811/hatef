@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../../widgets/app_header.dart';
-import '../../widgets/banner_slot_widget.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
 
 class SportsScreen extends StatefulWidget {
@@ -67,11 +66,14 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   void dispose() { _tabController.dispose(); _heightController.dispose(); _weightController.dispose(); _ageController.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFFF5F6F8), floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')), body: SafeArea(child: Column(children: [
-    const AppHeader(), Container(color: Colors.white, child: TabBar(controller: _tabController, labelColor: Colors.indigo, unselectedLabelColor: Colors.grey, indicatorColor: Colors.indigo, tabs: const [Tab(text:'رویدادها و اخبار'),Tab(text:'مسابقات ورزشی'),Tab(text:'تناسب اندام')])),
-    Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems),_buildListView(_matchesItems),_buildFitnessPanelTab()])),
-    const BannerSlotWidget(slot:'rectangle_2', slides: const <dynamic>[]),
-  ])));
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF5F6F8),
+    appBar: const SchoolHeader(title: 'فرهنگی و ورزشی'),
+    floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')),
+    body: SafeArea(child: Column(children: [
+      Container(color: Colors.white, child: TabBar(controller: _tabController, labelColor: Colors.indigo, unselectedLabelColor: Colors.grey, indicatorColor: Colors.indigo, tabs: const [Tab(text:'رویدادها و اخبار'),Tab(text:'مسابقات ورزشی'),Tab(text:'تناسب اندام')])),
+      Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems),_buildListView(_matchesItems),_buildFitnessPanelTab()])),
+    ])));
 
   Widget _buildListView(List<Map<String,dynamic>> items) {
     if(items.isEmpty) return const Center(child:Text('موردی برای نمایش وجود ندارد',style:TextStyle(color:Colors.grey,fontSize:13)));

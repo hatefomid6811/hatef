@@ -48,7 +48,6 @@ class HomeScreen extends StatelessWidget {
               final circle2 = data['circle_2'] ?? [];
               final circle3 = data['circle_3'] ?? [];
               final rect1 = data['rectangle_1'] ?? [];
-              final rect2 = data['rectangle_2'] ?? [];
 
               return Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -65,9 +64,9 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    // بنر مستطیلی اول در جریان صفحه؛ بنر مستطیلی دوم به‌صورت
+                    // ثابت بالای نوار پایین در PersistentShell نمایش داده می‌شود.
                     BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
-                    const SizedBox(height: 8),
-                    BannerSlotWidget(slot: 'rectangle_2', slides: rect2),
                   ],
                 ),
               );

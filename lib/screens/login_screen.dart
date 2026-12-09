@@ -355,6 +355,14 @@ class _LoginScreenState extends State<LoginScreen> {
         value: phone,
       );
 
+      // نقش کاربر برای شاخه‌بندی منوی کناری (مدیر/کارمند در برابر دانش‌آموز).
+      final role = (result['role'] ?? result['user_role'] ?? '').toString();
+      if (role.trim().isNotEmpty) {
+        await _secureStorage.write(key: 'user_role', value: role.trim());
+      } else {
+        await _secureStorage.delete(key: 'user_role');
+      }
+
       if (!mounted) return;
 
       _resendTimer?.cancel();

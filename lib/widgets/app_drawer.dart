@@ -2,9 +2,22 @@ import 'package:flutter/material.dart';
 import '../features/admin_dashboard/screens/principal_web_dashboard.dart';
 
 class AppDrawer extends StatelessWidget {
+  /// نقش خام کاربر از بک‌اند (principal / manager / staff / student / parent).
   final String userRole;
-  
+
   const AppDrawer({Key? key, required this.userRole}) : super(key: key);
+
+  /// نقش‌های دارای دسترسی به میز کار مدیر.
+  static const Set<String> _adminRoles = {
+    'principal',
+    'manager',
+    'admin',
+    'school_admin',
+    'staff',
+    'modir',
+  };
+
+  bool get _isAdmin => _adminRoles.contains(userRole.trim().toLowerCase());
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +53,7 @@ class AppDrawer extends StatelessWidget {
               Navigator.pop(context);
             },
           ),
-          if (userRole == 'principal') ...[
+          if (_isAdmin) ...[
             const Divider(),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),

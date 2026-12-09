@@ -1,22 +1,27 @@
-import 'principal_dashboard_shell.dart';
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../features/admin_dashboard/screens/principal_web_dashboard.dart';
 import '../screens/announcements_tab_screen.dart';
 import '../screens/hatef_about_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/profile_screen.dart';
 import '../services/api_client.dart';
+import '../services/banner_service.dart';
 import 'app_bottom_nav.dart';
+import 'app_drawer.dart';
+import 'app_header.dart';
+import 'banner_slot_widget.dart';
+import 'principal_dashboard_shell.dart';
 
-/// پوستهٔ اصلی برنامه پس از ورود: پنج تب با نوار پایین پایدار.
+/// پوستهٔ اصلی برنامه پس از ورود.
 ///
-/// - بَج «خبر فوری» از سرور خوانده می‌شود ([_refreshUnreadState]).
-/// - با بازگشت برنامه از پس‌زمینه دوباره تازه‌سازی می‌شود.
-/// - با لمس تب خبر فوری، خوانده‌شده علامت می‌خورد (خوش‌بینانه + rollback).
+/// ساختار ثابت (مطابق اسپک):
+/// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه + تیکر ([SchoolHeader]).
+/// - منوی همبرگری بالا-چپ ([AppDrawer]).
+/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] با جایگاه rectangle_2).
+/// - نوار پایین پنج‌تبی [AppBottomNav] — ترتیب و تعداد تب‌ها تغییر نمی‌کند.
 class PersistentShell extends StatefulWidget {
   const PersistentShell({super.key, required this.apiClient});
 
@@ -29,6 +34,7 @@ class PersistentShell extends StatefulWidget {
 class _PersistentShellState extends State<PersistentShell>
     with WidgetsBindingObserver {
   static const Duration _refreshInterval = Duration(minutes: 3);
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   int _currentIndex = 4; // خانه
   int _unreadUrgentCount = 0;
@@ -36,12 +42,18 @@ class _PersistentShellState extends State<PersistentShell>
   Timer? _refreshTimer;
   bool _showingUrgentPopup = false;
 
+  String _userRole = 'student';
+  List<dynamic> _bottomBannerSlides = const [];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _refreshUnreadState();
-    _refreshTimer = Timer.periodic(_refreshInterval, (_) => _refreshUnreadState());
+    _loadUserRole();
+    _loadBottomBanner();
+    _refreshTimer =
+        Timer.periodic(_refreshInterval, (_) => _refreshUnreadState());
   }
 
   @override
@@ -55,11 +67,39 @@ class _PersistentShellState extends State<PersistentShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshUnreadState();
+      _loadBottomBanner();
     }
   }
 
-  /// تعداد خبرهای فوری خوانده‌نشده را از سرور می‌گیرد.
-  /// در خطا مقدار قبلی حفظ می‌شود (بَج ناگهانی صفر نمی‌شود).
+  /// نقش کاربر برای شاخهٔ مدیریتی منوی کناری.
+  Future<void> _loadUserRole() async {
+    try {
+      final role = await _storage.read(key: 'user_role');
+      if (!mounted) return;
+      final normalized = (role ?? '').trim().toLowerCase();
+      if (normalized.isNotEmpty) {
+        setState(() => _userRole = normalized);
+      }
+    } catch (_) {
+      // نقش پیش‌فرض: دانش‌آموز.
+    }
+  }
+
+  /// بنر مستطیلی جایگاه دوم، بالای نوار پایین.
+  Future<void> _loadBottomBanner() async {
+    try {
+      final grouped = await BannerService(widget.apiClient).groupedBanners();
+      if (!mounted) return;
+      final slides = grouped['rectangle_2'];
+      if (slides is List) {
+        setState(() => _bottomBannerSlides = slides);
+      }
+    } catch (_) {
+      // بدون بنر هم چیدمان سالم می‌ماند.
+    }
+  }
+
+  /// تعداد خبرهای فوری خوانده‌نشده؛ در خطا مقدار قبلی حفظ می‌شود.
   Future<void> _refreshUnreadState() async {
     if (_refreshing) return;
     _refreshing = true;
@@ -74,7 +114,6 @@ class _PersistentShellState extends State<PersistentShell>
     }
   }
 
-  /// ثبت تأییدیه مطالعه برای اعلان‌های فوری؛ در صورت خطا بَج برمی‌گردد.
   Future<void> _markUrgentAsRead({bool force = false}) async {
     if (_unreadUrgentCount == 0 && !force) return;
     final previous = _unreadUrgentCount;
@@ -97,7 +136,6 @@ class _PersistentShellState extends State<PersistentShell>
     setState(() => _currentIndex = index);
   }
 
-  /// با لمس زنگوله، متن خبر روی تصویر پیوست و به‌صورت overlay نمایش داده می‌شود.
   Future<void> _showUrgentPopup() async {
     if (_showingUrgentPopup || !mounted) return;
     _showingUrgentPopup = true;
@@ -108,7 +146,8 @@ class _PersistentShellState extends State<PersistentShell>
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('دریافت خبر فوری ممکن نشد. اتصال را بررسی کنید.')),
+          const SnackBar(
+              content: Text('دریافت خبر فوری ممکن نشد. اتصال را بررسی کنید.')),
         );
         return;
       }
@@ -127,7 +166,8 @@ class _PersistentShellState extends State<PersistentShell>
           textDirection: TextDirection.rtl,
           child: Dialog(
             clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460, maxHeight: 620),
               child: Column(
@@ -148,7 +188,8 @@ class _PersistentShellState extends State<PersistentShell>
                         const Text(
                           'خبر فوری',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 21, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 12),
                         Flexible(
@@ -156,7 +197,8 @@ class _PersistentShellState extends State<PersistentShell>
                             child: Text(
                               news!['body'].toString(),
                               textAlign: TextAlign.start,
-                              style: const TextStyle(fontSize: 16, height: 1.8),
+                              style:
+                                  const TextStyle(fontSize: 16, height: 1.8),
                             ),
                           ),
                         ),
@@ -191,6 +233,17 @@ class _PersistentShellState extends State<PersistentShell>
         const HomeScreen(),
       ];
 
+  Widget _bottomBanner() {
+    if (_bottomBannerSlides.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      child: BannerSlotWidget(
+        slot: 'rectangle_2',
+        slides: _bottomBannerSlides,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = _pages;
@@ -198,11 +251,19 @@ class _PersistentShellState extends State<PersistentShell>
         _currentIndex < 0 || _currentIndex >= pages.length ? 4 : _currentIndex;
 
     return Scaffold(
+      appBar: const SchoolHeader(),
+      drawer: AppDrawer(userRole: _userRole),
       body: IndexedStack(index: safeIndex, children: pages),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: safeIndex,
-        onTap: _onItemTapped,
-        unreadUrgentCount: _unreadUrgentCount,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _bottomBanner(),
+          AppBottomNav(
+            currentIndex: safeIndex,
+            onTap: _onItemTapped,
+            unreadUrgentCount: _unreadUrgentCount,
+          ),
+        ],
       ),
     );
   }

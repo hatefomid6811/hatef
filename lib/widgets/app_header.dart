@@ -1,26 +1,36 @@
 import "dart:async";
+import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 import "../services/api_client.dart";
 import "ticker.dart";
 
-/// Top header of the app: dynamic per-tenant school name + logo + support.
-/// The school identity is loaded from the backend resolved by school id /
-/// X-Tenant-ID (white-label), so each tenant sees its own name and theme.
+/// هدر ثابت همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه + نوار تیکر.
+///
+/// هویت مدرسه از بک‌اند و بر اساس کد مستأجر (X-Tenant-ID / school_code) خوانده
+/// می‌شود؛ اگر سرور لوگو یا نامی نداشته باشد، از لوگوی بسته‌بندی‌شدهٔ برنامه
+/// استفاده می‌شود تا هیچ‌گاه کادر سیاه/خالی دیده نشود.
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
+
   final String title;
   final VoidCallback? onSupportTap;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 36);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 40);
+
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 }
 
 class _SchoolHeaderState extends State<SchoolHeader> {
-  Map<String, dynamic>? _tenant;
+  String _schoolName = "";
+  String _schoolCode = "";
+  String? _logoUrl;
   String _ticker = "";
 
-  static const defaultTicker = [
+  static const String _fallbackLogo = "assets/images/logo_transparent.png";
+
+  static const List<String> defaultTicker = [
     "به سامانه هاتف خوش آمدید",
     "اعلانات مهم مدرسه را هر روز دنبال کنید",
     "پشتیبانی تلگرام هاتف در دسترس شماست",
@@ -34,16 +44,53 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   }
 
   Future<void> _load() async {
+    await _loadSkin();
+    await _loadTicker();
+  }
+
+  /// نام/لوگو/کد مدرسه از پوستهٔ همان مستأجر.
+  Future<void> _loadSkin() async {
+    final code = (ApiClient.tenantId ?? "").trim();
+    if (code.isEmpty) return;
     try {
-      final data = await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
-      if (!mounted) return;
+      final dynamic data = await ApiClient.instance.schoolSkin(code);
+      if (!mounted || data is! Map) return;
+      final theme = data["theme"];
+      final themeMap = theme is Map ? theme : const {};
+      final String name = (data["name"] ?? themeMap["title"] ?? "").toString().trim();
+      String logo = (data["logo_url"] ?? themeMap["logo"] ?? "").toString().trim();
+      // مسیرهای نسبی رسانهٔ بک‌اند به URL کامل تبدیل می‌شوند.
+      if (logo.isNotEmpty && !logo.startsWith("http")) {
+        final base = ApiClient.baseUrl.replaceAll(RegExp(r"/+$"), "");
+        logo = logo.startsWith("/") ? "$base$logo" : "$base/$logo";
+      }
       setState(() {
-        _tenant = data;
-        final t = data["ticker_text"]?.toString() ?? "";
-        // Backend keeps up to 4 admin-editable messages separated by "||";
-        // fall back to the 4 built-in defaults when empty.
+        _schoolCode = (data["code"] ?? code).toString().trim();
+        if (name.isNotEmpty) _schoolName = name;
+        if (logo.isNotEmpty) _logoUrl = logo;
+      });
+    } catch (_) {
+      // بی‌صدا: هویت پیش‌فرض بسته‌بندی‌شده نمایش داده می‌شود.
+    }
+  }
+
+  /// متن تیکر (تا ۴ پیام، جداشده با ||).
+  Future<void> _loadTicker() async {
+    try {
+      final dynamic data =
+          await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
+      if (!mounted) return;
+      final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
+      final String name = data is Map ? (data["name"]?.toString() ?? "").trim() : "";
+      setState(() {
+        if (name.isNotEmpty && _schoolName.isEmpty) _schoolName = name;
         _ticker = t.trim().isNotEmpty
-            ? t.split("||").map((e) => e.trim()).where((e) => e.isNotEmpty).take(4).join("   •   ")
+            ? t
+                .split("||")
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .take(4)
+                .join("   •   ")
             : defaultTicker.join("   •   ");
       });
     } catch (_) {
@@ -51,29 +98,86 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     }
   }
 
+  Widget _logo() {
+    final url = _logoUrl;
+    if (url == null || url.isEmpty) {
+      return Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain);
+    }
+    return CachedNetworkImage(
+      imageUrl: url,
+      height: 30,
+      fit: BoxFit.contain,
+      placeholder: (_, __) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
+      errorWidget: (_, __, ___) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final schoolName = (_tenant?["name"]?.toString() ?? "").trim();
+    final scheme = Theme.of(context).colorScheme;
+    final name = _schoolName.isNotEmpty ? _schoolName : widget.title;
+    final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
+
     return AppBar(
-      toolbarHeight: kToolbarHeight + 36,
-      title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          const ImageIcon(AssetImage("assets/images/photo_1792589527432.webp"), size: 28),
-          const SizedBox(width: 8),
-          Expanded(child: Text(schoolName.isNotEmpty ? schoolName : widget.title, overflow: TextOverflow.ellipsis)),
-        ]),
-        SizedBox(height: 36, child: Ticker(text: _ticker)),
-      ]),
+      toolbarHeight: kToolbarHeight + 40,
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      titleSpacing: 8,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              _logo(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                    if (code.isNotEmpty)
+                      Text(
+                        "کد مدرسه: $code",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10, color: scheme.onPrimary.withOpacity(0.8)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Ticker(
+              text: _ticker,
+              height: 30,
+              fontSize: 11.5,
+              backgroundColor: scheme.onPrimary.withOpacity(0.14),
+              foregroundColor: scheme.onPrimary,
+            ),
+          ),
+        ],
+      ),
       actions: [
-        IconButton(
-          tooltip: "پشتیبانی تلگرام",
-          icon: const Icon(Icons.support_agent),
-          onPressed: widget.onSupportTap,
-        ),
+        if (widget.onSupportTap != null)
+          IconButton(
+            tooltip: "پشتیبانی تلگرام",
+            icon: const Icon(Icons.support_agent),
+            onPressed: widget.onSupportTap,
+          ),
       ],
     );
   }
 }
 
-/// Backwards-compatible alias used by older call sites.
+/// نام قدیمی برای سازگاری با فراخوانی‌های موجود.
 typedef AppHeader = SchoolHeader;
