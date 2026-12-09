@@ -51,7 +51,7 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
   }
 
   bool get _isRtl =>
-      Directionality.maybeOf(context)?.textDirection == TextDirection.rtl;
+      Directionality.maybeOf(context) == TextDirection.rtl;
 
   /// نقطهٔ شروع حرکت: در RTL انتهای دامنه (سمت چپ)، در LTR ابتدای آن.
   void _jumpToStart() {

@@ -264,7 +264,7 @@ class _PersistentShellState extends State<PersistentShell>
           final hasSubpage = stack.isNotEmpty;
           return PopScope(
             canPop: !hasSubpage,
-            onPopInvokedWithResult: (didPop, _) {
+            onPopInvoked: (didPop) {
               if (!didPop && ShellRouter.canPop) ShellRouter.pop();
             },
             child: Scaffold(
