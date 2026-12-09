@@ -1,14 +1,18 @@
+import "dart:math" as math;
+
 import "package:flutter/material.dart";
 
-/// نوار اطلاع‌رسانی متحرک (مارکی، سازگار با RTL).
+/// نوار اطلاع‌رسانی متحرک (مارکی).
 ///
-/// تا ۴ پیام مجزا پشتیبانی می‌شود؛ پیام‌ها بالادست در [SchoolHeader] با
-/// جداکنندهٔ «||» به هم متصل می‌شوند و مدیر مدرسه آن‌ها را از طریق
-/// `PATCH /api/v1/tenant/ticker/` با `ticker_text = "m1||m2||m3||m4"` ویرایش می‌کند.
+/// جهت حرکت: متن از **لبهٔ چپ** وارد می‌شود و به سمت **راست** حرکت می‌کند
+/// (خروج از لبهٔ راست). این جهت برای متن فارسی درست است.
 ///
-/// جهت حرکت: متن فارسی از چپ به راست حرکت می‌کند (ورود از لبهٔ چپ، خروج از
-/// لبهٔ راست). برای این کار در RTL از انتهای دامنهٔ اسکرول شروع می‌کنیم و به
-/// ابتدای آن می‌رسیم؛ یعنی `offset = max * (1 - value)`.
+/// روش پیاده‌سازی: متن به اندازهٔ کافی تکرار می‌شود تا همیشه عرض نوار پر باشد،
+/// سپس کل نوار با `Transform.translate` به اندازهٔ یک «دوره» (عرض متن + فاصله)
+/// جابه‌جا می‌شود. چون محتوا تکراری است، پرشِ انتهای انیمیشن دیده نمی‌شود و
+/// حرکت بی‌وقفه ادامه پیدا می‌کند. برخلاف نسخهٔ قبلی، اگر متن از عرض نوار
+/// کوتاه‌تر باشد هم حرکت انجام می‌شود (قبلاً `maxScrollExtent` صفر می‌شد و
+/// نوار کاملاً بی‌حرکت می‌ماند).
 class Ticker extends StatefulWidget {
   const Ticker({
     super.key,
@@ -21,7 +25,7 @@ class Ticker extends StatefulWidget {
 
   final String text;
 
-  /// ارتفاع نوار؛ در هدر فشرده مقدار کمتری داده می‌شود.
+  /// ارتفاع نوار؛ مطابق اسپک تأییدشده ۵۰ پیکسل.
   final double height;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -31,102 +35,130 @@ class Ticker extends StatefulWidget {
   State<Ticker> createState() => _TickerState();
 }
 
-class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
-  final ScrollController _controller = ScrollController();
+class _TickerState extends State<Ticker>
+    with SingleTickerProviderStateMixin {
+  static const double _gap = 56.0;
+  static const double _speed = 42.0; // پیکسل بر ثانیه
+
   late final AnimationController _anim;
+  double _period = 0;
 
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 18))
-      ..addListener(_onTick)
+    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 12))
+      ..addListener(() {
+        if (mounted) setState(() {});
+      })
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
-          // حلقهٔ یکدست: بازگشت به نقطهٔ شروع حرکت (انتهای دامنه در RTL).
-          _jumpToStart();
           _anim.forward(from: 0);
         }
       });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-  }
-
-  bool get _isRtl =>
-      Directionality.maybeOf(context) == TextDirection.rtl;
-
-  /// نقطهٔ شروع حرکت: در RTL انتهای دامنه (سمت چپ)، در LTR ابتدای آن.
-  void _jumpToStart() {
-    if (!_controller.hasClients) return;
-    final max = _controller.position.maxScrollExtent;
-    _controller.jumpTo(_isRtl ? max : 0);
-  }
-
-  void _onTick() {
-    if (!_controller.hasClients) return;
-    final max = _controller.position.maxScrollExtent;
-    if (max <= 0) return;
-    final v = _anim.value.clamp(0.0, 1.0);
-    // RTL: از max به 0 → حرکت متن به سمت راست. LTR: از 0 به max.
-    _controller.jumpTo(_isRtl ? max * (1 - v) : max * v);
-  }
-
-  void _start() {
-    if (!mounted || !_controller.hasClients) return;
-    final max = _controller.position.maxScrollExtent;
-    if (max <= 0) return;
-    _anim.duration = Duration(seconds: (max / 40).round().clamp(8, 40));
-    _jumpToStart();
-    _anim.forward(from: 0);
   }
 
   @override
   void didUpdateWidget(covariant Ticker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.text != widget.text) {
-      _anim.stop();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _jumpToStart();
-        _start();
-      });
+    if (oldWidget.text != widget.text ||
+        oldWidget.fontSize != widget.fontSize) {
+      _period = 0;
+      _anim.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
-    _anim.removeListener(_onTick);
     _anim.dispose();
-    _controller.dispose();
     super.dispose();
+  }
+
+  TextStyle _style(Color fg) => TextStyle(
+        color: fg,
+        fontSize: widget.fontSize,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+      );
+
+  double _measure(String text, TextStyle style) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: TextDirection.rtl,
+    )..layout();
+    return painter.width;
+  }
+
+  void _ensureRunning(double period) {
+    if (period <= 0) return;
+    if ((period - _period).abs() < 0.5 && _anim.isAnimating) return;
+    _period = period;
+    _anim.duration = Duration(
+      milliseconds: (period / _speed * 1000).round().clamp(4000, 40000),
+    );
+    if (!_anim.isAnimating) {
+      _anim.forward(from: 0);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = widget.backgroundColor ?? scheme.primaryContainer;
-    final fg = widget.foregroundColor ?? scheme.onPrimaryContainer;
+    final Color bg = widget.backgroundColor ?? scheme.primaryContainer;
+    final Color fg = widget.foregroundColor ?? scheme.onPrimaryContainer;
+    final String text = widget.text.trim().isEmpty ? " " : widget.text;
 
     return Container(
       height: widget.height,
       width: double.infinity,
       color: bg,
-      alignment: Alignment.center,
-      child: SingleChildScrollView(
-        controller: _controller,
-        scrollDirection: Axis.horizontal,
-        physics: const NeverScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0),
-          child: Text(
-            widget.text,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              color: fg,
-              fontSize: widget.fontSize,
-              fontWeight: FontWeight.w500,
-              height: 1.2,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double viewport = constraints.maxWidth;
+          final TextStyle style = _style(fg);
+          final double textWidth = _measure(text, style);
+          final double period = math.max(textWidth + _gap, 1.0);
+
+          // تعداد تکرار: عرض نوار + دو دوره، تا هیچ‌گاه جای خالی دیده نشود.
+          final int copies =
+              math.max(2, ((viewport + 2 * period) / period).ceil() + 1);
+
+          if (viewport > 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _ensureRunning(period);
+            });
+          }
+
+          // x از -period تا 0: متن از چپ وارد و به راست خارج می‌شود.
+          final double x = -period * (1 - _anim.value);
+
+          return ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              maxWidth: double.infinity,
+              child: Transform.translate(
+                offset: Offset(x, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection: TextDirection.ltr,
+                  children: <Widget>[
+                    for (int i = 0; i < copies; i++)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: _gap),
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          textDirection: TextDirection.rtl,
+                          style: style,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

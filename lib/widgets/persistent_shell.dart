@@ -268,9 +268,7 @@ class _PersistentShellState extends State<PersistentShell>
               if (!didPop && ShellRouter.canPop) ShellRouter.pop();
             },
             child: Scaffold(
-              appBar: SchoolHeader(
-                onBack: hasSubpage ? ShellRouter.pop : null,
-              ),
+              appBar: const SchoolHeader(),
               drawer: AppDrawer(userRole: _userRole),
               body: hasSubpage
                   ? stack.last

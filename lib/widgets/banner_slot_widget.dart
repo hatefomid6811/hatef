@@ -6,13 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_client.dart';
 
-/// ویجت نمایش یک جایگاه بنر (Slot).
+/// ویجت نمایش یک جایگاه بنر (Slot) مطابق طرح تأییدشدهٔ کاربر.
 ///
-/// دو رفتار کلیدی این نسخه:
-/// ۱) لمس هر اسلاید، لینک اختصاصی همان بنر را باز می‌کند (در صورت وجود).
-/// ۲) آمار بازدید در سطح «جایگاه» ثبت می‌شود و مرجع آن اسلاید اول همان
-///    جایگاه است؛ بنابراین عدد نمایش‌داده‌شده برای همه اسلایدهای یک جایگاه
-///    یکسان است.
+/// - جایگاه‌های `circle_*` به شکل **دایره** با شمارندهٔ بازدید روی خودِ دایره
+///   (قرص کوچک بالای آن) نمایش داده می‌شوند.
+/// - جایگاه‌های `rectangle_*` به شکل **مستطیل گوشه‌گرد** و بدون شمارنده.
+/// - لمس هر اسلاید، لینک اختصاصی همان بنر را باز می‌کند.
+/// - آمار بازدید در سطح «جایگاه» ثبت می‌شود و مرجع آن اسلاید اول است.
 class BannerSlotWidget extends StatefulWidget {
   const BannerSlotWidget({
     super.key,
@@ -32,7 +32,6 @@ class BannerSlotWidget extends StatefulWidget {
 
 class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   /// جلوگیری از ثبت چندباره بازدید یک جایگاه در طول یک اجرای برنامه.
-  /// کلید = "<slot>#<referenceId>"
   static final Set<String> _registeredSlots = <String>{};
 
   final PageController _controller = PageController();
@@ -45,8 +44,6 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   bool get _isCircle => widget.slot.startsWith('circle_');
 
   List<dynamic> get _slides => widget.slides.take(3).toList(growable: false);
-
-  double get _slotHeight => _isCircle ? 132 : 168;
 
   @override
   void initState() {
@@ -100,7 +97,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   }
 
   // ------------------------------------------------------------------
-  // نیازمندی ۲ : آمار جایگاه بر مبنای اسلاید اول
+  // آمار جایگاه بر مبنای اسلاید اول
   // ------------------------------------------------------------------
   int? get _referenceId {
     if (_slides.isEmpty) {
@@ -138,6 +135,18 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
 
   int get _displayCount => _slotViewCount ?? _referenceCountFromPayload;
 
+  /// نمایش کوتاه شمارنده: 12500 → 12.5K
+  String get _displayCountText {
+    final int value = _displayCount;
+    if (value >= 1000000) {
+      return '${(value / 1000000).toStringAsFixed(1)}M';
+    }
+    if (value >= 1000) {
+      return '${(value / 1000).toStringAsFixed(1)}K';
+    }
+    return '$value';
+  }
+
   Future<void> _recordSlotView() async {
     final int? referenceId = _referenceId;
     if (referenceId == null) {
@@ -150,9 +159,6 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     }
 
     try {
-      // امضای ApiClient.instance.post در نسخه فعلی پروژه: (path, body)
-      // اگر امضای موجود در پروژه متفاوت است، تنها همین فراخوانی را
-      // مطابق امضای واقعی سرویس اصلاح کنید و بقیه منطق را تغییر ندهید.
       final dynamic response = await ApiClient.instance.post(
         '/api/v1/banners/$referenceId/view/',
         const <String, dynamic>{},
@@ -166,7 +172,6 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
         setState(() => _slotViewCount = serverCount);
       }
     } catch (_) {
-      // در صورت خطای شبکه اجازه بده دفعه بعد دوباره تلاش شود.
       _registeredSlots.remove(key);
     }
   }
@@ -189,7 +194,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   }
 
   // ------------------------------------------------------------------
-  // نیازمندی ۱ : لینک اختصاصی هر بنر
+  // لینک اختصاصی هر بنر
   // ------------------------------------------------------------------
   String? _linkOf(dynamic slide) {
     if (slide is! Map) {
@@ -199,7 +204,6 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     if (link.isEmpty) {
       return null;
     }
-    // پشتیبانی از لینک بدون پروتکل
     if (link.startsWith('http://') ||
         link.startsWith('https://') ||
         link.startsWith('tel:') ||
@@ -232,8 +236,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
 
     _isLaunching = true;
     try {
-      bool opened =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      bool opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened) {
         opened = await launchUrl(uri, mode: LaunchMode.platformDefault);
       }
@@ -256,102 +259,119 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   // ------------------------------------------------------------------
   // ساخت رابط کاربری
   // ------------------------------------------------------------------
+  Widget _slideImage(dynamic slide) {
+    final String? imageUrl = _imageOf(slide);
+    final String? link = _linkOf(slide);
+
+    final Widget imageChild = imageUrl == null
+        ? const ColoredBox(
+            color: Color(0xFFEEEEEE),
+            child: Center(child: Icon(Icons.image_not_supported_outlined)),
+          )
+        : CachedNetworkImage(
+            imageUrl: imageUrl,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            placeholder: (BuildContext context, String url) => const ColoredBox(
+              color: Color(0xFFF2F2F2),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            errorWidget: (BuildContext context, String url, Object error) =>
+                const ColoredBox(
+              color: Color(0xFFEEEEEE),
+              child: Center(child: Icon(Icons.broken_image_outlined)),
+            ),
+          );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: link == null ? null : () => _openLink(link),
+      child: imageChild,
+    );
+  }
+
+  Widget _viewPill() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(Icons.visibility, size: 13, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            _displayCountText,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_slides.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SizedBox(
-          height: _slotHeight,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_isCircle ? 16 : 12),
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: _slides.length,
-              onPageChanged: (int index) {
-                setState(() => _currentIndex = index);
-                // در تغییر اسلاید هم مرجع آماری همان جایگاه ثبت/همگام می‌شود.
-                _recordSlotView();
-              },
-              itemBuilder: (BuildContext context, int index) {
-                final dynamic slide = _slides[index];
-                final String? imageUrl = _imageOf(slide);
-                final String? link = _linkOf(slide);
+    final Widget pages = PageView.builder(
+      controller: _controller,
+      itemCount: _slides.length,
+      onPageChanged: (int index) {
+        setState(() => _currentIndex = index);
+        _recordSlotView();
+      },
+      itemBuilder: (BuildContext context, int index) =>
+          _slideImage(_slides[index]),
+    );
 
-                final Widget imageChild = imageUrl == null
-                    ? const ColoredBox(
-                        color: Color(0xFFEEEEEE),
-                        child: Center(
-                          child: Icon(Icons.image_not_supported_outlined),
-                        ),
-                      )
-                    : CachedNetworkImage(
-                        imageUrl: imageUrl,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        placeholder: (BuildContext context, String url) =>
-                            const ColoredBox(
-                          color: Color(0xFFF2F2F2),
-                          child: Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        ),
-                        errorWidget: (BuildContext context, String url,
-                                Object error) =>
-                            const ColoredBox(
-                          color: Color(0xFFEEEEEE),
-                          child: Center(
-                            child: Icon(Icons.broken_image_outlined),
-                          ),
-                        ),
-                      );
-
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: link == null ? null : () => _openLink(link),
-                  child: imageChild,
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    if (_isCircle) {
+      // دایرهٔ کامل + شمارنده روی لبهٔ بالای دایره.
+      return AspectRatio(
+        aspectRatio: 1,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: <Widget>[
-            Text(
-              'تعداد بازدید: $_displayCount',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (_slides.length > 1)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List<Widget>.generate(_slides.length, (int i) {
-                  final bool active = i == _currentIndex;
-                  return Container(
-                    width: active ? 14 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: active
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.black26,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  );
-                }),
+            Positioned.fill(
+              child: ClipOval(
+                child: ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: pages,
+                ),
               ),
+            ),
+            Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Center(child: _viewPill()),
+            ),
           ],
         ),
-      ],
+      );
+    }
+
+    // مستطیل گوشه‌گرد.
+    return AspectRatio(
+      aspectRatio: 2.55,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: pages,
+      ),
     );
   }
 }
