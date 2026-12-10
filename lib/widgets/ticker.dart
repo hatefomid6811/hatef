@@ -66,8 +66,13 @@ class _TickerState extends State<Ticker>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.text != widget.text ||
         oldWidget.fontSize != widget.fontSize) {
+      // متن عوض شده: انیمیشن را متوقف می‌کنیم و «دوره» را صفر می‌کنیم.
+      // راه‌اندازی دوباره فقط از داخل build (پس از اندازه‌گیری متن جدید) انجام
+      // می‌شود تا مدت‌زمان با عرض واقعی متن تنظیم شود؛ در غیر این صورت اولین
+      // دور با مدت‌زمانِ متنِ قبلی (کوتاه) اجرا می‌شد و «تند» دیده می‌شد.
       _period = 0;
-      _anim.forward(from: 0);
+      _anim.stop();
+      _anim.value = 0;
     }
   }
 
@@ -95,14 +100,15 @@ class _TickerState extends State<Ticker>
 
   void _ensureRunning(double period) {
     if (period <= 0) return;
-    if ((period - _period).abs() < 0.5 && _anim.isAnimating) return;
+    final bool changed = (period - _period).abs() >= 0.5;
+    if (!changed && _anim.isAnimating) return;
     _period = period;
+    // مدت‌زمان همیشه از عرض واقعی متن محاسبه می‌شود (سرعت ثابت ۴۲ px/s).
+    _anim.stop();
     _anim.duration = Duration(
-      milliseconds: (period / _speed * 1000).round().clamp(4000, 40000),
+      milliseconds: (period / _speed * 1000).round().clamp(4000, 60000),
     );
-    if (!_anim.isAnimating) {
-      _anim.forward(from: 0);
-    }
+    _anim.forward(from: 0);
   }
 
   @override
@@ -127,7 +133,10 @@ class _TickerState extends State<Ticker>
           final int copies =
               math.max(2, ((viewport + 2 * period) / period).ceil() + 1);
 
-          if (viewport > 0) {
+          // تا وقتی متن واقعی نرسیده (مثلاً پیش از پاسخ API) انیمیشن اجرا
+          // نمی‌شود؛ وگرنه یک دورِ بسیار تند روی متن خالی دیده می‌شد.
+          final bool hasText = widget.text.trim().isNotEmpty;
+          if (viewport > 0 && hasText) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _ensureRunning(period);
             });

@@ -22,7 +22,7 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback? onSupportTap;
 
-  static const double rowHeight = 56;
+  static const double rowHeight = 68;
   static const double tickerHeight = 50;
   static const double tickerBottomGap = 4;
   static const double totalHeight = rowHeight;
@@ -94,22 +94,22 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final url = _logoUrl;
     Widget img;
     if (url == null || url.isEmpty) {
-      img = Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain);
+      img = Image.asset(_fallbackLogo, height: 46, fit: BoxFit.contain);
     } else {
       img = CachedNetworkImage(
         imageUrl: url,
-        height: 38,
+        height: 46,
         fit: BoxFit.contain,
         placeholder: (_, __) =>
-            Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain),
+            Image.asset(_fallbackLogo, height: 46, fit: BoxFit.contain),
         errorWidget: (_, __, ___) =>
-            Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain),
+            Image.asset(_fallbackLogo, height: 46, fit: BoxFit.contain),
       );
     }
     return Container(
-      width: 48,
-      height: 48,
-      padding: const EdgeInsets.all(5),
+      width: 58,
+      height: 58,
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -191,14 +191,14 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: "Vazirmatn",
-                      fontSize: 16,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.2,
-                      height: 1.2,
+                      letterSpacing: 0.1,
+                      height: 1.25,
                       color: fg,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   if (_schoolSubtitle.isNotEmpty)
                     Text(
                       _schoolSubtitle,
@@ -207,7 +207,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: "Vazirmatn",
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                         height: 1.2,
                         color: fgSoft,
@@ -216,8 +216,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                   else if (code.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
+                        horizontal: 10,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: isDark
@@ -238,7 +238,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: "Vazirmatn",
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w500,
                           height: 1.2,
                           color: fgSoft,
