@@ -21,6 +21,7 @@ class Ticker extends StatefulWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.fontSize = 14.0,
+    this.fadeEdges = false,
   });
 
   final String text;
@@ -30,6 +31,9 @@ class Ticker extends StatefulWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final double fontSize;
+
+  /// محو کردن تدریجی دو لبهٔ نوار تا متنِ بریده در لبه‌ها دیده نشود.
+  final bool fadeEdges;
 
   @override
   State<Ticker> createState() => _TickerState();
@@ -132,7 +136,7 @@ class _TickerState extends State<Ticker>
           // x از -period تا 0: متن از چپ وارد و به راست خارج می‌شود.
           final double x = -period * (1 - _anim.value);
 
-          return ClipRect(
+          final Widget clipped = ClipRect(
             child: OverflowBox(
               alignment: Alignment.centerLeft,
               maxWidth: double.infinity,
@@ -157,6 +161,25 @@ class _TickerState extends State<Ticker>
                 ),
               ),
             ),
+          );
+
+          if (!widget.fadeEdges) return clipped;
+
+          // ماسک محو دو طرف: ۲۴ پیکسل ابتدا و انتها شفاف می‌شود.
+          return ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (Rect bounds) => const LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: <Color>[
+                Colors.transparent,
+                Colors.black,
+                Colors.black,
+                Colors.transparent,
+              ],
+              stops: <double>[0.0, 0.10, 0.90, 1.0],
+            ).createShader(bounds),
+            child: clipped,
           );
         },
       ),
