@@ -19,6 +19,7 @@ class HomeTile {
     required this.title,
     required this.page,
     this.badge,
+    this.enabled = true,
   });
 
   final IconData icon;
@@ -27,6 +28,9 @@ class HomeTile {
 
   /// برچسب کوچک روی کاشی (مثلاً «به زودی»).
   final String? badge;
+
+  /// اگر `false` باشد کاشی غیرفعال است: کم‌رنگ می‌شود و با لمس باز نمی‌شود.
+  final bool enabled;
 }
 
 /// صفحهٔ خانه: سه بنر دایره‌ای + شش کاشی (سه ستون × دو ردیف) + بنر مستطیلی.
@@ -62,6 +66,7 @@ class HomeScreen extends StatelessWidget {
           title: 'کلاس آنلاین',
           page: ClassOnlineScreen(),
           badge: 'به زودی',
+          enabled: false,
         ),
         const HomeTile(
           icon: Icons.sports_soccer,
@@ -162,12 +167,16 @@ class _HomeTileCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => ShellRouter.push(context, tile.page),
-        child: Column(
+    final bool enabled = tile.enabled;
+
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? () => ShellRouter.push(context, tile.page) : null,
+          child: Column(
           children: [
             Expanded(
               child: Stack(
@@ -234,6 +243,7 @@ class _HomeTileCard extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

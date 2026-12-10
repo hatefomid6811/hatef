@@ -11,10 +11,10 @@ import "ticker.dart";
 /// استفاده می‌شود تا هیچ‌گاه کادر سیاه/خالی دیده نشود.
 ///
 /// چیدمان (طرح بازطراحی‌شده):
-/// - پس‌زمینهٔ گرادیانی از `primary` به `primary` تیره‌تر، با خط جداکنندهٔ پایین.
+/// - پس‌زمینهٔ خاکستری استاندارد (گرادیان ملایم خاکستری) با خط جداکنندهٔ پایین.
 /// - دکمهٔ منوی همبرگری در سمت چپ، لوگو در کادر سفید سایه‌دار در سمت راست.
 /// - نام مدرسه درشت (w800) و وسط‌چین، کد مدرسه داخل «پیل» نیمه‌شفاف.
-/// - تیکر تمام‌عرض با لبه‌های محو (fade) تا متن بریده به نظر نرسد.
+/// - تیکر از هدر خارج شده و در [HeaderTickerBar] **زیر** هدر نمایش داده می‌شود.
 /// - هیچ دکمهٔ بازگشتی در هدر نیست (بازگشت با دکمهٔ سیستم/سوایپ انجام می‌شود).
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
@@ -22,10 +22,10 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback? onSupportTap;
 
-  static const double rowHeight = 52;
+  static const double rowHeight = 56;
   static const double tickerHeight = 50;
   static const double tickerBottomGap = 4;
-  static const double totalHeight = rowHeight + tickerHeight + tickerBottomGap;
+  static const double totalHeight = rowHeight;
 
   @override
   Size get preferredSize => const Size.fromHeight(totalHeight);
@@ -39,16 +39,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   String _schoolSubtitle = "";
   String _schoolCode = "";
   String? _logoUrl;
-  String _ticker = "";
 
-  static const String _fallbackLogo = "assets/images/logo_transparent.png";
-
-  static const List<String> defaultTicker = [
-    "به سامانه هاتف خوش آمدید",
-    "اعلانات مهم مدرسه را هر روز دنبال کنید",
-    "پشتیبانی تلگرام هاتف در دسترس شماست",
-    "کلاس‌های آنلاین اسکای‌روم فعال است",
-  ];
+  static const String _fallbackLogo = "assets/images/school_logo.png";
 
   @override
   void initState() {
@@ -58,7 +50,6 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
   Future<void> _load() async {
     await _loadSkin();
-    await _loadTicker();
   }
 
   /// نام/شعار/لوگو/کد مدرسه از پوستهٔ همان مستأجر.
@@ -95,31 +86,6 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       });
     } catch (_) {
       // بی‌صدا: هویت پیش‌فرض بسته‌بندی‌شده نمایش داده می‌شود.
-    }
-  }
-
-  /// متن تیکر (تا ۴ پیام، جداشده با ||).
-  Future<void> _loadTicker() async {
-    try {
-      final dynamic data =
-          await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
-      if (!mounted) return;
-      final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
-      final String name =
-          data is Map ? (data["name"]?.toString() ?? "").trim() : "";
-      setState(() {
-        if (name.isNotEmpty && _schoolName.isEmpty) _schoolName = name;
-        _ticker = t.trim().isNotEmpty
-            ? t
-                .split("||")
-                .map((e) => e.trim())
-                .where((e) => e.isNotEmpty)
-                .take(4)
-                .join("   •   ")
-            : defaultTicker.join("   •   ");
-      });
-    } catch (_) {
-      if (mounted) setState(() => _ticker = defaultTicker.join("   •   "));
     }
   }
 
@@ -161,18 +127,20 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final name = _schoolName.isNotEmpty ? _schoolName : widget.title;
     final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
-    final Color deepPrimary = Color.alphaBlend(
-      Colors.black.withOpacity(0.18),
-      scheme.primary,
-    );
+
+    // پس‌زمینهٔ خاکستری استاندارد: گرادیان ملایم از خاکستری روشن به کمی تیره‌تر.
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color grayTop = isDark ? const Color(0xFF1E2733) : const Color(0xFFF4F5F7);
+    final Color grayBottom = isDark ? const Color(0xFF161E28) : const Color(0xFFE4E7EC);
+    final Color fg = isDark ? const Color(0xFFE8EDF3) : const Color(0xFF1F2937);
+    final Color fgSoft = isDark ? const Color(0xFFB9C4D2) : const Color(0xFF4B5563);
 
     return AppBar(
       toolbarHeight: SchoolHeader.totalHeight,
       backgroundColor: Colors.transparent,
-      foregroundColor: scheme.onPrimary,
+      foregroundColor: fg,
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: 8,
@@ -186,7 +154,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
           if (sc == null || !sc.hasDrawer) return const SizedBox.shrink();
           return IconButton(
             tooltip: "منوی برنامه",
-            icon: const Icon(Icons.menu_rounded, size: 24),
+            icon: Icon(Icons.menu_rounded, size: 24, color: fg),
             onPressed: sc.openDrawer,
           );
         },
@@ -196,7 +164,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [scheme.primary, deepPrimary],
+            colors: [grayTop, grayBottom],
           ),
           border: Border(
             bottom: BorderSide(
@@ -206,113 +174,169 @@ class _SchoolHeaderState extends State<SchoolHeader> {
           ),
         ),
       ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ردیف هویت: نام و کد وسط‌چین، لوگو در سمت راست.
-          SizedBox(
-            height: SchoolHeader.rowHeight,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
+      title: SizedBox(
+        height: SchoolHeader.rowHeight,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: "Vazirmatn",
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
+                      height: 1.2,
+                      color: fg,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  if (_schoolSubtitle.isNotEmpty)
+                    Text(
+                      _schoolSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: "Vazirmatn",
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.2,
+                        color: fgSoft,
+                      ),
+                    )
+                  else if (code.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.10)
+                            : Colors.black.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        "کد مدرسه: $code",
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: "Vazirmatn",
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
                           height: 1.2,
-                          color: scheme.onPrimary,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withOpacity(0.22),
-                              blurRadius: 3,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
+                          color: fgSoft,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      if (_schoolSubtitle.isNotEmpty)
-                        Text(
-                          _schoolSubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: "Vazirmatn",
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                            height: 1.2,
-                            color: scheme.onPrimary.withOpacity(0.92),
-                          ),
-                        )
-                      else if (code.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            "کد مدرسه: $code",
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: "Vazirmatn",
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              height: 1.2,
-                              color: scheme.onPrimary,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _logo(),
-                if (widget.onSupportTap != null)
-                  IconButton(
-                    tooltip: "پشتیبانی تلگرام",
-                    icon: const Icon(Icons.support_agent, size: 22),
-                    onPressed: widget.onSupportTap,
-                  )
-                else
-                  const SizedBox(width: 4),
-              ],
-            ),
-          ),
-          // تیکر تمام‌عرض با لبه‌های محو.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Ticker(
-                text: _ticker,
-                height: SchoolHeader.tickerHeight,
-                fontSize: 14,
-                fadeEdges: true,
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.onPrimaryContainer,
+                    ),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            _logo(),
+            if (widget.onSupportTap != null)
+              IconButton(
+                tooltip: "پشتیبانی تلگرام",
+                icon: Icon(Icons.support_agent, size: 22, color: fg),
+                onPressed: widget.onSupportTap,
+              )
+            else
+              const SizedBox(width: 4),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// نوار تیکر مستقل که **زیر** هدر ثابت قرار می‌گیرد.
+///
+/// متن تیکر از همان API پوستهٔ مستأجر خوانده می‌شود (تا ۴ پیام جداشده با `||`).
+/// این ویجت از هدر جدا شده تا هدر فقط «نوار هویت» باشد و تیکر تمام‌عرض زیر آن
+/// بنشیند (خواستهٔ کارفرما).
+class HeaderTickerBar extends StatefulWidget {
+  const HeaderTickerBar({super.key});
+
+  static const double height = 50;
+  static const double bottomGap = 4;
+  static const double totalHeight = height + bottomGap;
+
+  static const List<String> defaultTicker = [
+    "به سامانه هاتف خوش آمدید",
+    "اعلانات مهم مدرسه را هر روز دنبال کنید",
+    "پشتیبانی تلگرام هاتف در دسترس شماست",
+    "کلاس‌های آنلاین اسکای‌روم فعال است",
+  ];
+
+  @override
+  State<HeaderTickerBar> createState() => _HeaderTickerBarState();
+}
+
+class _HeaderTickerBarState extends State<HeaderTickerBar> {
+  String _ticker = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTicker();
+  }
+
+  /// متن تیکر (تا ۴ پیام، جداشده با ||).
+  Future<void> _loadTicker() async {
+    try {
+      final dynamic data =
+          await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
+      if (!mounted) return;
+      final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
+      setState(() {
+        _ticker = t.trim().isNotEmpty
+            ? t
+                .split("||")
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .take(4)
+                .join("   •   ")
+            : HeaderTickerBar.defaultTicker.join("   •   ");
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _ticker = HeaderTickerBar.defaultTicker.join("   •   ");
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        6,
+        0,
+        6,
+        HeaderTickerBar.bottomGap,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Ticker(
+          text: _ticker,
+          height: HeaderTickerBar.height,
+          fontSize: 14,
+          fadeEdges: true,
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
+        ),
       ),
     );
   }

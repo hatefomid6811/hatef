@@ -19,7 +19,8 @@ import 'shell_router.dart';
 /// پوستهٔ اصلی برنامه پس از ورود.
 ///
 /// ساختار ثابت (مطابق اسپک تأییدشده):
-/// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه + تیکر ([SchoolHeader]).
+/// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه ([SchoolHeader]).
+/// - نوار تیکر تمام‌عرض زیر هدر ([HeaderTickerBar]).
 /// - منوی همبرگری ([AppDrawer]) با هشت آیتم.
 /// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] جایگاه rectangle_2).
 /// - نوار پایین پنج‌تبی [AppBottomNav] — ترتیب و تعداد تب‌ها تغییر نمی‌کند.
@@ -270,9 +271,17 @@ class _PersistentShellState extends State<PersistentShell>
             child: Scaffold(
               appBar: const SchoolHeader(),
               drawer: AppDrawer(userRole: _userRole),
-              body: hasSubpage
-                  ? stack.last
-                  : IndexedStack(index: safeIndex, children: pages),
+              body: Column(
+                children: [
+                  // تیکر تمام‌عرض دقیقاً زیر هدر (خارج از هدر، مطابق اسپک).
+                  const HeaderTickerBar(),
+                  Expanded(
+                    child: hasSubpage
+                        ? stack.last
+                        : IndexedStack(index: safeIndex, children: pages),
+                  ),
+                ],
+              ),
               bottomNavigationBar: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
