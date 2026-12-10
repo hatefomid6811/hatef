@@ -89,7 +89,7 @@ class HomeScreen extends StatelessWidget {
           child: FutureBuilder<dynamic>(
             future: bannerService.groupedBanners(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
+              if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
                 return const SizedBox(
                   height: 120,
                   child: Center(child: CircularProgressIndicator()),
