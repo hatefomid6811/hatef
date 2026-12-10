@@ -94,22 +94,22 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final url = _logoUrl;
     Widget img;
     if (url == null || url.isEmpty) {
-      img = Image.asset(_fallbackLogo, height: 34, fit: BoxFit.contain);
+      img = Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain);
     } else {
       img = CachedNetworkImage(
         imageUrl: url,
-        height: 34,
+        height: 38,
         fit: BoxFit.contain,
         placeholder: (_, __) =>
-            Image.asset(_fallbackLogo, height: 34, fit: BoxFit.contain),
+            Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain),
         errorWidget: (_, __, ___) =>
-            Image.asset(_fallbackLogo, height: 34, fit: BoxFit.contain),
+            Image.asset(_fallbackLogo, height: 38, fit: BoxFit.contain),
       );
     }
     return Container(
-      width: 42,
-      height: 42,
-      padding: const EdgeInsets.all(4),
+      width: 48,
+      height: 48,
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -127,13 +127,13 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final name = _schoolName.isNotEmpty ? _schoolName : widget.title;
     final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
 
-    // پس‌زمینهٔ خاکستری استاندارد: گرادیان ملایم از خاکستری روشن به کمی تیره‌تر.
+    // پس‌زمینهٔ خاکستری استاندارد و یکنواخت (بدون گرادیان تند) + خط تأکید رنگی.
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color grayTop = isDark ? const Color(0xFF1E2733) : const Color(0xFFF4F5F7);
-    final Color grayBottom = isDark ? const Color(0xFF161E28) : const Color(0xFFE4E7EC);
+    final Color grayBg = isDark ? const Color(0xFF1E2733) : const Color(0xFFF5F6F8);
     final Color fg = isDark ? const Color(0xFFE8EDF3) : const Color(0xFF1F2937);
     final Color fgSoft = isDark ? const Color(0xFFB9C4D2) : const Color(0xFF4B5563);
 
@@ -161,17 +161,17 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       ),
       flexibleSpace: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [grayTop, grayBottom],
-          ),
+          color: grayBg,
           border: Border(
-            bottom: BorderSide(
-              color: Colors.black.withOpacity(0.10),
-              width: 1,
-            ),
+            bottom: BorderSide(color: scheme.primary, width: 2),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
       ),
       title: SizedBox(
@@ -191,7 +191,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: "Vazirmatn",
-                      fontSize: 17,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.2,
                       height: 1.2,
@@ -221,9 +221,15 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withOpacity(0.10)
-                            : Colors.black.withOpacity(0.06),
+                            ? Colors.white.withOpacity(0.12)
+                            : Colors.black.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.10)
+                              : Colors.black.withOpacity(0.06),
+                          width: 1,
+                        ),
                       ),
                       child: Text(
                         "کد مدرسه: $code",
@@ -328,7 +334,7 @@ class _HeaderTickerBarState extends State<HeaderTickerBar> {
         HeaderTickerBar.bottomGap,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Ticker(
           text: _ticker,
           height: HeaderTickerBar.height,
