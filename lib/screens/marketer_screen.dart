@@ -1369,16 +1369,26 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _nationalId = TextEditingController();
-  final _birthDate = TextEditingController();
   final _mobile = TextEditingController();
   final _secondaryMobile = TextEditingController();
-  final _city = TextEditingController();
   final _address = TextEditingController();
 
+  // تاریخ تولد شمسی — انتخابگر آبشاری
+  int? _birthYear;
+  int? _birthMonth;
+  int? _birthDay;
+
   String? _provinceCode;
+  String? _city;
+
   bool _submitting = false;
   String? _error;
   Map<String, String> _fieldErrors = const {};
+
+  static const List<String> _monthNames = <String>[
+    'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+    'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+  ];
 
   @override
   void initState() {
@@ -1391,14 +1401,194 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
     _firstName.dispose();
     _lastName.dispose();
     _nationalId.dispose();
-    _birthDate.dispose();
     _mobile.dispose();
     _secondaryMobile.dispose();
-    _city.dispose();
     _address.dispose();
     super.dispose();
   }
 
+  // ---------------------------------------------------------------------------
+  // تاریخ تولد
+  // ---------------------------------------------------------------------------
+  List<int> get _years {
+    final now = DateTime.now();
+    // سال جاری شمسی ≈ میلادی - ۶۲۱
+    final currentJalaliYear = now.year - 621;
+    final list = <int>[];
+    for (var y = currentJalaliYear - 10; y >= currentJalaliYear - 90; y--) {
+      list.add(y);
+    }
+    return list;
+  }
+
+  int get _maxDay {
+    final m = _birthMonth;
+    if (m == null) return 31;
+    if (m <= 6) return 31;
+    if (m <= 11) return 30;
+    // اسفند: ۲۹ یا ۳۰ (سال کبیسه)
+    final y = _birthYear;
+    if (y == null) return 30;
+    return _isLeapJalali(y) ? 30 : 29;
+  }
+
+  static bool _isLeapJalali(int year) {
+    // چرخه ۳۳ ساله تقریبی (کافی برای اعتبارسنجی فرم)
+    const leaps = <int>[1, 5, 9, 13, 17, 22, 26, 30];
+    return leaps.contains(year % 33);
+  }
+
+  String get _birthDateValue {
+    final y = _birthYear, m = _birthMonth, d = _birthDay;
+    if (y == null || m == null || d == null) return '';
+    return '$y/${m.toString().padLeft(2, '0')}/${d.toString().padLeft(2, '0')}';
+  }
+
+  String get _birthDateLabel {
+    final y = _birthYear, m = _birthMonth, d = _birthDay;
+    if (y == null || m == null || d == null) return 'انتخاب تاریخ تولد';
+    return '${fa(d)} ${_monthNames[m - 1]} ${fa(y)}';
+  }
+
+  Future<void> _pickBirthDate() async {
+    var year = _birthYear ?? (_years.length > 30 ? _years[30] : _years.first);
+    var month = _birthMonth ?? 1;
+    var day = _birthDay ?? 1;
+
+    final result = await showModalBottomSheet<List<int>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setSheetState) {
+              final maxDay = month <= 6 ? 31 : (month <= 11 ? 30 : (_isLeapJalali(year) ? 30 : 29));
+              if (day > maxDay) day = maxDay;
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                ),
+                child: SizedBox(
+                  height: MediaQuery.of(ctx).size.height * 0.52,
+                  child: Column(
+                    children: [
+                      // دستگیره + عنوان
+                      Container(
+                        margin: const EdgeInsets.only(top: 8),
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.cake_outlined,
+                                size: 20, color: Color(0xFF1E6FD9)),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'تاریخ تولد (شمسی)',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('بستن'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            // روز
+                            Expanded(
+                              child: _WheelColumn(
+                                key: ValueKey<String>('day-$maxDay'),
+                                title: 'روز',
+                                items: [
+                                  for (var i = 1; i <= maxDay; i++) fa(i),
+                                ],
+                                selectedIndex: day - 1,
+                                onSelected: (i) => setSheetState(() => day = i + 1),
+                              ),
+                            ),
+                            // ماه
+                            Expanded(
+                              flex: 2,
+                              child: _WheelColumn(
+                                title: 'ماه',
+                                items: _monthNames,
+                                selectedIndex: month - 1,
+                                onSelected: (i) => setSheetState(() => month = i + 1),
+                              ),
+                            ),
+                            // سال
+                            Expanded(
+                              child: _WheelColumn(
+                                title: 'سال',
+                                items: [for (final y in _years) fa(y)],
+                                selectedIndex: _years.indexOf(year).clamp(0, _years.length - 1),
+                                onSelected: (i) => setSheetState(() => year = _years[i]),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: () => Navigator.of(ctx).pop(<int>[year, month, day]),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF1E6FD9),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('تأیید تاریخ'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    if (result != null && result.length == 3) {
+      setState(() {
+        _birthYear = result[0];
+        _birthMonth = result[1];
+        _birthDay = result[2];
+        _fieldErrors = Map<String, String>.from(_fieldErrors)..remove('birth_date');
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ارسال
+  // ---------------------------------------------------------------------------
   Future<void> _submit() async {
     if (_submitting) return;
     setState(() {
@@ -1407,8 +1597,17 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
     });
 
     if (!_formKey.currentState!.validate()) return;
+
+    if (_birthDateValue.isEmpty) {
+      setState(() => _error = 'انتخاب تاریخ تولد الزامی است.');
+      return;
+    }
     if (_provinceCode == null) {
       setState(() => _error = 'انتخاب استان الزامی است.');
+      return;
+    }
+    if (_city == null || _city!.isEmpty) {
+      setState(() => _error = 'انتخاب شهر الزامی است.');
       return;
     }
 
@@ -1418,11 +1617,11 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
         firstName: _firstName.text.trim(),
         lastName: _lastName.text.trim(),
         nationalId: _nationalId.text.trim(),
-        birthDate: _birthDate.text.trim(),
+        birthDate: _birthDateValue,
         mobile: _mobile.text.trim(),
         secondaryMobile: _secondaryMobile.text.trim(),
         province: _provinceCode!,
-        city: _city.text.trim(),
+        city: _city!,
         address: _address.text.trim(),
       );
       await widget.onRegistered(result);
@@ -1444,6 +1643,8 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
 
   @override
   Widget build(BuildContext context) {
+    final cities = citiesOfProvince(_provinceCode);
+
     return PopScope(
       canPop: false,
       child: ListView(
@@ -1517,18 +1718,37 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                       ? null
                       : 'کد ملی ۱۰ رقمی معتبر نیست.',
                 ),
-                _RegField(
-                  controller: _birthDate,
-                  label: 'تاریخ تولد (شمسی)',
-                  hint: '۱۳۷۰/۰۵/۱۲',
-                  icon: Icons.cake_outlined,
-                  keyboardType: TextInputType.number,
-                  maxLength: 10,
-                  serverError: _serverError('birth_date'),
-                  validator: (v) => isValidJalaliDate((v ?? '').trim())
-                      ? null
-                      : 'تاریخ تولد را به شکل ۱۳۷۰/۰۵/۱۲ وارد کنید.',
+
+                // ---------------- تاریخ تولد: انتخابگر آبشاری ----------------
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    onTap: _pickBirthDate,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'تاریخ تولد (شمسی)',
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.cake_outlined, size: 20),
+                        suffixIcon: const Icon(Icons.expand_more_rounded, size: 20),
+                        errorText: _serverError('birth_date'),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        _birthDateLabel,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: _birthYear == null
+                              ? Colors.grey.shade600
+                              : Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
+
                 _RegField(
                   controller: _mobile,
                   label: 'تلفن اول (همراه)',
@@ -1559,41 +1779,99 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                         : 'تلفن دوم باید ۱۱ رقم و با 09 شروع شود.';
                   },
                 ),
+
+                // ---------------- استان: باتم‌شیت نیم‌صفحه ----------------
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: DropdownButtonFormField<String>(
-                    value: _provinceCode,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'استان',
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.map_rounded, size: 20),
-                      errorText: _serverError('province'),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    onTap: () async {
+                      final picked = await _showPickerSheet(
+                        title: 'انتخاب استان',
+                        items: [for (final p in kIranProvinces) p.name],
+                        selected: provinceNameByCode(_provinceCode),
+                      );
+                      if (picked == null) return;
+                      setState(() {
+                        _provinceCode = provinceCodeByName(picked);
+                        _city = null;
+                        _fieldErrors = Map<String, String>.from(_fieldErrors)
+                          ..remove('province')
+                          ..remove('city');
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'استان',
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.map_rounded, size: 20),
+                        suffixIcon: const Icon(Icons.expand_more_rounded, size: 20),
+                        errorText: _serverError('province'),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        provinceNameByCode(_provinceCode) ?? 'انتخاب استان',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: _provinceCode == null
+                              ? Colors.grey.shade600
+                              : Colors.black87,
+                        ),
                       ),
                     ),
-                    items: [
-                      for (final p in kIranProvinces)
-                        DropdownMenuItem(
-                          value: p.code,
-                          child: Text('${p.name} (${fa(p.code)})',
-                              style: const TextStyle(fontSize: 13)),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => _provinceCode = v),
-                    validator: (v) => v == null ? 'انتخاب استان الزامی است.' : null,
                   ),
                 ),
-                _RegField(
-                  controller: _city,
-                  label: 'شهر',
-                  icon: Icons.location_city_rounded,
-                  serverError: _serverError('city'),
-                  validator: (v) => (v ?? '').trim().length < 2
-                      ? 'نام شهر الزامی است.'
-                      : null,
+
+                // ---------------- شهر: وابسته به استان ----------------
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    onTap: _provinceCode == null
+                        ? null
+                        : () async {
+                            final picked = await _showPickerSheet(
+                              title: 'انتخاب شهر',
+                              items: cities,
+                              selected: _city,
+                            );
+                            if (picked == null) return;
+                            setState(() {
+                              _city = picked;
+                              _fieldErrors = Map<String, String>.from(_fieldErrors)
+                                ..remove('city');
+                            });
+                          },
+                    borderRadius: BorderRadius.circular(10),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'شهر',
+                        isDense: true,
+                        enabled: _provinceCode != null,
+                        prefixIcon: const Icon(Icons.location_city_rounded, size: 20),
+                        suffixIcon: const Icon(Icons.expand_more_rounded, size: 20),
+                        errorText: _serverError('city'),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        _city ??
+                            (_provinceCode == null
+                                ? 'ابتدا استان را انتخاب کنید'
+                                : 'انتخاب شهر'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: _city == null
+                              ? Colors.grey.shade600
+                              : Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
+
                 _RegField(
                   controller: _address,
                   label: 'نشانی',
@@ -1653,6 +1931,201 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
       ),
     );
   }
+
+  /// باتم‌شیت نیم‌صفحه، راست‌چین، با فونت فارسی و بدون فضای سفید خالی.
+  Future<String?> _showPickerSheet({
+    required String title,
+    required List<String> items,
+    String? selected,
+  }) {
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.55,
+            child: Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.list_alt_rounded,
+                          size: 20, color: Color(0xFF1E6FD9)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: const Text('بستن'),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => Divider(
+                      height: 1,
+                      color: Colors.grey.shade100,
+                    ),
+                    itemBuilder: (_, i) {
+                      final name = items[i];
+                      final isSelected = name == selected;
+                      return ListTile(
+                        dense: true,
+                        title: Text(
+                          name,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.normal,
+                            color: isSelected
+                                ? const Color(0xFF1E6FD9)
+                                : Colors.black87,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(Icons.check_rounded,
+                                size: 18, color: Color(0xFF1E6FD9))
+                            : null,
+                        onTap: () => Navigator.of(ctx).pop(name),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// ستون چرخان انتخاب تاریخ (روز/ماه/سال).
+class _WheelColumn extends StatefulWidget {
+  const _WheelColumn({
+    super.key,
+    required this.title,
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final String title;
+  final List<String> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_WheelColumn> createState() => _WheelColumnState();
+}
+
+class _WheelColumnState extends State<_WheelColumn> {
+  late FixedExtentScrollController _controller;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.selectedIndex.clamp(0, widget.items.length - 1);
+    _controller = FixedExtentScrollController(initialItem: _index);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WheelColumn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // اگر تعداد آیتم‌ها تغییر کرد (مثلاً روزهای اسفند) و ایندکس از محدوده خارج شد
+    if (_index > widget.items.length - 1) {
+      _index = widget.items.length - 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_controller.hasClients) _controller.jumpToItem(_index);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListWheelScrollView.useDelegate(
+            itemExtent: 38,
+            diameterRatio: 1.6,
+            perspective: 0.004,
+            physics: const FixedExtentScrollPhysics(),
+            controller: _controller,
+            onSelectedItemChanged: (i) {
+              _index = i;
+              widget.onSelected(i);
+            },
+            childDelegate: ListWheelChildBuilderDelegate(
+              childCount: widget.items.length,
+              builder: (context, index) {
+                final isSelected = index == _index;
+                return Center(
+                  child: Text(
+                    widget.items[index],
+                    style: TextStyle(
+                      fontSize: isSelected ? 15 : 13,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
+                      color: isSelected
+                          ? const Color(0xFF1E6FD9)
+                          : Colors.black54,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _RegField extends StatelessWidget {
@@ -1688,6 +2161,7 @@ class _RegField extends StatelessWidget {
         controller: controller,
         keyboardType: keyboardType,
         maxLines: maxLines,
+        textAlign: TextAlign.right,
         inputFormatters: [
           if (digitsOnly) FilteringTextInputFormatter.digitsOnly,
           if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),

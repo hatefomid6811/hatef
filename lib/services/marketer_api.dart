@@ -156,6 +156,7 @@ class MarketerApi {
     final result = await _post(
       '/api/v1/marketers/register/',
       {
+        // --- قرارداد جدید پنل همکار ---
         'first_name': firstName,
         'last_name': lastName,
         'national_id': nationalId,
@@ -165,6 +166,9 @@ class MarketerApi {
         'province': province,
         'city': city,
         'address': address,
+        // --- سازگاری با نسخه قدیمی بک‌اند (full_name/sheba) ---
+        'full_name': '$firstName $lastName'.trim(),
+        'sheba': '',
       },
       withToken: false,
     );
