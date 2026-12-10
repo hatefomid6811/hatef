@@ -1,0 +1,2333 @@
+From 2d9ac11b6e328700b30af70c3b34c8289a9363e7 Mon Sep 17 00:00:00 2001
+From: hatef <dev@hatefap.ir>
+Date: Wed, 9 Dec 2026 17:43:19 +0000
+Subject: [PATCH 1/3] Drawer 8 items, theme modes, settings/terms/guide
+ screens, uniform subpage appbars
+
+---
+ .../screens/principal_web_dashboard.dart      |   3 +-
+ lib/main.dart                                 |  37 +-
+ lib/modules/ads/ad_submission_screen.dart     |   3 +-
+ .../anjoman/anjoman_admin_form_screen.dart    |   3 +-
+ lib/modules/basij/basij_screen.dart           |   3 +-
+ lib/modules/cultural/cultural_screen.dart     |  11 +-
+ lib/modules/education/education_screen.dart   |   3 +-
+ .../media/digital_magazine_screen.dart        |   3 +-
+ .../media/media_publications_form_screen.dart |   3 +-
+ lib/modules/media/media_screen.dart           |  15 +-
+ lib/modules/media/wall_newspaper_screen.dart  |   3 +-
+ lib/modules/messages/messages_screen.dart     |   5 +-
+ .../messages/sports_group_create_screen.dart  |   3 +-
+ lib/modules/skyroom/skyroom_screen.dart       |   3 +-
+ lib/modules/sports/sports_screen.dart         |   3 +-
+ lib/modules/support/support_screen.dart       |  34 +-
+ .../vice_principal_workbench_screen.dart      |   3 +-
+ lib/providers/theme_provider.dart             |  49 ++-
+ lib/screens/hatef_about_screen.dart           |   8 +-
+ lib/screens/home_screen.dart                  | 137 ++++----
+ lib/screens/subscription_tariffs_screen.dart  |  31 +-
+ lib/screens/visual_calendar_screen.dart       |   3 +-
+ .../ad_registration_button_widget.dart        |   7 +-
+ lib/widgets/app_drawer.dart                   | 329 +++++++++++++++---
+ lib/widgets/app_header.dart                   |  98 ++++--
+ lib/widgets/persistent_shell.dart             |  57 ++-
+ lib/widgets/ticker.dart                       |  34 +-
+ pubspec.yaml                                  |   1 +
+ 28 files changed, 630 insertions(+), 262 deletions(-)
+
+diff --git a/lib/features/admin_dashboard/screens/principal_web_dashboard.dart b/lib/features/admin_dashboard/screens/principal_web_dashboard.dart
+index d028e05..0124a2b 100644
+--- a/lib/features/admin_dashboard/screens/principal_web_dashboard.dart
++++ b/lib/features/admin_dashboard/screens/principal_web_dashboard.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import '../../../services/tile_skin_service.dart';
++import '../../../widgets/shell_router.dart';
+ 
+ class PrincipalWebDashboard extends StatefulWidget {
+   final String initialTab;
+@@ -35,7 +36,7 @@ class _PrincipalWebDashboardState extends State<PrincipalWebDashboard> {
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(
+         title: const Text('میز کار مدیر و تنظیمات اسکین کاشی‌ها'),
+       ),
+       body: _isLoading
+diff --git a/lib/main.dart b/lib/main.dart
+index 7a500a8..69c16c9 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -15,7 +15,7 @@ void main() async {
+     MultiProvider(
+       providers: [
+         Provider<ApiClientInstance>(create: (_) => ApiClient.instance),
+-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
++        ChangeNotifierProvider(create: (_) => ThemeProvider()..restore()),
+       ],
+       child: const HatefApp(),
+     ),
+@@ -37,13 +37,19 @@ class HatefApp extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final skin = context.watch<ThemeProvider>().skin;
++    final themeProvider = context.watch<ThemeProvider>();
++    final skin = themeProvider.skin;
+     final seed = _seed(skin);
+     final scheme = ColorScheme.fromSeed(seedColor: seed);
++    final darkScheme = ColorScheme.fromSeed(
++      seedColor: seed,
++      brightness: Brightness.dark,
++    );
+ 
+     return MaterialApp(
+       title: "هاتف",
+       debugShowCheckedModeBanner: false,
++      themeMode: themeProvider.themeMode,
+       theme: ThemeData(
+         useMaterial3: true,
+         colorScheme: scheme,
+@@ -123,6 +129,33 @@ class HatefApp extends StatelessWidget {
+           ),
+         ),
+       ),
++      darkTheme: ThemeData(
++        useMaterial3: true,
++        colorScheme: darkScheme,
++        fontFamily: "Vazirmatn",
++        scaffoldBackgroundColor: const Color(0xFF0B1220),
++        appBarTheme: const AppBarTheme(
++          backgroundColor: Color(0xFF111C2E),
++          foregroundColor: Color(0xFFE2E8F0),
++          elevation: 0,
++          centerTitle: true,
++          titleTextStyle: TextStyle(
++            fontFamily: "Vazirmatn",
++            fontSize: 17,
++            fontWeight: FontWeight.w700,
++            color: Color(0xFFE2E8F0),
++          ),
++        ),
++        textTheme: const TextTheme(
++          bodyMedium: TextStyle(fontFamily: "Vazirmatn", fontSize: 14),
++          bodySmall: TextStyle(fontFamily: "Vazirmatn", fontSize: 12),
++          titleMedium: TextStyle(
++            fontFamily: "Vazirmatn",
++            fontSize: 16,
++            fontWeight: FontWeight.w700,
++          ),
++        ),
++      ),
+       home: const SplashScreen(),
+     );
+   }
+diff --git a/lib/modules/ads/ad_submission_screen.dart b/lib/modules/ads/ad_submission_screen.dart
+index 01ab71c..d764bdb 100644
+--- a/lib/modules/ads/ad_submission_screen.dart
++++ b/lib/modules/ads/ad_submission_screen.dart
+@@ -4,6 +4,7 @@
+ import 'dart:async';
+ import 'package:flutter/material.dart';
+ import 'package:shamsi_date/shamsi_date.dart'; // استفاده از پکیج استاندارد تقویم شمسی
++import '../../widgets/shell_router.dart';
+ 
+ // ۱. صفحه اصلی ثبت آگهی و اسلایدر پویا (مدیریت سوپرادمین)
+ class AdSubmissionScreen extends StatefulWidget {
+@@ -41,7 +42,7 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
+       body: Column(
+         children: [
+           // اسلایدر ۳ طرح گرافیکی زیرین تحت مدیریت سوپرادمین
+diff --git a/lib/modules/anjoman/anjoman_admin_form_screen.dart b/lib/modules/anjoman/anjoman_admin_form_screen.dart
+index 79b5424..61b7950 100644
+--- a/lib/modules/anjoman/anjoman_admin_form_screen.dart
++++ b/lib/modules/anjoman/anjoman_admin_form_screen.dart
+@@ -2,6 +2,7 @@
+ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
+ import '../../utils/app_ui_standards.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class AnjomanAdminFormScreen extends StatefulWidget {
+   final String provinceCode; // کد استان انتخاب شده (01 تا 31)
+@@ -89,7 +90,7 @@ class _AnjomanAdminFormScreenState extends State<AnjomanAdminFormScreen> with Si
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(
+         title: Text('مدیریت محتوای انجمن (استان ${widget.provinceCode})'),
+         backgroundColor: Colors.indigo,
+         bottom: TabBar(
+diff --git a/lib/modules/basij/basij_screen.dart b/lib/modules/basij/basij_screen.dart
+index 0a85f6f..b30ad89 100644
+--- a/lib/modules/basij/basij_screen.dart
++++ b/lib/modules/basij/basij_screen.dart
+@@ -2,6 +2,7 @@
+ import 'package:flutter/material.dart';
+ import '../../widgets/app_header.dart';
+ import '../../widgets/app_bottom_nav.dart';
++import '../../widgets/shell_router.dart';
+ 
+ 
+ class BasijScreen extends StatefulWidget {
+@@ -66,7 +67,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
+   Widget build(BuildContext context) {
+     return Scaffold(
+       // SchoolHeader خودش PreferredSizeWidget است؛ ارتفاعش را خودش اعلام می‌کند.
+-      appBar: const SchoolHeader(title: 'انجمن اسلامی دانش‌آموزان'),
++      appBar: ShellRouter.subpageAppBar(context, 'انجمن اسلامی دانش‌آموزان'),
+       body: Column(
+         children: [
+           // سه آیکون و کاشی بالای صفحه
+diff --git a/lib/modules/cultural/cultural_screen.dart b/lib/modules/cultural/cultural_screen.dart
+index 9ce25f1..2c1dbbb 100644
+--- a/lib/modules/cultural/cultural_screen.dart
++++ b/lib/modules/cultural/cultural_screen.dart
+@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
+ import '../sports/sports_screen.dart';
+ import '../basij/basij_screen.dart';
+ import '../../widgets/app_header.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class CulturalScreen extends StatefulWidget {
+   const CulturalScreen({Key? key}) : super(key: key);
+@@ -80,7 +81,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
+   Widget build(BuildContext context) {
+     return Scaffold(
+       backgroundColor: const Color(0xFFF5F6F8),
+-      appBar: const SchoolHeader(title: 'فرهنگی و پرورشی'),
++      appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و پرورشی'),
+       body: _isLoading
+           ? const Center(child: CircularProgressIndicator(color: Colors.indigo))
+           : Column(
+@@ -91,9 +92,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
+                     children: [
+                       Expanded(child: _buildAssociationButton(title: 'انجمن اسلامی', icon: Icons.school_outlined, color: const Color(0xFFE3F2FD), borderColor: const Color(0xFF90CAF9), onTap: () => _showAssociationDialog(context, 'انجمن اسلامی', 'برنامه‌ها و فعالیت‌های انجمن اسلامی دانش‌آموزان دبیرستان'))),
+                       const SizedBox(width: 12),
+-                      Expanded(child: _buildAssociationButton(title: 'بسیج دانش‌آموزی', icon: Icons.star_outline_rounded, color: const Color(0xFFE8F5E9), borderColor: const Color(0xFFA5D6A7), onTap: () => Navigator.of(context).push(
+-                        MaterialPageRoute(builder: (_) => const BasijScreen()),
+-                      ))),
++                      Expanded(child: _buildAssociationButton(title: 'بسیج دانش‌آموزی', icon: Icons.star_outline_rounded, color: const Color(0xFFE8F5E9), borderColor: const Color(0xFFA5D6A7), onTap: () => ShellRouter.push(context, const BasijScreen()))),
+                     ],
+                   ),
+                 ),
+@@ -106,9 +105,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
+                       icon: Icons.sports_soccer,
+                       color: const Color(0xFFFFF3E0),
+                       borderColor: const Color(0xFFFFCC80),
+-                      onTap: () => Navigator.of(context).push(
+-                        MaterialPageRoute(builder: (_) => const SportsScreen()),
+-                      ),
++                      onTap: () => ShellRouter.push(context, const SportsScreen()),
+                     ),
+                   ),
+                 ),
+diff --git a/lib/modules/education/education_screen.dart b/lib/modules/education/education_screen.dart
+index 03f0b52..d74bf47 100644
+--- a/lib/modules/education/education_screen.dart
++++ b/lib/modules/education/education_screen.dart
+@@ -12,6 +12,7 @@ import 'class_attendance_filter_dialog.dart';
+ import 'class_attendance_report_dialog.dart';
+ import '../../widgets/out_of_school_activity_report_dialog.dart';
+ import '../../widgets/app_header.dart';
++import '../../widgets/shell_router.dart';
+ 
+ /// Gregorian date rendered in Persian calendar notation.
+ class _JalaliDate {
+@@ -76,7 +77,7 @@ class EducationScreen extends StatelessWidget {
+     return DefaultTabController(
+       length: 4,
+       child: Scaffold(
+-        appBar: const SchoolHeader(title: 'آموزش و ارزیابی'),
++        appBar: ShellRouter.subpageAppBar(context, 'آموزش و ارزیابی'),
+         body: Column(
+           children: [
+             const TabBar(
+diff --git a/lib/modules/media/digital_magazine_screen.dart b/lib/modules/media/digital_magazine_screen.dart
+index a0459e7..1d44c3a 100644
+--- a/lib/modules/media/digital_magazine_screen.dart
++++ b/lib/modules/media/digital_magazine_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
++import '../../widgets/shell_router.dart';
+ 
+ 
+ class DigitalMagazineScreen extends StatefulWidget {
+@@ -48,7 +49,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(
+         title: const Text('نشریه دیجیتال'),
+         // اصلاح مورد 1: استفاده از MainAxisAlignment.spaceBetween به جای between نامعتبر
+         actions: [
+diff --git a/lib/modules/media/media_publications_form_screen.dart b/lib/modules/media/media_publications_form_screen.dart
+index 6e620f2..5ec88bb 100644
+--- a/lib/modules/media/media_publications_form_screen.dart
++++ b/lib/modules/media/media_publications_form_screen.dart
+@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
+ import 'package:image_picker/image_picker.dart';
+ import 'package:file_picker/file_picker.dart';
+ import '../../services/counseling_api_service.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class MediaPublicationsFormScreen extends StatefulWidget {
+   final String moduleType; // 'gallery', 'digital_magazine', 'wall_newspaper', 'podcast'
+@@ -101,7 +102,7 @@ class _MediaPublicationsFormScreenState extends State<MediaPublicationsFormScree
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(title: Text(_getAppBarTitle())),
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: Text(_getAppBarTitle())),
+       body: Padding(
+         padding: const EdgeInsets.all(16.0),
+         child: Form(
+diff --git a/lib/modules/media/media_screen.dart b/lib/modules/media/media_screen.dart
+index ef6c61c..b14367b 100644
+--- a/lib/modules/media/media_screen.dart
++++ b/lib/modules/media/media_screen.dart
+@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
+ import 'digital_magazine_screen.dart';
+ import 'gallery_detail_screen.dart';
+ import '../../widgets/app_header.dart';
++import '../../widgets/shell_router.dart';
+ 
+ 
+ class MediaScreen extends StatelessWidget {
+@@ -12,7 +13,7 @@ class MediaScreen extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) => Scaffold(
+-        appBar: const SchoolHeader(title: 'رسانه و نشریه'),
++        appBar: ShellRouter.subpageAppBar(context, 'رسانه و نشریه'),
+         body: ListView(
+           padding: const EdgeInsets.all(16),
+           children: [
+@@ -20,11 +21,7 @@ class MediaScreen extends StatelessWidget {
+               icon: Icons.photo_library_outlined,
+               title: 'گالری تصاویر',
+               onTap: () {
+-                Navigator.of(context).push(
+-                  MaterialPageRoute<void>(
+-                    builder: (_) => const GalleryDetailScreen(),
+-                  ),
+-                );
++                ShellRouter.push(context, const GalleryDetailScreen());
+               },
+             ),
+             const SizedBox(height: 8),
+@@ -32,11 +29,7 @@ class MediaScreen extends StatelessWidget {
+               icon: Icons.menu_book_outlined,
+               title: 'نشریه دیجیتال',
+               onTap: () {
+-                Navigator.of(context).push(
+-                  MaterialPageRoute<void>(
+-                    builder: (_) => const DigitalMagazineScreen(),
+-                  ),
+-                );
++                ShellRouter.push(context, const DigitalMagazineScreen());
+               },
+             ),
+           ],
+diff --git a/lib/modules/media/wall_newspaper_screen.dart b/lib/modules/media/wall_newspaper_screen.dart
+index 7a527c3..1bbcb04 100644
+--- a/lib/modules/media/wall_newspaper_screen.dart
++++ b/lib/modules/media/wall_newspaper_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
++import '../../widgets/shell_router.dart';
+ 
+ 
+ class WallNewspaperScreen extends StatefulWidget {
+@@ -49,7 +50,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(title: const Text('روزنامه دیواری')),
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: const Text('روزنامه دیواری')),
+       body: _isLoading
+           ? const Center(child: CircularProgressIndicator())
+           : _newspapers.isEmpty
+diff --git a/lib/modules/messages/messages_screen.dart b/lib/modules/messages/messages_screen.dart
+index db8b348..13ef703 100644
+--- a/lib/modules/messages/messages_screen.dart
++++ b/lib/modules/messages/messages_screen.dart
+@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
+ import 'sports_group_create_screen.dart';
+ import '../../widgets/app_header.dart';
++import '../../widgets/shell_router.dart';
+ 
+ // زمینه پیام‌رسان با واترمارک کم‌رنگ.
+ Widget buildChatBackground(BuildContext context, Widget child) {
+@@ -41,7 +42,7 @@ Widget buildSportsTeacherGroupActionCard(BuildContext context) {
+         ElevatedButton.icon(
+           style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+           onPressed: () {
+-            Navigator.push(context, MaterialPageRoute(builder: (context) => const SportsGroupCreateScreen()));
++            ShellRouter.push(context, const SportsGroupCreateScreen());
+           },
+           icon: const Icon(Icons.group_add, color: Colors.white, size: 20),
+           label: const Text('ساخت گروه/کانال ورزشی', style: TextStyle(color: Colors.white, fontSize: 13)),
+@@ -102,7 +103,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+     return Scaffold(
+-      appBar: const SchoolHeader(title: 'پیام‌ها'),
++      appBar: ShellRouter.subpageAppBar(context, 'پیام‌ها'),
+       body: buildChatBackground(
+         context,
+         Column(
+diff --git a/lib/modules/messages/sports_group_create_screen.dart b/lib/modules/messages/sports_group_create_screen.dart
+index fcbd2e5..f7152ec 100644
+--- a/lib/modules/messages/sports_group_create_screen.dart
++++ b/lib/modules/messages/sports_group_create_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class SportsGroupCreateScreen extends StatefulWidget {
+   const SportsGroupCreateScreen({super.key});
+@@ -64,7 +65,7 @@ class _SportsGroupCreateScreenState extends State<SportsGroupCreateScreen> {
+   @override
+   Widget build(BuildContext context) {
+     return Scaffold(
+-      appBar: AppBar(title: const Text('ایجاد گروه و کانال ورزشی'), backgroundColor: const Color(0xFF0F172A)),
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: const Text('ایجاد گروه و کانال ورزشی'), backgroundColor: const Color(0xFF0F172A)),
+       body: SingleChildScrollView(
+         padding: const EdgeInsets.all(16),
+         child: Form(
+diff --git a/lib/modules/skyroom/skyroom_screen.dart b/lib/modules/skyroom/skyroom_screen.dart
+index bda6539..0fa3d3c 100644
+--- a/lib/modules/skyroom/skyroom_screen.dart
++++ b/lib/modules/skyroom/skyroom_screen.dart
+@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
+ import 'package:url_launcher/url_launcher.dart';
+ import '../../widgets/app_header.dart';
+ import '../../services/api_client.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class ClassOnlineScreen extends StatefulWidget {
+   const ClassOnlineScreen({Key? key}) : super(key: key);
+@@ -124,7 +125,7 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
+   Widget build(BuildContext context) {
+     return Scaffold(
+       backgroundColor: const Color(0xFFF8F9FA),
+-      appBar: const SchoolHeader(title: 'کلاس آنلاین و جلسات زنده'),
++      appBar: ShellRouter.subpageAppBar(context, 'کلاس آنلاین و جلسات زنده'),
+       body: SafeArea(
+         child: Column(
+           children: [
+diff --git a/lib/modules/sports/sports_screen.dart b/lib/modules/sports/sports_screen.dart
+index 9cf8964..7ceb75f 100644
+--- a/lib/modules/sports/sports_screen.dart
++++ b/lib/modules/sports/sports_screen.dart
+@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
+ import '../../services/api_client.dart';
+ import '../../widgets/app_header.dart';
+ import '../../widgets/out_of_school_activity_report_dialog.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class SportsScreen extends StatefulWidget {
+   const SportsScreen({Key? key}) : super(key: key);
+@@ -68,7 +69,7 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
+   @override
+   Widget build(BuildContext context) => Scaffold(
+     backgroundColor: const Color(0xFFF5F6F8),
+-    appBar: const SchoolHeader(title: 'فرهنگی و ورزشی'),
++    appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و ورزشی'),
+     floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')),
+     body: SafeArea(child: Column(children: [
+       Container(color: Colors.white, child: TabBar(controller: _tabController, labelColor: Colors.indigo, unselectedLabelColor: Colors.grey, indicatorColor: Colors.indigo, tabs: const [Tab(text:'رویدادها و اخبار'),Tab(text:'مسابقات ورزشی'),Tab(text:'تناسب اندام')])),
+diff --git a/lib/modules/support/support_screen.dart b/lib/modules/support/support_screen.dart
+index dc59661..1c8a61c 100644
+--- a/lib/modules/support/support_screen.dart
++++ b/lib/modules/support/support_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import '../../services/api_client.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class SupportScreen extends StatefulWidget {
+   const SupportScreen({super.key});
+@@ -146,16 +147,29 @@ class _SupportScreenState extends State<SupportScreen> {
+ 
+   @override
+   Widget build(BuildContext context) => Scaffold(
+-        appBar: AppBar(
+-          title: const Text('پشتیبانی و تیکت‌ها'),
+-          backgroundColor: Colors.indigo,
+-          actions: [
+-            IconButton(
+-              icon: const Icon(Icons.refresh),
+-              onPressed: _fetchTickets,
+-            ),
+-          ],
+-        ),
++        // داخل پوستهٔ اصلی هدر ثابت هاتف هست؛ فقط دکمهٔ تازه‌سازی می‌ماند.
++        appBar: ShellRouter.insideShell(context)
++            ? AppBar(
++                toolbarHeight: 44,
++                backgroundColor: Colors.transparent,
++                elevation: 0,
++                actions: [
++                  IconButton(
++                    icon: const Icon(Icons.refresh),
++                    onPressed: _fetchTickets,
++                  ),
++                ],
++              )
++            : AppBar(
++                title: const Text('پشتیبانی و تیکت‌ها'),
++                backgroundColor: Colors.indigo,
++                actions: [
++                  IconButton(
++                    icon: const Icon(Icons.refresh),
++                    onPressed: _fetchTickets,
++                  ),
++                ],
++              ),
+         body: _isLoading
+             ? const Center(child: CircularProgressIndicator())
+             : _errorMessage != null
+diff --git a/lib/modules/vice_principal/vice_principal_workbench_screen.dart b/lib/modules/vice_principal/vice_principal_workbench_screen.dart
+index 081b324..8a46b99 100644
+--- a/lib/modules/vice_principal/vice_principal_workbench_screen.dart
++++ b/lib/modules/vice_principal/vice_principal_workbench_screen.dart
+@@ -1,6 +1,7 @@
+ import '../messages/live_event_dialog.dart';
+ import 'package:flutter/material.dart';
+ import '../../widgets/out_of_school_activity_report_dialog.dart';
++import '../../widgets/shell_router.dart';
+ 
+ class VicePrincipalWorkbenchScreen extends StatefulWidget {
+   const VicePrincipalWorkbenchScreen({Key? key}) : super(key: key);
+@@ -32,7 +33,7 @@ class _VicePrincipalWorkbenchScreenState
+     return Directionality(
+       textDirection: TextDirection.rtl,
+       child: Scaffold(
+-        appBar: AppBar(
++        appBar: ShellRouter.insideShell(context) ? null : AppBar(
+           title: const Text('میز کار معاون'),
+           centerTitle: true,
+           bottom: TabBar(
+diff --git a/lib/providers/theme_provider.dart b/lib/providers/theme_provider.dart
+index 86527b0..98fe13e 100644
+--- a/lib/providers/theme_provider.dart
++++ b/lib/providers/theme_provider.dart
+@@ -1,13 +1,54 @@
+ import 'package:flutter/material.dart';
+-import '../services/api_client.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
++import '../services/api_client.dart';
++
++/// نگه‌دارندهٔ پوستهٔ مدرسه و حالت روشن/تاریک.
++///
++/// - پوسته (رنگ اصلی، لوگو، نام) از API مدرسه خوانده و در SharedPreferences
++///   ذخیره می‌شود.
++/// - حالت نمایش (سیستم / روشن / تاریک) هم در همان حافظه ذخیره می‌شود تا
++///   انتخاب کاربر پس از بستن برنامه باقی بماند.
+ class ThemeProvider with ChangeNotifier {
+-  Map<String, dynamic> _skin = {};
++  static const String _kSkin = 'school_skin';
++  static const String _kThemeMode = 'theme_mode';
++
++  Map<String, dynamic> _skin = <String, dynamic>{};
+   bool _isLoading = false;
++  ThemeMode _themeMode = ThemeMode.light;
+ 
+   Map<String, dynamic> get skin => _skin;
+   bool get isLoading => _isLoading;
++  ThemeMode get themeMode => _themeMode;
++
++  /// بازیابی تنظیمات ذخیره‌شده هنگام اجرای برنامه.
++  Future<void> restore() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      final rawMode = prefs.getString(_kThemeMode);
++      if (rawMode != null) {
++        _themeMode = ThemeMode.values.firstWhere(
++          (m) => m.name == rawMode,
++          orElse: () => ThemeMode.light,
++        );
++        notifyListeners();
++      }
++    } catch (_) {
++      // تنظیمات پیش‌فرض کافی است.
++    }
++  }
++
++  Future<void> setThemeMode(ThemeMode mode) async {
++    if (_themeMode == mode) return;
++    _themeMode = mode;
++    notifyListeners();
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setString(_kThemeMode, mode.name);
++    } catch (_) {
++      // ذخیره‌نشدن تنظیمات، نمایش را متوقف نمی‌کند.
++    }
++  }
+ 
+   Future<void> loadSchoolSkin(String schoolCode) async {
+     _isLoading = true;
+@@ -17,11 +58,11 @@ class ThemeProvider with ChangeNotifier {
+       if (response != null && response is Map) {
+         _skin = Map<String, dynamic>.from(response);
+         final prefs = await SharedPreferences.getInstance();
+-        await prefs.setString("school_skin", _skin.containsKey("theme") ? _skin["theme"].toString() : _skin.toString());
++        await prefs.setString(_kSkin, _skin.toString());
+       }
+     } catch (_) {
+       // Fallback به تم پیش‌فرض در صورت خطا
+-      _skin = {"primary": "#1E3A8A"};
++      _skin = <String, dynamic>{"primary": "#1E3A8A"};
+     } finally {
+       _isLoading = false;
+       notifyListeners();
+diff --git a/lib/screens/hatef_about_screen.dart b/lib/screens/hatef_about_screen.dart
+index 6862e75..944d54f 100644
+--- a/lib/screens/hatef_about_screen.dart
++++ b/lib/screens/hatef_about_screen.dart
+@@ -9,6 +9,7 @@ import '../services/api_client.dart';
+ import '../services/banner_service.dart';
+ import '../widgets/banner_slider.dart';
+ import '../modules/support/support_screen.dart';
++import '../widgets/shell_router.dart';
+ 
+ class HatefAboutScreen extends StatefulWidget {
+   const HatefAboutScreen({Key? key}) : super(key: key);
+@@ -402,12 +403,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
+                                       ),
+                                       onPressed: () {
+                                         Navigator.of(context).pop();
+-                                        Navigator.push(
+-                                          context,
+-                                          MaterialPageRoute(
+-                                            builder: (context) => const SupportScreen(),
+-                                          ),
+-                                        );
++                                        ShellRouter.push(context, const SupportScreen());
+                                       },
+                                       icon: const Icon(Icons.chat, size: 13),
+                                       label: const Text('پشتیبانی / چت'),
+diff --git a/lib/screens/home_screen.dart b/lib/screens/home_screen.dart
+index 5fafa24..173cd94 100644
+--- a/lib/screens/home_screen.dart
++++ b/lib/screens/home_screen.dart
+@@ -1,21 +1,30 @@
+ import 'package:flutter/material.dart';
+ import 'package:provider/provider.dart';
+-import '../services/api_client.dart';
+-import '../services/banner_service.dart';
+-import '../widgets/banner_slot_widget.dart';
++
+ import '../modules/announcements/announcements_screen.dart';
+-import '../modules/messages/messages_screen.dart';
++import '../modules/cultural/cultural_screen.dart';
+ import '../modules/education/education_screen.dart';
+ import '../modules/media/media_screen.dart';
++import '../modules/messages/messages_screen.dart';
+ import '../modules/skyroom/skyroom_screen.dart';
+-import '../modules/cultural/cultural_screen.dart';
++import '../services/api_client.dart';
++import '../services/banner_service.dart';
++import '../widgets/banner_slot_widget.dart';
++import '../widgets/shell_router.dart';
+ 
+-/// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
++/// صفحهٔ خانه: سه بنر دایره‌ای + شش کاشی (دو ستون × سه ردیف) + بنر مستطیلی.
++///
++/// کاشی‌ها با [ShellRouter] باز می‌شوند تا هدر ثابت و نوار پایین پنج‌تبی
++/// حذف نشوند.
+ class HomeScreen extends StatelessWidget {
+   const HomeScreen({super.key});
+ 
+   List<(IconData, String, Widget)> _sections(ApiClientInstance apiClient) => [
+-        (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
++        (
++          Icons.campaign,
++          'اعلانات و اخبار',
++          AnnouncementsScreen(apiClient: apiClient)
++        ),
+         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
+         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
+         (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
+@@ -32,7 +41,7 @@ class HomeScreen extends StatelessWidget {
+ 
+     return CustomScrollView(
+       slivers: [
+-        // بخش بالایی: جایگاه‌های بنر و اسلایدرها
++        // بنرها: سه جایگاه دایره‌ای در یک ردیف + بنر مستطیلی اول.
+         SliverToBoxAdapter(
+           child: FutureBuilder<dynamic>(
+             future: bannerService.groupedBanners(),
+@@ -50,22 +59,28 @@ class HomeScreen extends StatelessWidget {
+               final rect1 = data['rectangle_1'] ?? [];
+ 
+               return Padding(
+-                padding: const EdgeInsets.all(16.0),
++                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                 child: Column(
+                   children: [
+                     Row(
+                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                       children: [
+-                        Expanded(child: BannerSlotWidget(slot: 'circle_1', slides: circle1)),
++                        Expanded(
++                            child: BannerSlotWidget(
++                                slot: 'circle_1', slides: circle1)),
+                         const SizedBox(width: 8),
+-                        Expanded(child: BannerSlotWidget(slot: 'circle_2', slides: circle2)),
++                        Expanded(
++                            child: BannerSlotWidget(
++                                slot: 'circle_2', slides: circle2)),
+                         const SizedBox(width: 8),
+-                        Expanded(child: BannerSlotWidget(slot: 'circle_3', slides: circle3)),
++                        Expanded(
++                            child: BannerSlotWidget(
++                                slot: 'circle_3', slides: circle3)),
+                       ],
+                     ),
+                     const SizedBox(height: 12),
+-                    // بنر مستطیلی اول در جریان صفحه؛ بنر مستطیلی دوم به‌صورت
+-                    // ثابت بالای نوار پایین در PersistentShell نمایش داده می‌شود.
++                    // بنر مستطیلی اول در جریان صفحه؛ بنر مستطیلی دوم ثابت
++                    // بالای نوار پایین در PersistentShell است.
+                     BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
+                   ],
+                 ),
+@@ -73,20 +88,19 @@ class HomeScreen extends StatelessWidget {
+             },
+           ),
+         ),
+-        
+-        // بخش پایینی: شبکه کارت‌های ماژول‌ها با استانداردهای بصری یکپارچه و تمیز
++
++        // شش کاشی در دو ستون و سه ردیف (۲×۳).
+         SliverPadding(
+           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+           sliver: SliverGrid.count(
+             crossAxisCount: 2,
+             crossAxisSpacing: 12.0,
+             mainAxisSpacing: 12.0,
+-            childAspectRatio: 1.15,
++            childAspectRatio: 1.35,
+             children: [
+               for (final (icon, title, page) in _sections(apiClient))
+                 Builder(
+                   builder: (context) {
+-                    final isOnlineClass = (title == 'کلاس آنلاین');
+                     return Container(
+                       decoration: BoxDecoration(
+                         color: theme.cardColor,
+@@ -97,7 +111,9 @@ class HomeScreen extends StatelessWidget {
+                         ),
+                         boxShadow: [
+                           BoxShadow(
+-                            color: isDark ? Colors.black26 : Colors.black.withOpacity(0.05),
++                            color: isDark
++                                ? Colors.black26
++                                : Colors.black.withOpacity(0.05),
+                             blurRadius: 8.0,
+                             offset: const Offset(0, 3),
+                           ),
+@@ -108,68 +124,33 @@ class HomeScreen extends StatelessWidget {
+                         child: Material(
+                           color: Colors.transparent,
+                           child: InkWell(
+-                            onTap: () {
+-                              if (isOnlineClass) {
+-                                ScaffoldMessenger.of(context).showSnackBar(
+-                                  const SnackBar(
+-                                    content: Text('ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
+-                                    duration: Duration(seconds: 3),
++                            onTap: () => ShellRouter.push(context, page),
++                            child: Center(
++                              child: Column(
++                                mainAxisAlignment: MainAxisAlignment.center,
++                                children: [
++                                  Icon(
++                                    icon,
++                                    size: 42,
++                                    color: theme.colorScheme.primary,
+                                   ),
+-                                );
+-                              } else {
+-                                Navigator.of(context).push(
+-                                  MaterialPageRoute(builder: (_) => page),
+-                                );
+-                              }
+-                            },
+-                            child: Stack(
+-                              children: [
+-                                Center(
+-                                  child: Column(
+-                                    mainAxisAlignment: MainAxisAlignment.center,
+-                                    children: [
+-                                      Icon(
+-                                        icon,
+-                                        size: 42,
+-                                        color: isOnlineClass 
+-                                            ? theme.colorScheme.primary.withOpacity(0.5) 
+-                                            : theme.colorScheme.primary,
+-                                      ),
+-                                      const SizedBox(height: 10),
+-                                      Text(
+-                                        title,
+-                                        style: theme.textTheme.titleMedium?.copyWith(
+-                                          fontWeight: FontWeight.bold,
+-                                          color: isOnlineClass 
+-                                              ? theme.textTheme.titleMedium?.color?.withOpacity(0.6)
+-                                              : null,
+-                                        ),
+-                                        textAlign: TextAlign.center,
+-                                      ),
+-                                    ],
+-                                  ),
+-                                ),
+-                                if (isOnlineClass)
+-                                  Positioned(
+-                                    top: 10,
+-                                    right: 10,
+-                                    child: Container(
+-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+-                                      decoration: BoxDecoration(
+-                                        color: theme.colorScheme.secondary.withOpacity(0.85),
+-                                        borderRadius: BorderRadius.circular(10),
+-                                      ),
+-                                      child: const Text(
+-                                        'به‌زودی',
+-                                        style: TextStyle(
+-                                          color: Colors.white,
+-                                          fontSize: 10,
+-                                          fontWeight: FontWeight.bold,
+-                                        ),
++                                  const SizedBox(height: 10),
++                                  Padding(
++                                    padding: const EdgeInsets.symmetric(
++                                        horizontal: 8),
++                                    child: Text(
++                                      title,
++                                      style: theme.textTheme.titleMedium
++                                          ?.copyWith(
++                                        fontWeight: FontWeight.bold,
+                                       ),
++                                      textAlign: TextAlign.center,
++                                      maxLines: 2,
++                                      overflow: TextOverflow.ellipsis,
+                                     ),
+                                   ),
+-                              ],
++                                ],
++                              ),
+                             ),
+                           ),
+                         ),
+@@ -180,6 +161,8 @@ class HomeScreen extends StatelessWidget {
+             ],
+           ),
+         ),
++
++        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+       ],
+     );
+   }
+diff --git a/lib/screens/subscription_tariffs_screen.dart b/lib/screens/subscription_tariffs_screen.dart
+index fa5222d..567043a 100644
+--- a/lib/screens/subscription_tariffs_screen.dart
++++ b/lib/screens/subscription_tariffs_screen.dart
+@@ -1,5 +1,7 @@
+ import 'package:flutter/material.dart';
+ 
++import '../widgets/shell_router.dart';
++
+ /// مدل ساختار داده تعرفه اشتراک مدرسه (شفاف و بدون ابهام)
+ class SubscriptionTariffItem {
+   final int id;
+@@ -212,20 +214,23 @@ class _SubscriptionTariffsScreenState extends State<SubscriptionTariffsScreen> {
+       textDirection: TextDirection.rtl,
+       child: Scaffold(
+         backgroundColor: const Color(0xfff5f7fa),
+-        appBar: AppBar(
+-          title: const Text('تعرفه‌های اشتراک و پیش‌فاکتور شفاف'),
+-          centerTitle: true,
+-          elevation: 0,
+-          flexibleSpace: Container(
+-            decoration: const BoxDecoration(
+-              gradient: LinearGradient(
+-                colors: [Color(0xffffa726), Color(0xffef6c00)],
+-                begin: Alignment.topRight,
+-                end: Alignment.bottomLeft,
++        // داخل پوستهٔ اصلی هدر ثابت هاتف هست؛ بیرون از آن هدر گرادیانی.
++        appBar: ShellRouter.insideShell(context)
++            ? null
++            : AppBar(
++                title: const Text('تعرفه‌های اشتراک و پیش‌فاکتور شفاف'),
++                centerTitle: true,
++                elevation: 0,
++                flexibleSpace: Container(
++                  decoration: const BoxDecoration(
++                    gradient: LinearGradient(
++                      colors: [Color(0xffffa726), Color(0xffef6c00)],
++                      begin: Alignment.topRight,
++                      end: Alignment.bottomLeft,
++                    ),
++                  ),
++                ),
+               ),
+-            ),
+-          ),
+-        ),
+         body: ListView(
+           padding: const EdgeInsets.all(16),
+           children: [
+diff --git a/lib/screens/visual_calendar_screen.dart b/lib/screens/visual_calendar_screen.dart
+index b3f6844..5c45722 100644
+--- a/lib/screens/visual_calendar_screen.dart
++++ b/lib/screens/visual_calendar_screen.dart
+@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
+ import 'package:table_calendar/table_calendar.dart';
+ 
+ import '../services/api_client.dart';
++import '../widgets/shell_router.dart';
+ 
+ class VisualCalendarScreen extends StatefulWidget {
+   const VisualCalendarScreen({super.key});
+@@ -116,7 +117,7 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
+   Widget build(BuildContext context) {
+     final events = _getEventsForDay(_selectedDay ?? _focusedDay);
+     return Scaffold(
+-      appBar: AppBar(
++      appBar: ShellRouter.insideShell(context) ? null : AppBar(
+         title: const Text('تقویم آموزشی'),
+         backgroundColor: Colors.indigo,
+         foregroundColor: Colors.white,
+diff --git a/lib/widgets/ad_registration_button_widget.dart b/lib/widgets/ad_registration_button_widget.dart
+index bef2d3d..13923ff 100644
+--- a/lib/widgets/ad_registration_button_widget.dart
++++ b/lib/widgets/ad_registration_button_widget.dart
+@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
+ 
+ import '../screens/screen_registration_subscription.dart';
+ import 'subscription_button_widget.dart';
++import 'shell_router.dart';
+ 
+ /// دکمه فراخوان (CTA) با گرادیان نارنجی برای ثبت آگهی در صفحه ورود
+ class AdRegistrationButtonWidget extends StatelessWidget {
+@@ -99,11 +100,9 @@ class AdRegistrationButtonWidget extends StatelessWidget {
+ 
+   // تابع ناوبری مشترک به صفحه ثبت اشتراک/آگهی (ScreenRegistrationSubscription):
+   void _openRegistration(RegistrationKind kind) {
+-    Navigator.push(
++    ShellRouter.push(
+       context,
+-      MaterialPageRoute(
+-        builder: (_) => ScreenRegistrationSubscription(initialKind: kind),
+-      ),
++      ScreenRegistrationSubscription(initialKind: kind),
+     );
+   }
+   ==============================================================================
+diff --git a/lib/widgets/app_drawer.dart b/lib/widgets/app_drawer.dart
+index ff2c172..0906b37 100644
+--- a/lib/widgets/app_drawer.dart
++++ b/lib/widgets/app_drawer.dart
+@@ -1,83 +1,302 @@
+ import 'package:flutter/material.dart';
+-import '../features/admin_dashboard/screens/principal_web_dashboard.dart';
++import 'package:flutter_secure_storage/flutter_secure_storage.dart';
++import 'package:share_plus/share_plus.dart';
+ 
++import '../screens/login_screen.dart';
++import '../screens/settings_screen.dart';
++import '../screens/subscription_tariffs_screen.dart';
++import '../screens/terms_and_conditions_screen.dart';
++import '../services/api_client.dart';
++import '../widgets/guide_bottom_sheet.dart';
++import '../widgets/school_switcher_widget.dart';
++import '../widgets/shell_router.dart';
++import '../modules/support/support_screen.dart';
++
++/// منوی همبرگری هاتف — هشت آیتم مطابق اسپک تأییدشده.
++///
++/// ۱) مدیریت مدارس من   ۲) اشتراک و وضعیت مالی   ۳) قوانین و مقررات
++/// ۴) راهنمای استفاده   ۵) اشتراک‌گذاری اپلیکیشن ۶) تنظیمات سیستم
++/// ۷) پشتیبانی و تیکت‌ها ۸) خروج از حساب کاربری
++///
++/// آیتم ۲ فقط برای نقش‌های مدیریتی مدرسه (مدیر/مدیرکل) نمایش داده می‌شود.
+ class AppDrawer extends StatelessWidget {
++  const AppDrawer({super.key, required this.userRole});
++
+   /// نقش خام کاربر از بک‌اند (principal / manager / staff / student / parent).
+   final String userRole;
+ 
+-  const AppDrawer({Key? key, required this.userRole}) : super(key: key);
+-
+-  /// نقش‌های دارای دسترسی به میز کار مدیر.
+-  static const Set<String> _adminRoles = {
++  /// نقش‌های دارای دسترسی به بخش اشتراک و وضعیت مالی.
++  static const Set<String> _billingRoles = {
+     'principal',
+     'manager',
+     'admin',
+     'school_admin',
+-    'staff',
+     'modir',
++    'tenant_manager',
+   };
+ 
+-  bool get _isAdmin => _adminRoles.contains(userRole.trim().toLowerCase());
++  bool get _canSeeBilling =>
++      _billingRoles.contains(userRole.trim().toLowerCase());
+ 
+-  @override
+-  Widget build(BuildContext context) {
+-    return Drawer(
+-      child: ListView(
+-        padding: EdgeInsets.zero,
+-        children: [
+-          DrawerHeader(
+-            decoration: BoxDecoration(
+-              color: Theme.of(context).primaryColor,
++  void _open(BuildContext context, Widget page) {
++    Navigator.of(context).pop(); // بستن منوی کناری
++    ShellRouter.push(context, page);
++  }
++
++  Future<void> _openSchoolSwitcher(BuildContext context) async {
++    Navigator.of(context).pop();
++    await showModalBottomSheet<void>(
++      context: context,
++      isScrollControlled: true,
++      showDragHandle: true,
++      builder: (sheetContext) => Directionality(
++        textDirection: TextDirection.rtl,
++        child: SafeArea(
++          child: Padding(
++            padding: EdgeInsets.only(
++              left: 20,
++              right: 20,
++              top: 8,
++              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+             ),
+-            child: const Column(
+-              crossAxisAlignment: CrossAxisAlignment.start,
+-              mainAxisAlignment: MainAxisAlignment.end,
++            child: Column(
++              mainAxisSize: MainAxisSize.min,
++              crossAxisAlignment: CrossAxisAlignment.stretch,
+               children: [
+-                CircleAvatar(
+-                  radius: 30,
+-                  backgroundColor: Colors.white,
+-                  child: Icon(Icons.school, size: 35, color: Colors.blue),
++                const Text(
++                  'مدیریت مدارس من',
++                  textAlign: TextAlign.center,
++                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                 ),
+-                SizedBox(height: 10),
+-                Text(
+-                  'سامانه هوشمند هاتف',
+-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
++                const SizedBox(height: 16),
++                SchoolSwitcherWidget(
++                  onSwitched: (result) {
++                    Navigator.of(sheetContext).pop();
++                    ScaffoldMessenger.of(context).showSnackBar(
++                      SnackBar(
++                        content: Text(
++                          'مدرسهٔ فعال تغییر کرد: '
++                          '${result['school_name'] ?? result['name'] ?? ''}',
++                        ),
++                      ),
++                    );
++                  },
+                 ),
+               ],
+             ),
+           ),
+-          ListTile(
+-            leading: const Icon(Icons.home),
+-            title: const Text('صفحه اصلی'),
+-            onTap: () {
+-              Navigator.pop(context);
+-            },
++        ),
++      ),
++    );
++  }
++
++  Future<void> _shareApp(BuildContext context) async {
++    Navigator.of(context).pop();
++    const text = 'اپلیکیشن هاتف — سامانهٔ هوشمند مدیریت مدرسه\n'
++        'https://hatefap.ir';
++    try {
++      await Share.share(text);
++    } catch (_) {
++      if (!context.mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(content: Text('اشتراک‌گذاری در این دستگاه ممکن نشد.')),
++      );
++    }
++  }
++
++  Future<void> _logout(BuildContext context) async {
++    Navigator.of(context).pop();
++    final confirmed = await showDialog<bool>(
++      context: context,
++      builder: (dialogContext) => Directionality(
++        textDirection: TextDirection.rtl,
++        child: AlertDialog(
++          title: const Text('خروج از حساب کاربری'),
++          content: const Text(
++            'آیا مایلید از حساب کاربری خود خارج شوید؟ برای ورود مجدد به '
++            'شمارهٔ موبایل و رمز یک‌بارمصرف نیاز دارید.',
+           ),
+-          if (_isAdmin) ...[
+-            const Divider(),
+-            const Padding(
+-              padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+-              child: Text('بخش مدیریت کلان', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
++          actions: [
++            TextButton(
++              onPressed: () => Navigator.of(dialogContext).pop(false),
++              child: const Text('انصراف'),
+             ),
+-            ListTile(
+-              leading: const Icon(Icons.dashboard, color: Colors.indigo),
+-              title: const Text('میز کار مدیر (و تنظیمات اسکین کاشی‌ها)'),
+-              subtitle: const Text('مدیریت آیکون‌ها و پوسته‌های ۱۳گانه', style: TextStyle(fontSize: 12)),
+-              onTap: () {
+-                Navigator.pop(context);
+-                Navigator.push(
+-                  context,
+-                  MaterialPageRoute(builder: (context) => const PrincipalWebDashboard(initialTab: 'tile_skins')),
+-                );
+-              },
++            FilledButton(
++              onPressed: () => Navigator.of(dialogContext).pop(true),
++              child: const Text('خروج'),
+             ),
+           ],
+-          ListTile(
+-            leading: const Icon(Icons.message),
+-            title: const Text('پیام‌ها و گفتگوها'),
+-            onTap: () {
+-              Navigator.pop(context);
+-            },
++        ),
++      ),
++    );
++    if (confirmed != true || !context.mounted) return;
++
++    try {
++      await ApiClient.instance.clearSession();
++      await const FlutterSecureStorage().delete(key: 'user_role');
++    } catch (_) {
++      // حتی با خطای پاک‌سازی، کاربر به صفحهٔ ورود هدایت می‌شود.
++    }
++    ShellRouter.clear();
++    if (!context.mounted) return;
++    Navigator.of(context).pushAndRemoveUntil(
++      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
++      (route) => false,
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++
++    return Drawer(
++      child: Directionality(
++        textDirection: TextDirection.rtl,
++        child: SafeArea(
++          child: Column(
++            children: [
++              _DrawerHeader(theme: theme),
++              const Divider(height: 1),
++              Expanded(
++                child: ListView(
++                  padding: const EdgeInsets.symmetric(vertical: 8),
++                  children: [
++                    _item(
++                      context,
++                      icon: Icons.apartment_outlined,
++                      title: 'مدیریت مدارس من',
++                      onTap: () => _openSchoolSwitcher(context),
++                    ),
++                    if (_canSeeBilling)
++                      _item(
++                        context,
++                        icon: Icons.receipt_long_outlined,
++                        title: 'اشتراک و وضعیت مالی',
++                        onTap: () => _open(
++                          context,
++                          const SubscriptionTariffsScreen(),
++                        ),
++                      ),
++                    _item(
++                      context,
++                      icon: Icons.gavel_outlined,
++                      title: 'قوانین و مقررات',
++                      onTap: () => _open(
++                        context,
++                        const TermsAndConditionsScreen(),
++                      ),
++                    ),
++                    _item(
++                      context,
++                      icon: Icons.menu_book_outlined,
++                      title: 'راهنمای استفاده',
++                      onTap: () {
++                        Navigator.of(context).pop();
++                        showGuideBottomSheet(context);
++                      },
++                    ),
++                    _item(
++                      context,
++                      icon: Icons.share_outlined,
++                      title: 'اشتراک‌گذاری اپلیکیشن',
++                      onTap: () => _shareApp(context),
++                    ),
++                    _item(
++                      context,
++                      icon: Icons.settings_outlined,
++                      title: 'تنظیمات سیستم',
++                      onTap: () => _open(context, const SettingsScreen()),
++                    ),
++                    _item(
++                      context,
++                      icon: Icons.support_agent_outlined,
++                      title: 'پشتیبانی و تیکت‌ها',
++                      onTap: () => _open(context, const SupportScreen()),
++                    ),
++                    const Divider(height: 24),
++                    _item(
++                      context,
++                      icon: Icons.logout,
++                      title: 'خروج از حساب کاربری',
++                      color: theme.colorScheme.error,
++                      onTap: () => _logout(context),
++                    ),
++                  ],
++                ),
++              ),
++              Padding(
++                padding: const EdgeInsets.only(bottom: 12),
++                child: Text(
++                  'هاتف — نسخهٔ ۱٫۱٫۰',
++                  style: theme.textTheme.bodySmall?.copyWith(
++                    color: theme.colorScheme.onSurface.withOpacity(0.55),
++                  ),
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++
++  Widget _item(
++    BuildContext context, {
++    required IconData icon,
++    required String title,
++    required VoidCallback onTap,
++    Color? color,
++  }) {
++    final theme = Theme.of(context);
++    final effective = color ?? theme.colorScheme.onSurface;
++    return ListTile(
++      leading: Icon(icon, color: effective),
++      title: Text(
++        title,
++        style: TextStyle(color: effective, fontWeight: FontWeight.w600),
++      ),
++      onTap: onTap,
++    );
++  }
++}
++
++class _DrawerHeader extends StatelessWidget {
++  const _DrawerHeader({required this.theme});
++
++  final ThemeData theme;
++
++  @override
++  Widget build(BuildContext context) {
++    return Container(
++      width: double.infinity,
++      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
++      color: theme.colorScheme.primaryContainer,
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          CircleAvatar(
++            radius: 26,
++            backgroundColor: theme.colorScheme.primary,
++            child: Icon(
++              Icons.school_outlined,
++              color: theme.colorScheme.onPrimary,
++              size: 28,
++            ),
++          ),
++          const SizedBox(height: 12),
++          Text(
++            'سامانهٔ هوشمند هاتف',
++            style: theme.textTheme.titleMedium?.copyWith(
++              fontWeight: FontWeight.bold,
++              color: theme.colorScheme.onPrimaryContainer,
++            ),
++          ),
++          const SizedBox(height: 4),
++          Text(
++            'مدیریت یکپارچهٔ مدرسه',
++            style: theme.textTheme.bodySmall?.copyWith(
++              color: theme.colorScheme.onPrimaryContainer.withOpacity(0.75),
++            ),
+           ),
+         ],
+       ),
+diff --git a/lib/widgets/app_header.dart b/lib/widgets/app_header.dart
+index fc29365..3fc386e 100644
+--- a/lib/widgets/app_header.dart
++++ b/lib/widgets/app_header.dart
+@@ -9,14 +9,23 @@ import "ticker.dart";
+ /// هویت مدرسه از بک‌اند و بر اساس کد مستأجر (X-Tenant-ID / school_code) خوانده
+ /// می‌شود؛ اگر سرور لوگو یا نامی نداشته باشد، از لوگوی بسته‌بندی‌شدهٔ برنامه
+ /// استفاده می‌شود تا هیچ‌گاه کادر سیاه/خالی دیده نشود.
++///
++/// چیدمان (مطابق اسپک تأییدشده):
++/// - ارتفاع کل ۹۶ (ردیف هویت ۴۴ + فاصلهٔ ۲ + تیکر ۵۰).
++/// - لوگو ۳۶، نام مدرسه ۱۶/بولد، کد مدرسه ۱۱ با شفافیت ۰٫۸۵.
++/// - تیکر: ارتفاع ۵۰، فونت Vazirmatn ۱۴، پس‌زمینهٔ primaryContainer.
+ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
+   const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
+ 
+   final String title;
+   final VoidCallback? onSupportTap;
+ 
++  static const double rowHeight = 44;
++  static const double tickerHeight = 50;
++  static const double totalHeight = rowHeight + 2 + tickerHeight;
++
+   @override
+-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 40);
++  Size get preferredSize => const Size.fromHeight(totalHeight);
+ 
+   @override
+   State<SchoolHeader> createState() => _SchoolHeaderState();
+@@ -57,8 +66,10 @@ class _SchoolHeaderState extends State<SchoolHeader> {
+       if (!mounted || data is! Map) return;
+       final theme = data["theme"];
+       final themeMap = theme is Map ? theme : const {};
+-      final String name = (data["name"] ?? themeMap["title"] ?? "").toString().trim();
+-      String logo = (data["logo_url"] ?? themeMap["logo"] ?? "").toString().trim();
++      final String name =
++          (data["name"] ?? themeMap["title"] ?? "").toString().trim();
++      String logo =
++          (data["logo_url"] ?? themeMap["logo"] ?? "").toString().trim();
+       // مسیرهای نسبی رسانهٔ بک‌اند به URL کامل تبدیل می‌شوند.
+       if (logo.isNotEmpty && !logo.startsWith("http")) {
+         final base = ApiClient.baseUrl.replaceAll(RegExp(r"/+$"), "");
+@@ -81,7 +92,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
+           await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
+       if (!mounted) return;
+       final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
+-      final String name = data is Map ? (data["name"]?.toString() ?? "").trim() : "";
++      final String name =
++          data is Map ? (data["name"]?.toString() ?? "").trim() : "";
+       setState(() {
+         if (name.isNotEmpty && _schoolName.isEmpty) _schoolName = name;
+         _ticker = t.trim().isNotEmpty
+@@ -101,14 +113,16 @@ class _SchoolHeaderState extends State<SchoolHeader> {
+   Widget _logo() {
+     final url = _logoUrl;
+     if (url == null || url.isEmpty) {
+-      return Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain);
++      return Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain);
+     }
+     return CachedNetworkImage(
+       imageUrl: url,
+-      height: 30,
++      height: 36,
+       fit: BoxFit.contain,
+-      placeholder: (_, __) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
+-      errorWidget: (_, __, ___) => Image.asset(_fallbackLogo, height: 30, fit: BoxFit.contain),
++      placeholder: (_, __) =>
++          Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain),
++      errorWidget: (_, __, ___) =>
++          Image.asset(_fallbackLogo, height: 36, fit: BoxFit.contain),
+     );
+   }
+ 
+@@ -119,50 +133,64 @@ class _SchoolHeaderState extends State<SchoolHeader> {
+     final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
+ 
+     return AppBar(
+-      toolbarHeight: kToolbarHeight + 40,
++      toolbarHeight: SchoolHeader.totalHeight,
+       backgroundColor: scheme.primary,
+       foregroundColor: scheme.onPrimary,
+       titleSpacing: 8,
+       title: Column(
+-        crossAxisAlignment: CrossAxisAlignment.start,
++        crossAxisAlignment: CrossAxisAlignment.stretch,
+         mainAxisSize: MainAxisSize.min,
+         children: [
+-          Row(
+-            children: [
+-              _logo(),
+-              const SizedBox(width: 8),
+-              Expanded(
+-                child: Column(
+-                  crossAxisAlignment: CrossAxisAlignment.start,
+-                  mainAxisSize: MainAxisSize.min,
+-                  children: [
+-                    Text(
+-                      name,
+-                      maxLines: 1,
+-                      overflow: TextOverflow.ellipsis,
+-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+-                    ),
+-                    if (code.isNotEmpty)
++          SizedBox(
++            height: SchoolHeader.rowHeight,
++            child: Row(
++              children: [
++                _logo(),
++                const SizedBox(width: 10),
++                Expanded(
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    mainAxisAlignment: MainAxisAlignment.center,
++                    mainAxisSize: MainAxisSize.min,
++                    children: [
+                       Text(
+-                        "کد مدرسه: $code",
++                        name,
+                         maxLines: 1,
+                         overflow: TextOverflow.ellipsis,
+-                        style: TextStyle(fontSize: 10, color: scheme.onPrimary.withOpacity(0.8)),
++                        style: const TextStyle(
++                          fontFamily: "Vazirmatn",
++                          fontSize: 16,
++                          fontWeight: FontWeight.w700,
++                          height: 1.25,
++                        ),
+                       ),
+-                  ],
++                      if (code.isNotEmpty)
++                        Text(
++                          "کد مدرسه: $code",
++                          maxLines: 1,
++                          overflow: TextOverflow.ellipsis,
++                          style: TextStyle(
++                            fontFamily: "Vazirmatn",
++                            fontSize: 11,
++                            height: 1.3,
++                            color: scheme.onPrimary.withOpacity(0.85),
++                          ),
++                        ),
++                    ],
++                  ),
+                 ),
+-              ),
+-            ],
++              ],
++            ),
+           ),
+           const SizedBox(height: 2),
+           ClipRRect(
+             borderRadius: BorderRadius.circular(8),
+             child: Ticker(
+               text: _ticker,
+-              height: 30,
+-              fontSize: 11.5,
+-              backgroundColor: scheme.onPrimary.withOpacity(0.14),
+-              foregroundColor: scheme.onPrimary,
++              height: SchoolHeader.tickerHeight,
++              fontSize: 14,
++              backgroundColor: scheme.primaryContainer,
++              foregroundColor: scheme.onPrimaryContainer,
+             ),
+           ),
+         ],
+diff --git a/lib/widgets/persistent_shell.dart b/lib/widgets/persistent_shell.dart
+index 412121b..78bfd54 100644
+--- a/lib/widgets/persistent_shell.dart
++++ b/lib/widgets/persistent_shell.dart
+@@ -14,14 +14,18 @@ import 'app_drawer.dart';
+ import 'app_header.dart';
+ import 'banner_slot_widget.dart';
+ import 'principal_dashboard_shell.dart';
++import 'shell_router.dart';
+ 
+ /// پوستهٔ اصلی برنامه پس از ورود.
+ ///
+-/// ساختار ثابت (مطابق اسپک):
++/// ساختار ثابت (مطابق اسپک تأییدشده):
+ /// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه + تیکر ([SchoolHeader]).
+-/// - منوی همبرگری بالا-چپ ([AppDrawer]).
+-/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] با جایگاه rectangle_2).
++/// - منوی همبرگری ([AppDrawer]) با هشت آیتم.
++/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] جایگاه rectangle_2).
+ /// - نوار پایین پنج‌تبی [AppBottomNav] — ترتیب و تعداد تب‌ها تغییر نمی‌کند.
++///
++/// صفحه‌های فرعی با [ShellRouter] داخل همین پوسته باز می‌شوند؛ بنابراین هدر و
++/// نوار پایین در همهٔ صفحه‌ها ثابت می‌مانند.
+ class PersistentShell extends StatefulWidget {
+   const PersistentShell({super.key, required this.apiClient});
+ 
+@@ -49,6 +53,7 @@ class _PersistentShellState extends State<PersistentShell>
+   void initState() {
+     super.initState();
+     WidgetsBinding.instance.addObserver(this);
++    ShellRouter.clear();
+     _refreshUnreadState();
+     _loadUserRole();
+     _loadBottomBanner();
+@@ -132,6 +137,8 @@ class _PersistentShellState extends State<PersistentShell>
+       unawaited(_showUrgentPopup());
+       return;
+     }
++    // انتخاب هر تب، پشتهٔ صفحه‌های فرعی را می‌بندد.
++    ShellRouter.clear();
+     if (index == _currentIndex) return;
+     setState(() => _currentIndex = index);
+   }
+@@ -250,20 +257,36 @@ class _PersistentShellState extends State<PersistentShell>
+     final safeIndex =
+         _currentIndex < 0 || _currentIndex >= pages.length ? 4 : _currentIndex;
+ 
+-    return Scaffold(
+-      appBar: const SchoolHeader(),
+-      drawer: AppDrawer(userRole: _userRole),
+-      body: IndexedStack(index: safeIndex, children: pages),
+-      bottomNavigationBar: Column(
+-        mainAxisSize: MainAxisSize.min,
+-        children: [
+-          _bottomBanner(),
+-          AppBottomNav(
+-            currentIndex: safeIndex,
+-            onTap: _onItemTapped,
+-            unreadUrgentCount: _unreadUrgentCount,
+-          ),
+-        ],
++    return ShellScope(
++      child: ValueListenableBuilder<List<Widget>>(
++        valueListenable: ShellRouter.stack,
++        builder: (context, stack, _) {
++          final hasSubpage = stack.isNotEmpty;
++          return PopScope(
++            canPop: !hasSubpage,
++            onPopInvokedWithResult: (didPop, _) {
++              if (!didPop && ShellRouter.canPop) ShellRouter.pop();
++            },
++            child: Scaffold(
++              appBar: const SchoolHeader(),
++              drawer: AppDrawer(userRole: _userRole),
++              body: hasSubpage
++                  ? stack.last
++                  : IndexedStack(index: safeIndex, children: pages),
++              bottomNavigationBar: Column(
++                mainAxisSize: MainAxisSize.min,
++                children: [
++                  _bottomBanner(),
++                  AppBottomNav(
++                    currentIndex: safeIndex,
++                    onTap: _onItemTapped,
++                    unreadUrgentCount: _unreadUrgentCount,
++                  ),
++                ],
++              ),
++            ),
++          );
++        },
+       ),
+     );
+   }
+diff --git a/lib/widgets/ticker.dart b/lib/widgets/ticker.dart
+index 16f4291..70e51dc 100644
+--- a/lib/widgets/ticker.dart
++++ b/lib/widgets/ticker.dart
+@@ -5,6 +5,10 @@ import "package:flutter/material.dart";
+ /// تا ۴ پیام مجزا پشتیبانی می‌شود؛ پیام‌ها بالادست در [SchoolHeader] با
+ /// جداکنندهٔ «||» به هم متصل می‌شوند و مدیر مدرسه آن‌ها را از طریق
+ /// `PATCH /api/v1/tenant/ticker/` با `ticker_text = "m1||m2||m3||m4"` ویرایش می‌کند.
++///
++/// جهت حرکت: متن فارسی از چپ به راست حرکت می‌کند (ورود از لبهٔ چپ، خروج از
++/// لبهٔ راست). برای این کار در RTL از انتهای دامنهٔ اسکرول شروع می‌کنیم و به
++/// ابتدای آن می‌رسیم؛ یعنی `offset = max * (1 - value)`.
+ class Ticker extends StatefulWidget {
+   const Ticker({
+     super.key,
+@@ -12,7 +16,7 @@ class Ticker extends StatefulWidget {
+     this.height = 50.0,
+     this.backgroundColor,
+     this.foregroundColor,
+-    this.fontSize = 13.0,
++    this.fontSize = 14.0,
+   });
+ 
+   final String text;
+@@ -38,19 +42,31 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
+       ..addListener(_onTick)
+       ..addStatusListener((status) {
+         if (status == AnimationStatus.completed) {
+-          // حلقهٔ RTL: بازگشت به ابتدا برای مارکی یکدست.
+-          if (_controller.hasClients) _controller.jumpTo(0);
++          // حلقهٔ یکدست: بازگشت به نقطهٔ شروع حرکت (انتهای دامنه در RTL).
++          _jumpToStart();
+           _anim.forward(from: 0);
+         }
+       });
+     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+   }
+ 
++  bool get _isRtl =>
++      Directionality.maybeOf(context)?.textDirection == TextDirection.rtl;
++
++  /// نقطهٔ شروع حرکت: در RTL انتهای دامنه (سمت چپ)، در LTR ابتدای آن.
++  void _jumpToStart() {
++    if (!_controller.hasClients) return;
++    final max = _controller.position.maxScrollExtent;
++    _controller.jumpTo(_isRtl ? max : 0);
++  }
++
+   void _onTick() {
+     if (!_controller.hasClients) return;
+     final max = _controller.position.maxScrollExtent;
+     if (max <= 0) return;
+-    _controller.jumpTo(_anim.value * max);
++    final v = _anim.value.clamp(0.0, 1.0);
++    // RTL: از max به 0 → حرکت متن به سمت راست. LTR: از 0 به max.
++    _controller.jumpTo(_isRtl ? max * (1 - v) : max * v);
+   }
+ 
+   void _start() {
+@@ -58,6 +74,7 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
+     final max = _controller.position.maxScrollExtent;
+     if (max <= 0) return;
+     _anim.duration = Duration(seconds: (max / 40).round().clamp(8, 40));
++    _jumpToStart();
+     _anim.forward(from: 0);
+   }
+ 
+@@ -67,7 +84,7 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
+     if (oldWidget.text != widget.text) {
+       _anim.stop();
+       WidgetsBinding.instance.addPostFrameCallback((_) {
+-        if (_controller.hasClients) _controller.jumpTo(0);
++        _jumpToStart();
+         _start();
+       });
+     }
+@@ -102,7 +119,12 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
+             widget.text,
+             maxLines: 1,
+             softWrap: false,
+-            style: TextStyle(color: fg, fontSize: widget.fontSize),
++            style: TextStyle(
++              color: fg,
++              fontSize: widget.fontSize,
++              fontWeight: FontWeight.w500,
++              height: 1.2,
++            ),
+           ),
+         ),
+       ),
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 354b19e..6544cd5 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -13,6 +13,7 @@ dependencies:
+   flutter_secure_storage: ^9.0.0
+   cached_network_image: ^3.3.1
+   url_launcher: ^6.2.4
++  share_plus: ^7.2.2
+   image_picker: ^1.1.2
+   file_picker: ^8.0.0
+   table_calendar: ^3.1.2
+-- 
+2.39.5
+
+
+From cd5a48ac28b0740262bc204a8f1bae819d3c9d52 Mon Sep 17 00:00:00 2001
+From: hatef <dev@hatefap.ir>
+Date: Wed, 9 Dec 2026 17:43:26 +0000
+Subject: [PATCH 2/3] Add new screens: settings, terms, guide sheet, shell
+ router
+
+---
+ lib/screens/settings_screen.dart             | 190 +++++++++++++++++++
+ lib/screens/terms_and_conditions_screen.dart | 110 +++++++++++
+ lib/widgets/guide_bottom_sheet.dart          | 175 +++++++++++++++++
+ lib/widgets/shell_router.dart                |  76 ++++++++
+ 4 files changed, 551 insertions(+)
+ create mode 100644 lib/screens/settings_screen.dart
+ create mode 100644 lib/screens/terms_and_conditions_screen.dart
+ create mode 100644 lib/widgets/guide_bottom_sheet.dart
+ create mode 100644 lib/widgets/shell_router.dart
+
+diff --git a/lib/screens/settings_screen.dart b/lib/screens/settings_screen.dart
+new file mode 100644
+index 0000000..b38a1e0
+--- /dev/null
++++ b/lib/screens/settings_screen.dart
+@@ -0,0 +1,190 @@
++import 'package:flutter/material.dart';
++import 'package:provider/provider.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../providers/theme_provider.dart';
++import '../widgets/subpage_layout.dart';
++
++/// تنظیمات سیستم: ظاهر برنامه، اعلان‌ها، صدا و مصرف داده.
++///
++/// همهٔ کلیدها در SharedPreferences ذخیره می‌شوند تا پس از بستن برنامه
++/// باقی بمانند. تم از [ThemeProvider] خوانده می‌شود.
++class SettingsScreen extends StatefulWidget {
++  const SettingsScreen({super.key});
++
++  @override
++  State<SettingsScreen> createState() => _SettingsScreenState();
++}
++
++class _SettingsScreenState extends State<SettingsScreen> {
++  static const String _kNotifications = 'settings_notifications_enabled';
++  static const String _kSound = 'settings_sound_enabled';
++  static const String _kDataSaver = 'settings_data_saver';
++
++  bool _loading = true;
++  bool _notifications = true;
++  bool _sound = true;
++  bool _dataSaver = false;
++
++  @override
++  void initState() {
++    super.initState();
++    _load();
++  }
++
++  Future<void> _load() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      if (!mounted) return;
++      setState(() {
++        _notifications = prefs.getBool(_kNotifications) ?? true;
++        _sound = prefs.getBool(_kSound) ?? true;
++        _dataSaver = prefs.getBool(_kDataSaver) ?? false;
++        _loading = false;
++      });
++    } catch (_) {
++      if (mounted) setState(() => _loading = false);
++    }
++  }
++
++  Future<void> _save(String key, bool value) async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setBool(key, value);
++    } catch (_) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(content: Text('ذخیرهٔ تنظیمات ممکن نشد.')),
++      );
++    }
++  }
++
++  Future<void> _setMode(ThemeMode? mode) async {
++    if (mode == null) return;
++    await context.read<ThemeProvider>().setThemeMode(mode);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final themeProvider = context.watch<ThemeProvider>();
++
++    return SubpageLayout(
++      title: 'تنظیمات سیستم',
++      showAppBar: false,
++      body: _loading
++          ? const Center(child: CircularProgressIndicator())
++          : ListView(
++              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
++              children: [
++                _sectionTitle(theme, 'ظاهر برنامه'),
++                Card(
++                  elevation: 0,
++                  shape: RoundedRectangleBorder(
++                      borderRadius: BorderRadius.circular(16)),
++                  child: Column(
++                    children: [
++                      RadioListTile<ThemeMode>(
++                        value: ThemeMode.system,
++                        groupValue: themeProvider.themeMode,
++                        onChanged: (mode) => _setMode(mode),
++                        secondary: const Icon(Icons.brightness_auto_outlined),
++                        title: const Text('هماهنگ با سیستم'),
++                      ),
++                      RadioListTile<ThemeMode>(
++                        value: ThemeMode.light,
++                        groupValue: themeProvider.themeMode,
++                        onChanged: (mode) => _setMode(mode),
++                        secondary: const Icon(Icons.light_mode_outlined),
++                        title: const Text('روشن'),
++                      ),
++                      RadioListTile<ThemeMode>(
++                        value: ThemeMode.dark,
++                        groupValue: themeProvider.themeMode,
++                        onChanged: (mode) => _setMode(mode),
++                        secondary: const Icon(Icons.dark_mode_outlined),
++                        title: const Text('تاریک'),
++                      ),
++                    ],
++                  ),
++                ),
++                const SizedBox(height: 20),
++                _sectionTitle(theme, 'اعلان‌ها و صدا'),
++                Card(
++                  elevation: 0,
++                  shape: RoundedRectangleBorder(
++                      borderRadius: BorderRadius.circular(16)),
++                  child: Column(
++                    children: [
++                      SwitchListTile.adaptive(
++                        value: _notifications,
++                        onChanged: (value) {
++                          setState(() => _notifications = value);
++                          _save(_kNotifications, value);
++                        },
++                        secondary: const Icon(Icons.notifications_outlined),
++                        title: const Text('اعلان‌های برنامه'),
++                        subtitle: const Text(
++                            'نمایش اعلان اعلانات جدید و خبرهای فوری'),
++                      ),
++                      const Divider(height: 1),
++                      SwitchListTile.adaptive(
++                        value: _sound,
++                        onChanged: (value) {
++                          setState(() => _sound = value);
++                          _save(_kSound, value);
++                        },
++                        secondary: const Icon(Icons.volume_up_outlined),
++                        title: const Text('صداهای برنامه'),
++                        subtitle: const Text('پخش صدای اعلان و زنگ کلاس'),
++                      ),
++                    ],
++                  ),
++                ),
++                const SizedBox(height: 20),
++                _sectionTitle(theme, 'داده و شبکه'),
++                Card(
++                  elevation: 0,
++                  shape: RoundedRectangleBorder(
++                      borderRadius: BorderRadius.circular(16)),
++                  child: Column(
++                    children: [
++                      SwitchListTile.adaptive(
++                        value: _dataSaver,
++                        onChanged: (value) {
++                          setState(() => _dataSaver = value);
++                          _save(_kDataSaver, value);
++                        },
++                        secondary: const Icon(Icons.data_saver_on_outlined),
++                        title: const Text('مصرف کم داده'),
++                        subtitle: const Text(
++                            'بارگذاری تصاویر با کیفیت پایین‌تر در شبکهٔ همراه'),
++                      ),
++                    ],
++                  ),
++                ),
++                const SizedBox(height: 24),
++                Center(
++                  child: Text(
++                    'هاتف — نسخهٔ ۱٫۱٫۰ (build 3)',
++                    style: theme.textTheme.bodySmall?.copyWith(
++                      color: theme.colorScheme.onSurface.withOpacity(0.55),
++                    ),
++                  ),
++                ),
++              ],
++            ),
++    );
++  }
++
++  Widget _sectionTitle(ThemeData theme, String text) => Padding(
++        padding: const EdgeInsets.only(right: 4, bottom: 8),
++        child: Text(
++          text,
++          style: theme.textTheme.titleSmall?.copyWith(
++            fontWeight: FontWeight.bold,
++            color: theme.colorScheme.primary,
++          ),
++        ),
++      );
++}
+diff --git a/lib/screens/terms_and_conditions_screen.dart b/lib/screens/terms_and_conditions_screen.dart
+new file mode 100644
+index 0000000..b79c43a
+--- /dev/null
++++ b/lib/screens/terms_and_conditions_screen.dart
+@@ -0,0 +1,110 @@
++import 'package:flutter/material.dart';
++
++import '../widgets/subpage_layout.dart';
++
++/// قوانین و مقررات استفاده از سامانهٔ هاتف.
++///
++/// متن ثابت و آفلاین است تا در همهٔ نسخه‌ها بدون شبکه هم قابل مطالعه باشد.
++class TermsAndConditionsScreen extends StatelessWidget {
++  const TermsAndConditionsScreen({super.key});
++
++  static const List<(String, String)> _sections = [
++    (
++      '۱. پذیرش قوانین',
++      'با ورود به سامانهٔ هاتف و استفاده از خدمات آن، شما می‌پذیرید که این قوانین را '
++          'خوانده‌اید و به آن‌ها پایبند هستید. در صورت عدم پذیرش، لطفاً از سامانه '
++          'استفاده نکنید.'
++    ),
++    (
++      '۲. حساب کاربری',
++      'نام کاربری و رمز یک‌بارمصرف مخصوص خود شماست و مسئولیت حفظ آن بر عهدهٔ شماست. '
++          'هر فعالیتی که با حساب شما انجام شود، به نام شما ثبت می‌شود. در صورت '
++          'مشاهدهٔ ورود مشکوک، فوراً به مدیر مدرسه اطلاع دهید.'
++    ),
++    (
++      '۳. حریم خصوصی و داده‌ها',
++      'اطلاعات هویتی، تحصیلی و تصاویر ارسالی شما فقط برای ارائهٔ خدمات آموزشی مدرسه '
++          'استفاده می‌شود و در اختیار اشخاص ثالث قرار نمی‌گیرد. داده‌ها روی سرورهای '
++          'داخل کشور و با دسترسی مبتنی بر نقش نگهداری می‌شوند.'
++    ),
++    (
++      '۴. محتوای کاربران',
++      'مسئولیت درست بودن، قانونی بودن و رعایت شئونات در محتوای منتشرشده (پیام، تکلیف، '
++          'نشریه، تصویر) بر عهدهٔ کاربر است. انتشار محتوای توهین‌آمیز، غیرقانونی یا '
++          'نقض حق مؤلف ممنوع است و منجر به محدودیت دسترسی می‌شود.'
++    ),
++    (
++      '۵. استفادهٔ منصفانه',
++      'تلاش برای نفوذ، استخراج انبوه داده، مهندسی معکوس، یا اخلال در سرویس ممنوع است. '
++          'سامانه حق تعلیق حساب‌های متخلف را برای خود محفوظ می‌دارد.'
++    ),
++    (
++      '۶. اشتراک و پرداخت',
++      'دورهٔ اعتبار اشتراک مدرسه بر اساس تعرفهٔ خریداری‌شده است. پس از پایان دوره، '
++          'دسترسی به بخش‌های ویژه محدود می‌شود. مبالغ پرداختی بازگشت‌پذیر نیست مگر '
++          'در مواردی که قانون یا توافق کتبی پیش‌بینی کرده باشد.'
++    ),
++    (
++      '۷. تغییر قوانین',
++      'هاتف می‌تواند این قوانین را به‌روزرسانی کند. نسخهٔ معتبر همیشه آخرین نسخهٔ '
++          'منتشرشده در همین صفحه است و استفادهٔ پس از به‌روزرسانی به معنی پذیرش '
++          'نسخهٔ جدید است.'
++    ),
++    (
++      '۸. پشتیبانی',
++      'برای هر پرسش یا اعتراض، از بخش «پشتیبانی و تیکت‌ها» در منوی برنامه استفاده '
++          'کنید. پاسخ‌گویی در روزهای کاری انجام می‌شود.'
++    ),
++  ];
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return SubpageLayout(
++      title: 'قوانین و مقررات',
++      showAppBar: false,
++      body: ListView(
++        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
++        children: [
++          Container(
++            padding: const EdgeInsets.all(14),
++            decoration: BoxDecoration(
++              color: theme.colorScheme.primaryContainer,
++              borderRadius: BorderRadius.circular(14),
++            ),
++            child: Row(
++              children: [
++                Icon(Icons.gavel_outlined,
++                    color: theme.colorScheme.onPrimaryContainer),
++                const SizedBox(width: 10),
++                Expanded(
++                  child: Text(
++                    'آخرین به‌روزرسانی: آذر ۱۴۰۵ — نسخهٔ ۱٫۰',
++                    style: TextStyle(
++                      color: theme.colorScheme.onPrimaryContainer,
++                      fontSize: 12.5,
++                    ),
++                  ),
++                ),
++              ],
++            ),
++          ),
++          const SizedBox(height: 16),
++          for (final (title, body) in _sections) ...[
++            Text(
++              title,
++              style: theme.textTheme.titleMedium
++                  ?.copyWith(fontWeight: FontWeight.w700),
++            ),
++            const SizedBox(height: 6),
++            Text(
++              body,
++              style: theme.textTheme.bodyMedium?.copyWith(height: 1.9),
++            ),
++            const SizedBox(height: 16),
++          ],
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/widgets/guide_bottom_sheet.dart b/lib/widgets/guide_bottom_sheet.dart
+new file mode 100644
+index 0000000..fa5f651
+--- /dev/null
++++ b/lib/widgets/guide_bottom_sheet.dart
+@@ -0,0 +1,175 @@
++import 'package:flutter/material.dart';
++
++/// یک بخش از راهنمای استفاده.
++class GuideSection {
++  const GuideSection({
++    required this.title,
++    required this.icon,
++    required this.steps,
++  });
++
++  final String title;
++  final IconData icon;
++  final List<String> steps;
++}
++
++/// مخزن راهنمای استفادهٔ هاتف (شش بخش).
++class HatefGuidesRepository {
++  const HatefGuidesRepository._();
++
++  static const List<GuideSection> sections = <GuideSection>[
++    GuideSection(
++      title: 'ورود به سامانه',
++      icon: Icons.login_outlined,
++      steps: [
++        'شمارهٔ موبایل ثبت‌شده در مدرسه را وارد کنید.',
++        'کد یک‌بارمصرف پنج‌رقمی پیامک‌شده را در کادر ورود بنویسید.',
++        'کد تا پنج دقیقه معتبر است؛ در صورت انقضا دوباره درخواست دهید.',
++      ],
++    ),
++    GuideSection(
++      title: 'انتخاب مدرسه',
++      icon: Icons.apartment_outlined,
++      steps: [
++        'از منوی همبرگری گزینهٔ «مدیریت مدارس من» را بزنید.',
++        'مدرسهٔ مورد نظر را از فهرست انتخاب کنید.',
++        'پس از تغییر، هدر و محتوای برنامه با مدرسهٔ جدید به‌روز می‌شود.',
++      ],
++    ),
++    GuideSection(
++      title: 'اعلانات و خبر فوری',
++      icon: Icons.campaign_outlined,
++      steps: [
++        'اعلانات مدرسه در کاشی «اعلانات و اخبار» قرار دارد.',
++        'خبر فوری از تب سوم نوار پایین باز می‌شود و بَج قرمز دارد.',
++        'با مشاهدهٔ خبر، بَج به‌صورت خودکار پاک می‌شود.',
++      ],
++    ),
++    GuideSection(
++      title: 'آموزش و تکالیف',
++      icon: Icons.menu_book_outlined,
++      steps: [
++        'تکالیف هر درس در کاشی «آموزش و تکالیف» فهرست می‌شود.',
++        'برای ارسال پاسخ، فایل یا متن خود را در صفحهٔ تکلیف بارگذاری کنید.',
++        'وضعیت تحویل و نمرهٔ ثبت‌شده در همان صفحه نمایش داده می‌شود.',
++      ],
++    ),
++    GuideSection(
++      title: 'پیام‌ها و گفتگو',
++      icon: Icons.chat_bubble_outline,
++      steps: [
++        'گفتگوهای گروهی و خصوصی در کاشی «پیام‌ها» است.',
++        'برای ارسال پیام، متن را بنویسید و دکمهٔ ارسال را بزنید.',
++        'پیام‌های خوانده‌نشده با نشانگر رنگی مشخص می‌شوند.',
++      ],
++    ),
++    GuideSection(
++      title: 'پشتیبانی و تیکت',
++      icon: Icons.support_agent_outlined,
++      steps: [
++        'از منوی همبرگری «پشتیبانی و تیکت‌ها» را انتخاب کنید.',
++        'با دکمهٔ ثبت تیکت، موضوع و توضیح مشکل را وارد کنید.',
++        'وضعیت تیکت (باز، در حال بررسی، حل‌شده) در همان فهرست دیده می‌شود.',
++      ],
++    ),
++  ];
++}
++
++/// نمایش راهنمای استفاده در یک شیت پایین‌کشیدنی.
++Future<void> showGuideBottomSheet(BuildContext context) {
++  return showModalBottomSheet<void>(
++    context: context,
++    isScrollControlled: true,
++    showDragHandle: true,
++    builder: (sheetContext) {
++      final theme = Theme.of(sheetContext);
++      return Directionality(
++        textDirection: TextDirection.rtl,
++        child: DraggableScrollableSheet(
++          expand: false,
++          initialChildSize: 0.75,
++          minChildSize: 0.4,
++          maxChildSize: 0.95,
++          builder: (context, scrollController) => ListView(
++            controller: scrollController,
++            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
++            children: [
++              Text(
++                'راهنمای استفاده از هاتف',
++                textAlign: TextAlign.center,
++                style: theme.textTheme.titleLarge
++                    ?.copyWith(fontWeight: FontWeight.bold),
++              ),
++              const SizedBox(height: 4),
++              Text(
++                'شش گام کوتاه برای کار با بخش‌های اصلی برنامه',
++                textAlign: TextAlign.center,
++                style: theme.textTheme.bodySmall?.copyWith(
++                  color: theme.colorScheme.onSurface.withOpacity(0.6),
++                ),
++              ),
++              const SizedBox(height: 16),
++              for (final section in HatefGuidesRepository.sections)
++                Card(
++                  margin: const EdgeInsets.only(bottom: 12),
++                  elevation: 0,
++                  color: theme.colorScheme.surfaceContainerHighest
++                      .withOpacity(0.45),
++                  shape: RoundedRectangleBorder(
++                    borderRadius: BorderRadius.circular(16),
++                  ),
++                  child: Padding(
++                    padding: const EdgeInsets.all(14),
++                    child: Column(
++                      crossAxisAlignment: CrossAxisAlignment.start,
++                      children: [
++                        Row(
++                          children: [
++                            Icon(section.icon,
++                                color: theme.colorScheme.primary, size: 22),
++                            const SizedBox(width: 8),
++                            Expanded(
++                              child: Text(
++                                section.title,
++                                style: theme.textTheme.titleSmall?.copyWith(
++                                  fontWeight: FontWeight.bold,
++                                ),
++                              ),
++                            ),
++                          ],
++                        ),
++                        const SizedBox(height: 8),
++                        for (var i = 0; i < section.steps.length; i++)
++                          Padding(
++                            padding: const EdgeInsets.only(bottom: 6),
++                            child: Row(
++                              crossAxisAlignment: CrossAxisAlignment.start,
++                              children: [
++                                Text(
++                                  '${i + 1}. ',
++                                  style: theme.textTheme.bodyMedium?.copyWith(
++                                    fontWeight: FontWeight.bold,
++                                    color: theme.colorScheme.primary,
++                                  ),
++                                ),
++                                Expanded(
++                                  child: Text(
++                                    section.steps[i],
++                                    style: theme.textTheme.bodyMedium
++                                        ?.copyWith(height: 1.7),
++                                  ),
++                                ),
++                              ],
++                            ),
++                          ),
++                      ],
++                    ),
++                  ),
++                ),
++            ],
++          ),
++        ),
++      );
++    },
++  );
++}
+diff --git a/lib/widgets/shell_router.dart b/lib/widgets/shell_router.dart
+new file mode 100644
+index 0000000..bc74512
+--- /dev/null
++++ b/lib/widgets/shell_router.dart
+@@ -0,0 +1,76 @@
++import 'package:flutter/material.dart';
++
++import 'app_header.dart';
++
++/// مسیریابی درون‌پوسته‌ای هاتف.
++///
++/// مشکل اصلی نسخهٔ قبل: صفحه‌های فرعی با `Navigator.push` روی کل برنامه باز
++/// می‌شدند و در نتیجه هدر ثابت و نوار پایین پنج‌تبی از دست می‌رفت.
++///
++/// راه‌حل: یک پشتهٔ سبک درون خود [PersistentShell]. هر صفحهٔ فرعی با
++/// `ShellRouter.push(context, page)` به این پشته اضافه می‌شود و پوسته آن را
++/// در بدنهٔ خود رندر می‌کند؛ بنابراین هدر، بنر و نوار پایین همیشه سر جای
++/// خودشان می‌مانند و دکمهٔ بازگشت هم به‌درستی کار می‌کند.
++///
++/// اگر صفحه‌ای خارج از پوسته (مثلاً پیش از ورود) این متد را صدا بزند،
++/// به‌صورت خودکار به `Navigator.push` معمولی برمی‌گردیم تا هیچ‌گاه
++/// ناوبری از کار نیفتد.
++class ShellRouter {
++  ShellRouter._();
++
++  static final ValueNotifier<List<Widget>> stack =
++      ValueNotifier<List<Widget>>(<Widget>[]);
++
++  /// آیا صفحه‌ای روی پشتهٔ درون‌پوسته‌ای باز است؟
++  static bool get canPop => stack.value.isNotEmpty;
++
++  /// باز کردن صفحهٔ فرعی داخل پوسته.
++  static void push(BuildContext context, Widget page) {
++    final scope = context.findAncestorWidgetOfExactType<ShellScope>();
++    if (scope == null) {
++      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
++      return;
++    }
++    stack.value = <Widget>[...stack.value, page];
++  }
++
++  /// آیا این ویجت داخل پوستهٔ اصلی رندر می‌شود؟
++  ///
++  /// صفحه‌های ماژول‌ها خودشان `Scaffold` دارند؛ اگر داخل پوسته باز شوند،
++  /// نباید هدر خودشان را دوباره بسازند (وگرنه دو هدر پشت هم دیده می‌شود).
++  static bool insideShell(BuildContext context) =>
++      context.findAncestorWidgetOfExactType<ShellScope>() != null;
++
++  /// هدر صفحهٔ فرعی: داخل پوسته `null` (هدر پوسته کافی است)، بیرون از آن
++  /// هدر کامل [SchoolHeader].
++  static PreferredSizeWidget? subpageAppBar(
++    BuildContext context,
++    String title,
++  ) {
++    if (insideShell(context)) return null;
++    return SchoolHeader(title: title);
++  }
++
++  /// بستن آخرین صفحهٔ فرعی.
++  static void pop() {
++    if (stack.value.isEmpty) return;
++    stack.value = stack.value.sublist(0, stack.value.length - 1);
++  }
++
++  /// پاک‌کردن کل پشته (مثلاً هنگام خروج از حساب).
++  static void clear() {
++    if (stack.value.isEmpty) return;
++    stack.value = <Widget>[];
++  }
++}
++
++/// نشانگر وجود پوسته در درخت ویجت‌ها.
++class ShellScope extends InheritedWidget {
++  const ShellScope({super.key, required super.child});
++
++  static ShellScope? maybeOf(BuildContext context) =>
++      context.dependOnInheritedWidgetOfExactType<ShellScope>();
++
++  @override
++  bool updateShouldNotify(ShellScope oldWidget) => false;
++}
+-- 
+2.39.5
+
+
+From dd83f1fae07a88b3f5ba379c8076b7e94486c957 Mon Sep 17 00:00:00 2001
+From: hatef <dev@hatefap.ir>
+Date: Wed, 9 Dec 2026 17:47:04 +0000
+Subject: [PATCH 3/3] Header back button for in-shell subpages
+
+---
+ lib/widgets/app_header.dart       | 17 ++++++++++++++++-
+ lib/widgets/persistent_shell.dart |  4 +++-
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/lib/widgets/app_header.dart b/lib/widgets/app_header.dart
+index 3fc386e..f0b9b11 100644
+--- a/lib/widgets/app_header.dart
++++ b/lib/widgets/app_header.dart
+@@ -15,11 +15,20 @@ import "ticker.dart";
+ /// - لوگو ۳۶، نام مدرسه ۱۶/بولد، کد مدرسه ۱۱ با شفافیت ۰٫۸۵.
+ /// - تیکر: ارتفاع ۵۰، فونت Vazirmatn ۱۴، پس‌زمینهٔ primaryContainer.
+ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
+-  const SchoolHeader({super.key, this.title = "هاتف", this.onSupportTap});
++  const SchoolHeader({
++    super.key,
++    this.title = "هاتف",
++    this.onSupportTap,
++    this.onBack,
++  });
+ 
+   final String title;
+   final VoidCallback? onSupportTap;
+ 
++  /// اگر مقدار داشته باشد، دکمهٔ بازگشت در ابتدای هدر نمایش داده می‌شود
++  /// (زمانی که یک صفحهٔ فرعی داخل پوسته باز است).
++  final VoidCallback? onBack;
++
+   static const double rowHeight = 44;
+   static const double tickerHeight = 50;
+   static const double totalHeight = rowHeight + 2 + tickerHeight;
+@@ -196,6 +205,12 @@ class _SchoolHeaderState extends State<SchoolHeader> {
+         ],
+       ),
+       actions: [
++        if (widget.onBack != null)
++          IconButton(
++            tooltip: "بازگشت",
++            icon: const Icon(Icons.arrow_forward),
++            onPressed: widget.onBack,
++          ),
+         if (widget.onSupportTap != null)
+           IconButton(
+             tooltip: "پشتیبانی تلگرام",
+diff --git a/lib/widgets/persistent_shell.dart b/lib/widgets/persistent_shell.dart
+index 78bfd54..377a965 100644
+--- a/lib/widgets/persistent_shell.dart
++++ b/lib/widgets/persistent_shell.dart
+@@ -268,7 +268,9 @@ class _PersistentShellState extends State<PersistentShell>
+               if (!didPop && ShellRouter.canPop) ShellRouter.pop();
+             },
+             child: Scaffold(
+-              appBar: const SchoolHeader(),
++              appBar: SchoolHeader(
++                onBack: hasSubpage ? ShellRouter.pop : null,
++              ),
+               drawer: AppDrawer(userRole: _userRole),
+               body: hasSubpage
+                   ? stack.last
+-- 
+2.39.5
+
