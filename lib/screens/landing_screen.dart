@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'ad_registration_screen.dart';
 import 'login_screen.dart';
-import 'marketer_registration_screen.dart';
+import 'marketer_screen.dart';
 import 'subscription_registration_screen.dart';
 
 // ============================================================================
@@ -185,7 +185,7 @@ class LandingScreen extends StatelessWidget {
                                 label: 'همکار',
                                 onTap: () => _push(
                                   context,
-                                  const MarketerRegistrationScreen(),
+                                  const MarketerScreen(),
                                 ),
                               ),
                             ),

@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 /// آدرس پایه سرور؛ در بیلد با --dart-define=API_BASE=https://... قابل تغییر است.
 const String kApiBase = String.fromEnvironment(
   'API_BASE',
-  defaultValue: 'http://10.0.2.2:8000',
+  defaultValue: 'https://api.hatefap.ir',
 );
 
 class MarketerApiException implements Exception {
@@ -148,6 +148,7 @@ class MarketerApi {
     required String nationalId,
     required String birthDate,
     required String mobile,
+    String secondaryMobile = '',
     required String province,
     required String city,
     required String address,
@@ -160,6 +161,7 @@ class MarketerApi {
         'national_id': nationalId,
         'birth_date': birthDate,
         'mobile': mobile,
+        'secondary_mobile': secondaryMobile,
         'province': province,
         'city': city,
         'address': address,
