@@ -54,7 +54,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
   /// نام/شعار/لوگو/کد مدرسه از پوستهٔ همان مستأجر.
   Future<void> _loadSkin() async {
-    final code = (ApiClient.tenantId ?? "").trim();
+    final code = ApiClient.tenantId.trim();
     if (code.isEmpty) return;
     try {
       final dynamic data = await ApiClient.schoolSkin(code);
@@ -129,7 +129,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final name = _schoolName.isNotEmpty ? _schoolName : widget.title;
-    final code = _schoolCode.isNotEmpty ? _schoolCode : (ApiClient.tenantId ?? "");
+    final code = _schoolCode.isNotEmpty ? _schoolCode : ApiClient.tenantId;
 
     // پس‌زمینهٔ خاکستری استاندارد و یکنواخت (بدون گرادیان تند) + خط تأکید رنگی.
     final bool isDark = Theme.of(context).brightness == Brightness.dark;

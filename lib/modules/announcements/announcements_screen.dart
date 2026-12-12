@@ -237,7 +237,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     });
 
     try {
-      final String tenantId = ApiClient.tenantId ?? 'hatef';
+      final String tenantId = ApiClient.tenantId;
       final List<Map<String, dynamic>> dataList =
           await AnnouncementOfflineService.getAnnouncements(tenantId);
 

@@ -645,7 +645,7 @@ class ApiClientInstance extends ApiClient {
   ValueNotifier<String> get tenantChanges => ApiClient.tenantChanges;
 
   Future<void> init() => ApiClient.init();
-  String? getToken() => ApiClient.getToken();
+  Future<String?> getToken() => ApiClient.getToken();
   Future<void> setToken(String? value, {bool persist = true}) =>
       ApiClient.setToken(value, persist: persist);
   Future<void> clearToken({bool persist = true}) =>
