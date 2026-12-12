@@ -33,6 +33,8 @@ jobs:
 
       - name: Patch Android Gradle config (compileSdk 35 + AGP 8.6)
         run: python3 .github/scripts/patch_android.py
+      - name: Add Maven mirrors
+        run: python3 android_mirrors.py
 
       - name: Flutter pub get
         run: flutter pub get
