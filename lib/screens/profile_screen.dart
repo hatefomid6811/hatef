@@ -101,8 +101,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return SubpageLayout(
       title: 'پروفایل کاربری',
       showBottomBanner: true,
-      bannerSlot: 'rectangle_1',
-      child: _isLoading
+      bottomBannerSlot: 'rectangle_1',
+      body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(),
             )

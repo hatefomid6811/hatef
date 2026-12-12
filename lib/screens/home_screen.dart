@@ -18,7 +18,7 @@ class HomeScreen extends StatelessWidget {
         (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
-        (Icons.photo_library_outlined, 'رسانه و نشریه', const رسانهونشریهScreen()),
+        (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
         (Icons.videocam, 'کلاس آنلاین', const ClassOnlineScreen()),
         (Icons.sports_soccer, 'فرهنگی و ورزشی', const CulturalSportsLandingScreen()),
       ];

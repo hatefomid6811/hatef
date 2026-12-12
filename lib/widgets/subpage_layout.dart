@@ -726,7 +726,7 @@ class _SubpageBottomBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ApiClientInstance apiClient = context.read<ApiClientInstance>();
+    final ApiClient apiClient = context.read<ApiClient>();
     final BannerService bannerService = BannerService(apiClient);
 
     return FutureBuilder<Map<String, dynamic>>(

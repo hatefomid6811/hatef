@@ -204,7 +204,7 @@ String faDigits(String input) {
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key, required this.apiClient});
 
-  final ApiClientInstance apiClient;
+  final ApiClient apiClient;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();

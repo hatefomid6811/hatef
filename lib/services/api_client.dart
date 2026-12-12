@@ -40,7 +40,7 @@ class ApiClient {
   static String? token;
 
   /// نمونهٔ مشترک کلاینت برای کدهایی که با `ApiClient.instance` کار می‌کنند.
-  static final ApiClientInstance instance = ApiClientInstance();
+  static final ApiClient instance = ApiClient();
 
   /// هر بار که مدرسهٔ فعال عوض شود (ورود، اسکن، تغییر دستی) خبر می‌دهد.
   /// صفحه‌هایی که داده‌شان وابسته به مدرسه است با شنیدن این نوتیفایر خود را
@@ -354,6 +354,14 @@ class ApiClient {
   }
 
   /// ثبت عمومی درخواست اشتراک یا آگهی (همهٔ فیلدهای اختیاری پشتیبانی می‌شوند).
+  static Future<dynamic> schoolSkin(String schoolCode) async {
+    try {
+      return await get('/api/v1/tenants/schools/$schoolCode/skin/', auth: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<bool> submitSubscriptionRequest({
     Map<String, dynamic>? payload,
     String? applicantType,
@@ -636,8 +644,8 @@ class ApiException implements Exception {
 
 /// سازگاری با کدهای موجود: نمونه‌ای از کلاینت که همان API استاتیک را
 /// به‌صورت متد نمونه در اختیار می‌گذارد (`ApiClient.instance`).
-class ApiClientInstance extends ApiClient {
-  ApiClientInstance({super.baseUrl, super.tenantId});
+class ApiClient extends ApiClient {
+  ApiClient({super.baseUrl, super.tenantId});
 
   String get baseUrl => ApiClient.baseUrl;
   String get tenantId => ApiClient.tenantId;
