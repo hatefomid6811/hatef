@@ -53,7 +53,7 @@ class _ClassAttendanceReportDialogState
       // فعلاً فقط همان endpoint موجود را می‌خوانیم.
       // بعداً اگر بک‌اند query params داد، اینجا اضافه می‌شود.
       final dynamic response =
-          await ApiClient.instance.get('/api/v1/education/attendance/');
+          await ApiClient.get('/api/v1/education/attendance/');
 
       final list = _extractListFromResponse(response);
 

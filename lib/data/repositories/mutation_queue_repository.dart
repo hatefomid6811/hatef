@@ -30,7 +30,7 @@ class MutationQueueRepository {
 
     if (isOnline) {
       try {
-        return await ApiClient.instance.requestWithIdempotency(
+        return await ApiClient.requestWithIdempotency(
           endpoint: endpoint,
           method: methodUpper,
           data: payload,

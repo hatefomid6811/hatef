@@ -54,7 +54,7 @@ class ThemeProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final response = await ApiClient.instance.schoolSkin(schoolCode);
+      final response = await ApiClient.schoolSkin(schoolCode);
       if (response != null && response is Map) {
         _skin = Map<String, dynamic>.from(response);
         final prefs = await SharedPreferences.getInstance();

@@ -17,7 +17,7 @@ class BannerService {
   /// Fetch live banners; falls back to the 3 default slides.
   Future<List<Map<String, String>>> fetchBanners() async {
     try {
-      final data = await ApiClient.instance.get("/api/v1/banners/", auth: false);
+      final data = await ApiClient.get("/api/v1/banners/", auth: false);
       if (data is List && data.isNotEmpty) {
         return [
           for (final b in data.take(3))
@@ -36,7 +36,7 @@ class BannerService {
   /// Fetch banners grouped by their named home-screen slots.
   Future<Map<String, dynamic>> groupedBanners() async {
     try {
-      final response = await ApiClient.instance.get('/api/v1/banners/grouped/', auth: false);
+      final response = await ApiClient.get('/api/v1/banners/grouped/', auth: false);
       if (response is Map<String, dynamic>) {
         return response;
       }
@@ -49,7 +49,7 @@ class BannerService {
   /// Records a public impression for a banner.
   Future<Map<String, dynamic>?> recordView(String bannerId) async {
     try {
-      final data = await ApiClient.instance.post("/api/v1/banners/$bannerId/view/", {}, auth: false);
+      final data = await ApiClient.post("/api/v1/banners/$bannerId/view/", {}, auth: false);
       return data is Map<String, dynamic> ? data : null;
     } catch (_) {
       return null;

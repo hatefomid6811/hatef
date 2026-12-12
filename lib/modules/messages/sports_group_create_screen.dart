@@ -27,7 +27,7 @@ class _SportsGroupCreateScreenState extends State<SportsGroupCreateScreen> {
       final codes = _selectionMode == 'user_codes'
           ? _userCodesController.text.split(',').map((value) => value.trim()).where((value) => value.isNotEmpty).toSet().toList()
           : <String>[];
-      final response = await ApiClient.instance.post('/api/v1/threads/sports-create-group/', {
+      final response = await ApiClient.post('/api/v1/threads/sports-create-group/', {
         'title': _titleController.text.trim(),
         'kind': _kind,
         'selection_mode': _selectionMode,

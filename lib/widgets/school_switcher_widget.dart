@@ -21,7 +21,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
 
   Future<void> _load() async {
     try {
-      final schools = await ApiClient.instance.authorizedSchools();
+      final schools = await ApiClient.authorizedSchools();
       final parsed = schools
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
@@ -37,7 +37,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
     if (id.isEmpty) return;
     setState(() { _switching = true; _error = null; });
     try {
-      final result = await ApiClient.instance.switchTenant(id);
+      final result = await ApiClient.switchTenant(id);
       if (mounted) widget.onSwitched?.call(Map<String, dynamic>.from(result as Map));
     } catch (_) {
       if (mounted) setState(() => _error = "تغییر مدرسه انجام نشد");
@@ -52,7 +52,7 @@ class _SchoolSwitcherWidgetState extends State<SchoolSwitcherWidget> {
     if (_schools.isEmpty) return Text(_error ?? "مدرسهٔ مجازی برای این حساب ثبت نشده است");
     Map<String, dynamic>? current;
     for (final s in _schools) {
-      if ((s["slug"] ?? "").toString() == (ApiClient.instance.tenantId ?? "")) {
+      if ((s["slug"] ?? "").toString() == (ApiClient.tenantId ?? "")) {
         current = s;
         break;
       }

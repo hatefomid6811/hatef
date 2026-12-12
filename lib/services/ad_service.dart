@@ -7,7 +7,7 @@ class AdService {
   final ApiClient api;
 
   Future<List<AdTariff>> fetchTariffs() async {
-    final data = await ApiClient.instance.get("/api/v1/ads/tariffs/", auth: false);
+    final data = await ApiClient.get("/api/v1/ads/tariffs/", auth: false);
     final rows = data is Map ? data["results"] : data;
     if (rows is! List) return const [];
     return rows.whereType<Map>().map((row) => AdTariff.fromJson(Map<String, dynamic>.from(row))).toList();
@@ -15,7 +15,7 @@ class AdService {
 
   /// Create a public ad placement request on the backend.
   Future<dynamic> createSubmission(Map<String, dynamic> data) =>
-      ApiClient.instance.post("/api/v1/ads/requests/", data, auth: false);
+      ApiClient.post("/api/v1/ads/requests/", data, auth: false);
 }
 
 class AdTariff {

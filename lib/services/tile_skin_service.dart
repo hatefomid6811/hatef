@@ -20,7 +20,7 @@ class TileSkinModel {
 
 class TileSkinService {
   static Future<List<TileSkinModel>> fetchSchoolTileSkins() async {
-    final response = await http.get(Uri.parse('${ApiClient.instance.baseUrl}/api/tenants/tile-skins/'));
+    final response = await http.get(Uri.parse('${ApiClient.baseUrl}/api/tenants/tile-skins/'));
     if (response.statusCode == 200) {
       final List data = json.decode(utf8.decode(response.bodyBytes));
       return data.map((e) => TileSkinModel.fromJson(e)).toList();
@@ -31,7 +31,7 @@ class TileSkinService {
 
   static Future<void> updateTileSkin(String moduleKey, String styleCode, String? customIconUrl) async {
     await http.post(
-      Uri.parse('${ApiClient.instance.baseUrl}/api/tenants/tile-skins/update/'),
+      Uri.parse('${ApiClient.baseUrl}/api/tenants/tile-skins/update/'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
         'module_key': moduleKey,

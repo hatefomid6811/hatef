@@ -10,7 +10,7 @@ class PrincipalDashboardShell extends StatelessWidget {
     // هدر ثابت مدرسه در PersistentShell است؛ اینجا AppBar تکراری نمی‌گذاریم.
     return Scaffold(
       body: FutureBuilder<dynamic>(
-        future: ApiClient.instance.authorizedSchools(),
+        future: ApiClient.authorizedSchools(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

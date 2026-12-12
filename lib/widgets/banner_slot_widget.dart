@@ -160,7 +160,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     }
 
     try {
-      final dynamic response = await ApiClient.instance.post(
+      final dynamic response = await ApiClient.post(
         '/api/v1/banners/$referenceId/view/',
         const <String, dynamic>{},
       );

@@ -132,7 +132,7 @@ class AppDrawer extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ApiClient.instance.clearSession();
+      await ApiClient.clearSession();
       await const FlutterSecureStorage().delete(key: 'user_role');
     } catch (_) {
       // حتی با خطای پاک‌سازی، کاربر به صفحهٔ ورود هدایت می‌شود.

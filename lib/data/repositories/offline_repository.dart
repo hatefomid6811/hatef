@@ -16,7 +16,7 @@ class OfflineRepository {
     final isOnline = _connectivity.isOnline.value;
     if (isOnline || forceRefresh) {
       try {
-        final response = await ApiClient.instance.get(endpoint);
+        final response = await ApiClient.get(endpoint);
         await _db.saveCache(
           id: endpoint,
           tenantId: tenantId,

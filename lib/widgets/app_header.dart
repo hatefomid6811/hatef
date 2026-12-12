@@ -57,7 +57,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final code = (ApiClient.tenantId ?? "").trim();
     if (code.isEmpty) return;
     try {
-      final dynamic data = await ApiClient.instance.schoolSkin(code);
+      final dynamic data = await ApiClient.schoolSkin(code);
       if (!mounted || data is! Map) return;
       final theme = data["theme"];
       final themeMap = theme is Map ? theme : const {};
@@ -301,7 +301,7 @@ class _HeaderTickerBarState extends State<HeaderTickerBar> {
   Future<void> _loadTicker() async {
     try {
       final dynamic data =
-          await ApiClient.instance.get("/api/v1/tenant/ticker/", auth: false);
+          await ApiClient.get("/api/v1/tenant/ticker/", auth: false);
       if (!mounted) return;
       final String t = data is Map ? (data["ticker_text"]?.toString() ?? "") : "";
       setState(() {

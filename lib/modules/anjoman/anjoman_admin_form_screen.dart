@@ -66,7 +66,7 @@ class _AnjomanAdminFormScreenState extends State<AnjomanAdminFormScreen> with Si
         payload['ticker_sentence_4'] = _ticker4Controller.text.trim();
       }
 
-      await ApiClient.instance.post('/api/messages/province-anjoman/', payload);
+      await ApiClient.post('/api/messages/province-anjoman/', payload);
       
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

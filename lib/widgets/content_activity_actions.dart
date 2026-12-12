@@ -26,7 +26,7 @@ class _ContentActivityActionsState extends State<ContentActivityActions> {
 
   String get _path => '/api/v1/cultural-sports-contents/${widget.contentId}/activities/';
 
-  bool get _scopeMatches => _tenant == ApiClient.instance.tenantId && _token == ApiClient.instance.token;
+  bool get _scopeMatches => _tenant == ApiClient.tenantId && _token == ApiClient.token;
 
   @override
   void initState() {
@@ -35,18 +35,18 @@ class _ContentActivityActionsState extends State<ContentActivityActions> {
   }
 
   Future<void> _start() async {
-    await ApiClient.instance.init();
+    await ApiClient.init();
     if (!mounted) return;
-    _tenant = ApiClient.instance.tenantId;
-    _token = ApiClient.instance.token;
-    ApiClient.instance.tenantChanges.addListener(_scopeChanged);
+    _tenant = ApiClient.tenantId;
+    _token = ApiClient.token;
+    ApiClient.tenantChanges.addListener(_scopeChanged);
     await _load();
   }
 
   @override
   void dispose() {
     _generation++;
-    ApiClient.instance.tenantChanges.removeListener(_scopeChanged);
+    ApiClient.tenantChanges.removeListener(_scopeChanged);
     super.dispose();
   }
 
@@ -97,7 +97,7 @@ class _ContentActivityActionsState extends State<ContentActivityActions> {
       _error = null;
     });
     try {
-      final response = await ApiClient.instance.get(_path);
+      final response = await ApiClient.get(_path);
       if (!_current(generation)) return;
       if (response is! List) throw const FormatException('Expected a list');
       final list = response.map(_Activity.fromJson).toList();
@@ -152,7 +152,7 @@ class _ContentActivityActionsState extends State<ContentActivityActions> {
     });
     _Activity? updated;
     try {
-      final result = await ApiClient.instance.post('$_path${activity.id}/register/', {});
+      final result = await ApiClient.post('$_path${activity.id}/register/', {});
       if (!_current(generation)) return;
       updated = _Activity.fromJson(result);
       if (updated.id != activity.id || !{'pending', 'approved', 'rejected'}.contains(updated.applicationStatus)) {

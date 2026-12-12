@@ -40,7 +40,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
     setState(() => _isLoading = true);
     try {
       final id = widget.attendanceRecord['id'];
-      final response = await ApiClient.instance.put(
+      final response = await ApiClient.put(
         '/api/v1/education/attendance/$id/',
         body: {
           'status': _selectedStatus,

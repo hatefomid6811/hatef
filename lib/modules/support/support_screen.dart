@@ -41,7 +41,7 @@ class _SupportScreenState extends State<SupportScreen> {
     });
 
     try {
-      final response = await ApiClient.instance.get('/api/v1/support/tickets/');
+      final response = await ApiClient.get('/api/v1/support/tickets/');
       setState(() {
         _tickets = response is List ? response : (response['results'] ?? []);
         _isLoading = false;
@@ -122,7 +122,7 @@ class _SupportScreenState extends State<SupportScreen> {
               }
               Navigator.pop(context);
               try {
-                await ApiClient.instance.post('/api/v1/support/tickets/', {
+                await ApiClient.post('/api/v1/support/tickets/', {
                   'title': titleController.text.trim(),
                   'description': descController.text.trim(),
                   'category': selectedCategory,
