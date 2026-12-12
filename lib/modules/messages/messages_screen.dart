@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../services/api_client.dart';
 import 'sports_group_create_screen.dart';
-import '../../widgets/app_header.dart';
-import '../../widgets/shell_router.dart';
 
 // زمینه پیام‌رسان با واترمارک کم‌رنگ.
 Widget buildChatBackground(BuildContext context, Widget child) {
@@ -42,7 +41,7 @@ Widget buildSportsTeacherGroupActionCard(BuildContext context) {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
           onPressed: () {
-            ShellRouter.push(context, const SportsGroupCreateScreen());
+            Navigator.push(context, MaterialPageRoute(builder: (context) => const SportsGroupCreateScreen()));
           },
           icon: const Icon(Icons.group_add, color: Colors.white, size: 20),
           label: const Text('ساخت گروه/کانال ورزشی', style: TextStyle(color: Colors.white, fontSize: 13)),
@@ -53,133 +52,404 @@ Widget buildSportsTeacherGroupActionCard(BuildContext context) {
   );
 }
 
-/// صفحهٔ پیام‌ها: فهرست گفتگوها و کانال‌های مدرسه.
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
+
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
 }
 
+
 class _MessagesScreenState extends State<MessagesScreen> {
-  bool _loading = true;
-  String? _error;
-  List<Map<String, dynamic>> _threads = <Map<String, dynamic>>[];
+  bool _isLoading = true;
+  List<dynamic> _threads = [];
+  String? _errorMessage;
+
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _fetchThreads();
   }
 
-  Future<void> _load() async {
+
+  Future<void> _fetchThreads() async {
     setState(() {
-      _loading = true;
-      _error = null;
+      _isLoading = true;
+      _errorMessage = null;
     });
+
+
     try {
-      final dynamic data = await ApiClient.instance.get('/api/v1/messages/threads/');
-      final List<dynamic> raw = data is List
-          ? data
-          : (data is Map && data['results'] is List)
-              ? data['results'] as List
-              : <dynamic>[];
-      setState(() {
-        _threads = raw
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-        _loading = false;
-      });
+      final response = await ApiClient.get('/api/v1/threads/', auth: true);
+      if (mounted) {
+        setState(() {
+          if (response is List) {
+            _threads = response;
+          } else if (response is Map && response.containsKey('results')) {
+            _threads = response['results'];
+          } else {
+            _threads = [];
+          }
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _error = 'خطا در دریافت گفتگوها: $e';
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'خطا در بارگذاری گفتگوها: ${e.toString()}';
+        });
+      }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: ShellRouter.subpageAppBar(context, 'پیام‌ها'),
-      body: buildChatBackground(
-        context,
-        Column(
-          children: [
-            buildSportsTeacherGroupActionCard(context),
-            Expanded(child: _buildBody(theme)),
-          ],
-        ),
+      appBar: AppBar(
+        title: const Text('صندوق گفتگوها و پیام‌ها'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _fetchThreads,
+          ),
+        ],
       ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _errorMessage!,
+                          style: const TextStyle(color: Colors.red),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: _fetchThreads,
+                          child: const Text('تلاش مجدد'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _threads.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'هیچ گفتگویی یافت نشد.',
+                        style: TextStyle(color: Colors.grey, fontSize: 16),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _threads.length,
+                      itemBuilder: (context, index) {
+                        final thread = _threads[index];
+                        final threadId = thread['id'];
+                        final title = thread['title'] ??
+                            thread['subject'] ??
+                            'گفتگوی بدون عنوان';
+                        final updatedAt = thread['updated_at'] ?? '';
+                        final unreadCount = thread['unread_count'] ?? 0;
+
+
+                        return Card(
+                          margin: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          elevation: 1,
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: unreadCount > 0
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.grey.shade300,
+                              child: Icon(
+                                Icons.chat_bubble_outline,
+                                color: unreadCount > 0
+                                    ? Colors.white
+                                    : Colors.black54,
+                              ),
+                            ),
+                            title: Text(
+                              title,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              'آخرین به‌روزرسانی: $updatedAt',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            trailing: unreadCount > 0
+                                ? Badge(
+                                    label: Text(unreadCount.toString()),
+                                    child: const Icon(
+                                      Icons.arrow_forward_ios,
+                                      size: 16,
+                                    ),
+                                  )
+                                : const Icon(Icons.arrow_forward_ios, size: 16),
+                            onTap: () {
+                              if (threadId != null) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ChatDetailScreen(
+                                      threadId: threadId,
+                                      threadTitle: title,
+                                    ),
+                                  ),
+                                ).then((_) => _fetchThreads());
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    ),
     );
   }
+}
 
-  Widget _buildBody(ThemeData theme) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off, size: 48, color: theme.colorScheme.error),
-              const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _load, child: const Text('تلاش مجدد')),
-            ],
-          ),
-        ),
+
+class ChatDetailScreen extends StatefulWidget {
+  final dynamic threadId;
+  final String threadTitle;
+
+
+  const ChatDetailScreen({
+    super.key,
+    required this.threadId,
+    required this.threadTitle,
+  });
+
+
+  @override
+  State<ChatDetailScreen> createState() => _ChatDetailScreenState();
+}
+
+
+class _ChatDetailScreenState extends State<ChatDetailScreen> {
+  bool _isLoading = true;
+  List<dynamic> _messages = [];
+  String? _errorMessage;
+  final TextEditingController _messageController = TextEditingController();
+  bool _isSending = false;
+
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMessages();
+    _markThreadAsRead();
+  }
+
+
+  Future<void> _fetchMessages() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+
+    try {
+      final response = await ApiClient.get(
+        '/api/v1/messages/?thread=${widget.threadId}',
+        auth: true,
       );
+      if (mounted) {
+        setState(() {
+          if (response is List) {
+            _messages = response;
+          } else if (response is Map && response.containsKey('results')) {
+            _messages = response['results'];
+          } else {
+            _messages = [];
+          }
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'خطا در بارگذاری پیام‌ها: ${e.toString()}';
+        });
+      }
     }
-    if (_threads.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.forum_outlined, size: 56, color: Colors.grey),
-            const SizedBox(height: 12),
-            Text('هنوز گفتگویی ندارید', style: theme.textTheme.titleMedium),
-          ],
-        ),
+  }
+
+
+  Future<void> _markThreadAsRead() async {
+    try {
+      await ApiClient.post(
+        '/api/v1/threads/${widget.threadId}/mark_read/',
+        {},
+        auth: true,
       );
+    } catch (_) {
+      // نادیده گرفتن خطای خوانده شدن در صورت عدم پشتیبانی بک‌اند در برخی نسخه‌ها
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: _threads.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final t = _threads[index];
-          final title = (t['title'] ?? t['name'] ?? 'گفتگو').toString();
-          final subtitle = (t['last_message'] ?? t['preview'] ?? '').toString();
-          final unread = t['unread_count'] is int ? t['unread_count'] as int : 0;
-          return ListTile(
-            leading: CircleAvatar(
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Icon(Icons.chat_bubble_outline,
-                  color: theme.colorScheme.onPrimaryContainer),
-            ),
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: subtitle.isEmpty
-                ? null
-                : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: unread > 0
-                ? Badge(label: Text('$unread'))
-                : const Icon(Icons.chevron_left),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('گفتگو «$title» به‌زودی فعال می‌شود.')),
-              );
-            },
-          );
+  }
+
+
+  Future<void> _sendMessage() async {
+    final text = _messageController.text.trim();
+    if (text.isEmpty || _isSending) return;
+
+
+    setState(() {
+      _isSending = true;
+    });
+
+
+    try {
+      await ApiClient.post(
+        '/api/v1/messages/',
+        {
+          'thread': widget.threadId,
+          'body': text,
         },
+        auth: true,
+      );
+
+
+      _messageController.clear();
+      await _fetchMessages();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('خطا در ارسال پیام: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSending = false;
+        });
+      }
+    }
+  }
+
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.threadTitle),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null
+                    ? Center(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      )
+                    : _messages.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'هنوز پیامی در این گفتگو ثبت نشده است.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          )
+                        : ListView.builder(
+                            reverse: true,
+                            itemCount: _messages.length,
+                            itemBuilder: (context, index) {
+                              final msg = _messages[_messages.length - 1 - index];
+                              final body = msg['body'] ?? msg['content'] ?? '';
+                              final senderName = msg['sender_name'] ?? msg['sender']?.toString() ?? 'کاربر';
+                              final createdAt = msg['created_at'] ?? '';
+
+
+                              return Align(
+                                alignment: Alignment.centerRight,
+                                child: Container(
+                                  margin: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 4),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade50,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        senderName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(body),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        createdAt,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(8.0),
+            color: Colors.white,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    decoration: const InputDecoration(
+                      hintText: 'پیام خود را بنویسید...',
+                      border: OutlineInputBorder(),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  icon: _isSending
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send, color: Colors.blue),
+                  onPressed: _isSending ? null : _sendMessage,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

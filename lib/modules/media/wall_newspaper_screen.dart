@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
-import '../../widgets/shell_router.dart';
 
 
 class WallNewspaperScreen extends StatefulWidget {
@@ -24,7 +23,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Future<void> _fetchWallNewspaperFromBackend() async {
     try {
       // مسیر اجرایی استاندارد API (اصلاح کامنت قدیمی /api/media/magazines/)
-      final response = await ApiClient.instance.get('/api/v1/magazines/', auth: true);
+      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
       
       if (!mounted) return;
 
@@ -50,7 +49,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: const Text('روزنامه دیواری')),
+      appBar: AppBar(title: const Text('روزنامه دیواری')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _newspapers.isEmpty

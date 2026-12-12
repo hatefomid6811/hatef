@@ -3,8 +3,9 @@
 // =====================================================================
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:shamsi_date/shamsi_date.dart'; // استفاده از پکیج استاندارد تقویم شمسی
-import '../../widgets/shell_router.dart';
+import 'package:shamsi_date/shamsi_date.dart'; // تقویم شمسی
+import 'package:persian_datetime_picker/persian_datetime_picker.dart'
+    show showPersianDatePicker; // انتخابگر تاریخ شمسی
 
 // ۱. صفحه اصلی ثبت آگهی و اسلایدر پویا (مدیریت سوپرادمین)
 class AdSubmissionScreen extends StatefulWidget {
@@ -42,7 +43,7 @@ class _AdSubmissionScreenState extends State<AdSubmissionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: ShellRouter.insideShell(context) ? null : AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
+      appBar: AppBar(title: Text("سامانه ثبت آگهی - هاتف")),
       body: Column(
         children: [
           // اسلایدر ۳ طرح گرافیکی زیرین تحت مدیریت سوپرادمین
@@ -225,15 +226,15 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
             Text("تاریخ نشر (شمسی): $formattedDateString", style: TextStyle(fontWeight: FontWeight.bold)),
             TextButton(
               onPressed: () async {
-                // انتخاب تاریخ از تقویم میلادی و تبدیل به شمسی
-                final DateTime? picked = await showDatePicker(
+                // استفاده از دیالوگ انتخاب تقویم شمسی
+                Jalali? picked = await showPersianDatePicker(
                   context: context,
-                  initialDate: _selectedJalaliDate.toDateTime(),
-                  firstDate: Jalali(1400, 1, 1).toDateTime(),
-                  lastDate: Jalali(1410, 12, 29).toDateTime(),
+                  initialDate: _selectedJalaliDate,
+                  firstDate: Jalali(1400, 1, 1),
+                  lastDate: Jalali(1410, 12, 29),
                 );
                 if (picked != null) {
-                  setState(() => _selectedJalaliDate = Jalali.fromDateTime(picked));
+                  setState(() => _selectedJalaliDate = picked);
                 }
               },
               child: Text("انتخاب از تقویم شمسی"),

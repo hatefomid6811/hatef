@@ -7,59 +7,21 @@ import '../modules/announcements/announcements_screen.dart';
 import '../modules/messages/messages_screen.dart';
 import '../modules/education/education_screen.dart';
 import '../modules/media/media_screen.dart';
-import '../modules/media/gallery_detail_screen.dart';
-import '../modules/media/digital_magazine_screen.dart';
-import '../modules/media/wall_newspaper_screen.dart';
 import '../modules/skyroom/skyroom_screen.dart';
-import '../modules/cultural/cultural_screen.dart';
-import '../modules/basij/basij_screen.dart';
-import '../modules/sports/sports_screen.dart';
+import '../modules/cultural/cultural_sports_landing_screen.dart';
 
 /// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  /// کاشی‌هایی که فعلاً غیرفعالند و پیام «به‌زودی» می‌دهند.
-  static const Set<String> _comingSoon = <String>{
-    'کلاس آنلاین',
-    'انجمن‌ها',
-    'پادکست',
-  };
-
   List<(IconData, String, Widget)> _sections(ApiClient apiClient) => [
         (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
-        (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
-        (Icons.collections_outlined, 'گالری تصاویر', const GalleryDetailScreen()),
-        (Icons.auto_stories_outlined, 'مجله دیجیتال', const DigitalMagazineScreen()),
-        (Icons.newspaper, 'روزنامه دیواری', const WallNewspaperScreen()),
+        (Icons.photo_library_outlined, 'رسانه و نشریه', const رسانهونشریهScreen()),
         (Icons.videocam, 'کلاس آنلاین', const ClassOnlineScreen()),
-        (Icons.theater_comedy_outlined, 'فرهنگی', const CulturalScreen()),
-        (Icons.sports_soccer, 'ورزشی', const SportsScreen()),
-        (Icons.volunteer_activism_outlined, 'بسیج و پرورشی', const BasijScreen()),
-        (Icons.groups_outlined, 'انجمن‌ها', const SizedBox.shrink()),
-        (Icons.podcasts_outlined, 'پادکست', const SizedBox.shrink()),
+        (Icons.sports_soccer, 'فرهنگی و ورزشی', const CulturalSportsLandingScreen()),
       ];
-
-  /// آیکون‌های گرافیکی سه‌بعدی کاشی‌های صفحه اصلی.
-  /// برای عوض کردن هر آیکون فقط فایل PNG هم‌نام را در
-  /// assets/images/tiles/ جایگزین کن (بدون تغییر کد).
-  static const Map<String, String> _tileAssets = <String, String>{
-    'اعلانات و اخبار': 'assets/images/tiles/announcements.png',
-    'پیام‌ها': 'assets/images/tiles/messages.png',
-    'آموزش و تکالیف': 'assets/images/tiles/education.png',
-    'رسانه و نشریه': 'assets/images/tiles/media.png',
-    'گالری تصاویر': 'assets/images/tiles/gallery.png',
-    'مجله دیجیتال': 'assets/images/tiles/magazine.png',
-    'روزنامه دیواری': 'assets/images/tiles/newspaper.png',
-    'کلاس آنلاین': 'assets/images/tiles/online.png',
-    'فرهنگی': 'assets/images/tiles/cultural.png',
-    'ورزشی': 'assets/images/tiles/sports.png',
-    'بسیج و پرورشی': 'assets/images/tiles/parvareshi.png',
-    'انجمن‌ها': 'assets/images/tiles/anjoman.png',
-    'پادکست': 'assets/images/tiles/podcast.png',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -70,19 +32,19 @@ class HomeScreen extends StatelessWidget {
 
     return CustomScrollView(
       slivers: [
+        // بخش بالایی: جایگاه‌های بنر و اسلایدرها
         SliverToBoxAdapter(
           child: FutureBuilder<dynamic>(
             future: bannerService.groupedBanners(),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              if (!snapshot.hasData) {
                 return const SizedBox(
                   height: 160,
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
               final data = snapshot.data as Map<String, dynamic>? ?? {};
-              final circle1 = data['circle_1'] ?? []
-;
+              final circle1 = data['circle_1'] ?? [];
               final circle2 = data['circle_2'] ?? [];
               final circle3 = data['circle_3'] ?? [];
               final rect1 = data['rectangle_1'] ?? [];
@@ -112,19 +74,20 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
+        
+        // بخش پایینی: شبکه کارت‌های ماژول‌ها با استانداردهای بصری یکپارچه و تمیز
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           sliver: SliverGrid.count(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10.0,
-            mainAxisSpacing: 10.0,
-            childAspectRatio: 0.80,
+            crossAxisCount: 2,
+            crossAxisSpacing: 12.0,
+            mainAxisSpacing: 12.0,
+            childAspectRatio: 1.15,
             children: [
               for (final (icon, title, page) in _sections(apiClient))
                 Builder(
                   builder: (context) {
-                    final bool isComingSoon = _comingSoon.contains(title);
-                    final String? tileAsset = _tileAssets[title];
+                    final isOnlineClass = (title == 'کلاس آنلاین');
                     return Container(
                       decoration: BoxDecoration(
                         color: theme.cardColor,
@@ -147,11 +110,11 @@ class HomeScreen extends StatelessWidget {
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: () {
-                              if (isComingSoon) {
+                              if (isOnlineClass) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('ماژول «$title» در فاز دوم پروژه هاتف فعال خواهد شد'),
-                                    duration: const Duration(seconds: 3),
+                                  const SnackBar(
+                                    content: Text('ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
+                                    duration: Duration(seconds: 3),
                                   ),
                                 );
                               } else {
@@ -166,57 +129,33 @@ class HomeScreen extends StatelessWidget {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Opacity(
-                                        opacity: isComingSoon ? 0.45 : 1.0,
-                                        child: tileAsset == null
-                                            ? Icon(icon,
-                                                size: 42,
-                                                color: theme.colorScheme.primary,
-                                              )
-                                            : Image.asset(
-                                                tileAsset,
-                                                width: 64,
-                                                height: 64,
-                                                fit: BoxFit.contain,
-                                                filterQuality: FilterQuality.medium,
-                                                errorBuilder: (
-                                                  BuildContext context,
-                                                  Object error,
-                                                  StackTrace? stack,
-                                                ) =>
-                                                    Icon(
-                                                  icon,
-                                                  size: 42,
-                                                  color: theme.colorScheme.primary,
-                                                ),
-                                              ),
+                                      Icon(
+                                        icon,
+                                        size: 42,
+                                        color: isOnlineClass 
+                                            ? theme.colorScheme.primary.withOpacity(0.5) 
+                                            : theme.colorScheme.primary,
                                       ),
-                                      const SizedBox(height: 8),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                                        child: Text(
-                                          title,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall?.copyWith(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.bold,
-                                            color: isComingSoon
-                                                ? theme.textTheme.bodySmall?.color?.withOpacity(0.6)
-                                                : null,
-                                          ),
-                                          textAlign: TextAlign.center,
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        title,
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: isOnlineClass 
+                                              ? theme.textTheme.titleMedium?.color?.withOpacity(0.6)
+                                              : null,
                                         ),
+                                        textAlign: TextAlign.center,
                                       ),
                                     ],
                                   ),
                                 ),
-                                if (isComingSoon)
+                                if (isOnlineClass)
                                   Positioned(
-                                    top: 8,
-                                    right: 8,
+                                    top: 10,
+                                    right: 10,
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: theme.colorScheme.secondary.withOpacity(0.85),
                                         borderRadius: BorderRadius.circular(10),
@@ -225,7 +164,7 @@ class HomeScreen extends StatelessWidget {
                                         'به‌زودی',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9.5,
+                                          fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),

@@ -1,7 +1,7 @@
 name: hatef_mobile
 description: Hatef school app (Faz4mad01) - Phase 4 navigation and announcements.
 publish_to: "none"
-version: 1.1.0+3
+version: 0.8.0
 environment:
   sdk: ">=3.0.0 <4.0.0"
 dependencies:
@@ -13,10 +13,12 @@ dependencies:
   flutter_secure_storage: ^9.0.0
   cached_network_image: ^3.3.1
   url_launcher: ^6.2.4
-  share_plus: ^7.2.2
   image_picker: ^1.1.2
   file_picker: ^8.0.0
   table_calendar: ^3.1.2
+  shamsi_date: ^1.1.0
+  persian_datetime_picker: ^3.2.0
+  audioplayers: ^6.0.0
   
   # اضافه‌شده برای Offline-First
   drift: ^2.14.1
@@ -25,8 +27,6 @@ dependencies:
   path_provider: ^2.1.1
   path: ^1.8.3
   uuid: ^4.2.1
-  shamsi_date: ^1.0.0
-  audioplayers: ^6.0.0
 
 dev_dependencies:
   flutter_test:
@@ -38,19 +38,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/landing_bg.webp
-    - assets/images/hatef_logo.webp
     - assets/images/logo.webp
     - assets/images/photo_1792589527432.webp
     - assets/images/photo_1794316263650.webp
     - assets/images/photo_1794342306279.webp
     - assets/images/urgent_news.webp
-    - assets/images/banners/
-    - assets/images/landing_scene.webp
-    - assets/images/logo_transparent.png
-    - assets/images/school_logo.png
-    - assets/images/tiles/
-  fonts:
-    - family: Vazirmatn
-      fonts:
-        - asset: assets/fonts/Vazirmatn-Regular.ttf

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
-import '../../widgets/shell_router.dart';
 
 
 class DigitalMagazineScreen extends StatefulWidget {
@@ -24,7 +23,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
 
   Future<void> _fetchMagazines() async {
     try {
-      final response = await ApiClient.instance.get('/api/v1/magazines/', auth: true);
+      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
       if (!mounted) return;
       
       setState(() {
@@ -49,7 +48,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: ShellRouter.insideShell(context) ? null : AppBar(
+      appBar: AppBar(
         title: const Text('نشریه دیجیتال'),
         // اصلاح مورد 1: استفاده از MainAxisAlignment.spaceBetween به جای between نامعتبر
         actions: [
