@@ -53,6 +53,13 @@ class ApiClient {
     tenantId ??= 'hatef';
   }
 
+  static Future<void> clearSession() async {
+    token = null;
+    await _storage.delete(key: 'access_token');
+    await _storage.delete(key: 'auth_token');
+    await _storage.delete(key: 'refresh_token');
+  }
+
   Future<String?> getToken() async {
     if (token == null) {
       try {
