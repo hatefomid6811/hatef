@@ -39,6 +39,9 @@ class ApiClient {
   static bool _storageInitialized = false;
   static String? token;
 
+  /// نمونهٔ مشترک کلاینت برای کدهایی که با `ApiClient.instance` کار می‌کنند.
+  static final ApiClientInstance instance = ApiClientInstance();
+
   /// هر بار که مدرسهٔ فعال عوض شود (ورود، اسکن، تغییر دستی) خبر می‌دهد.
   /// صفحه‌هایی که داده‌شان وابسته به مدرسه است با شنیدن این نوتیفایر خود را
   /// بی‌اعتبار می‌کنند.
@@ -98,6 +101,26 @@ class ApiClient {
       _storageInitialized = true;
     }
   }
+
+  /// ذخیرهٔ توکن نشست (حافظه + حافظهٔ امن).
+  static Future<void> setToken(String? value, {bool persist = true}) async {
+    token = value;
+    _storageInitialized = true;
+    if (!persist) return;
+    try {
+      if (value == null || value.isEmpty) {
+        await _storage.delete(key: "auth_token");
+      } else {
+        await _storage.write(key: "auth_token", value: value);
+      }
+    } catch (_) {
+      // Storage may be unavailable; the in-memory token stays valid.
+    }
+  }
+
+  /// حذف توکن از حافظه (و در صورت persist از حافظهٔ امن).
+  static Future<void> clearToken({bool persist = true}) =>
+      setToken(null, persist: persist);
 
   /// خواندن توکن نشست از حافظهٔ امن (برای درخواست‌های Multipart دستی).
   static Future<String?> getToken() async {
@@ -244,11 +267,16 @@ class ApiClient {
     );
   }
 
-  static Future<dynamic> get(String path, {bool auth = true}) async {
+  static Future<dynamic> get(
+    String path, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) async {
     await init();
     final response = await _client.get(
-      _uri(path),
-      headers: _headers(auth: auth),
+      _uri(path, query: query),
+      headers: <String, String>{..._headers(auth: auth), ...?headers},
     );
     return _decodeResponse(response);
   }
@@ -257,10 +285,11 @@ class ApiClient {
     String path,
     Map<String, dynamic> data, {
     bool auth = true,
+    Map<String, dynamic>? query,
   }) async {
     await init();
     final response = await _client.post(
-      _uri(path),
+      _uri(path, query: query),
       headers: _headers(auth: auth),
       body: jsonEncode(data),
     );
@@ -272,69 +301,123 @@ class ApiClient {
   static Future<http.Response> put(
     String path, {
     Map<String, dynamic>? body,
+    bool auth = true,
   }) async {
     await init();
     return _client.put(
       _uri(path),
-      headers: _headers(),
+      headers: _headers(auth: auth),
       body: jsonEncode(body ?? const <String, dynamic>{}),
     );
   }
 
-  static Future<http.Response> delete(String path) async {
+  static Future<http.Response> delete(
+    String path, {
+    Map<String, dynamic>? data,
+    bool auth = true,
+  }) async {
     await init();
-    return _client.delete(_uri(path), headers: _headers());
+    return _client.delete(
+      _uri(path),
+      headers: _headers(auth: auth),
+      body: data == null ? null : jsonEncode(data),
+    );
   }
 
   /// درخواست ایدمپوتنت (POST/PUT/DELETE) با کلید یکتا برای صف آفلاین.
   static Future<dynamic> requestWithIdempotency({
     required String endpoint,
     required String method,
-    required Map<String, dynamic> data,
-    required String idempotencyKey,
+    Map<String, dynamic>? data,
+    String? idempotencyKey,
   }) async {
     await init();
     final headers = _headers(idempotencyKey: idempotencyKey);
     final url = _uri(endpoint);
+    final body = jsonEncode(data ?? const <String, dynamic>{});
     http.Response response;
     switch (method.toUpperCase()) {
       case "PUT":
-        response = await _client.put(url, headers: headers, body: jsonEncode(data));
+        response = await _client.put(url, headers: headers, body: body);
         break;
       case "DELETE":
         response =
-            await _client.delete(url, headers: headers, body: jsonEncode(data));
+            await _client.delete(url, headers: headers, body: body);
         break;
       case "POST":
       default:
         response =
-            await _client.post(url, headers: headers, body: jsonEncode(data));
+            await _client.post(url, headers: headers, body: body);
         break;
     }
     return _decodeResponse(response);
   }
 
-  /// Submit a public subscription or advertisement request.
+  /// ثبت عمومی درخواست اشتراک یا آگهی (همهٔ فیلدهای اختیاری پشتیبانی می‌شوند).
   static Future<bool> submitSubscriptionRequest({
-    required String applicantName,
-    required String nationalId,
-    required String mobile,
-    required String schoolName,
-    required String kind,
+    Map<String, dynamic>? payload,
+    String? applicantType,
+    String? applicantName,
+    String? nationalId,
+    String? nationalCode,
+    String? mobile,
+    String? phone,
+    String? schoolName,
+    String? schoolCode,
+    String? kind,
+    String? description,
+    String? details,
+    String? province,
+    String? city,
+    String? planId,
+    String? paymentRef,
+    String? referralCode,
+    String? educationLevel,
+    Object? logo,
   }) async {
+    final data = <String, dynamic>{};
+    if (payload != null) data.addAll(payload);
+
+    void putIf(String key, String? value) {
+      if (value != null && value.trim().isNotEmpty && !data.containsKey(key)) {
+        data[key] = value.trim();
+      }
+    }
+
+    putIf("applicant_type", applicantType);
+    putIf("applicant_name", applicantName);
+    putIf("national_id", nationalId);
+    putIf("national_code", nationalCode ?? nationalId);
+    putIf("mobile", mobile ?? phone);
+    putIf("phone", phone ?? mobile);
+    putIf("school_name", schoolName);
+    putIf("school_code", schoolCode);
+    putIf("kind", kind);
+    putIf("description", description ?? details);
+    putIf("details", details);
+    putIf("province", province);
+    putIf("city", city);
+    putIf("plan_id", planId);
+    putIf("payment_ref", paymentRef);
+    putIf("referral_code", referralCode);
+    putIf("education_level", educationLevel);
+    if (logo != null) data["logo"] = logo;
+
     try {
-      await post(
+      var result = await post(
         "/api/v1/subscription-requests/",
-        {
-          "applicant_name": applicantName,
-          "national_id": nationalId,
-          "mobile": mobile,
-          "school_name": schoolName,
-          "kind": kind,
-        },
+        data,
         auth: false,
       );
-      return true;
+      if (result is Map && result.containsKey("error")) {
+        result = await post(
+          "/api/tenants/register-subscription/",
+          data,
+          auth: false,
+        );
+      }
+      if (result is! Map) return false;
+      return !result.containsKey("error");
     } catch (e) {
       debugPrint("API Error: $e");
       return false;
@@ -396,11 +479,19 @@ class ApiClient {
     return 0;
   }
 
+  /// ارسال Multipart؛ هم `files:` (نقشهٔ فیلد→مسیر/بایت) و هم
+  /// `file:`/`fileFieldKey:`/`bytes:`/`filePath:` را پشتیبانی می‌کند.
   static Future<dynamic> uploadMultipart(
     String path, {
-    Map<String, String> fields = const {},
-    File? file,
+    Map<String, dynamic> fields = const <String, dynamic>{},
+    Map<String, dynamic>? files,
     String fileFieldKey = "file",
+    String? field,
+    dynamic file,
+    Uint8List? bytes,
+    List<int>? byteList,
+    String? filename,
+    String? filePath,
     bool auth = true,
   }) async {
     await init();
@@ -409,21 +500,85 @@ class ApiClient {
         "X-Tenant-ID": _tenantId,
         if (auth && token != null && token!.isNotEmpty)
           "Authorization": "Bearer $token",
-      })
-      ..fields.addAll(fields);
-    if (file != null) {
-      request.files
-          .add(await http.MultipartFile.fromPath(fileFieldKey, file.path));
+      });
+    fields.forEach((key, value) {
+      if (value != null) request.fields[key] = "$value";
+    });
+
+    final key = field ?? fileFieldKey;
+
+    if (bytes != null) {
+      request.files.add(
+          http.MultipartFile.fromBytes(key, bytes, filename: filename ?? key));
+    } else if (byteList != null) {
+      request.files.add(http.MultipartFile.fromBytes(key, byteList,
+          filename: filename ?? key));
+    } else if (filePath != null && filePath.isNotEmpty) {
+      request.files.add(await http.MultipartFile.fromPath(key, filePath));
+    } else if (file != null) {
+      final p = _filePathOf(file);
+      if (p != null && p.isNotEmpty) {
+        request.files.add(await http.MultipartFile.fromPath(key, p));
+      }
     }
-    final streamedResponse = await _client.send(request);
-    return _decodeResponse(await http.Response.fromStream(streamedResponse));
+
+    if (files != null) {
+      for (final entry in files.entries) {
+        final value = entry.value;
+        if (value == null) continue;
+        if (value is String) {
+          if (value.isEmpty) continue;
+          request.files
+              .add(await http.MultipartFile.fromPath(entry.key, value));
+        } else if (value is Uint8List) {
+          request.files.add(http.MultipartFile.fromBytes(entry.key, value,
+              filename: entry.key));
+        } else if (value is List<int>) {
+          request.files.add(http.MultipartFile.fromBytes(entry.key, value,
+              filename: entry.key));
+        } else if (value is List) {
+          for (final item in value) {
+            if (item is String && item.isNotEmpty) {
+              request.files
+                  .add(await http.MultipartFile.fromPath(entry.key, item));
+            }
+          }
+        } else {
+          final p = _filePathOf(value);
+          if (p != null && p.isNotEmpty) {
+            request.files
+                .add(await http.MultipartFile.fromPath(entry.key, p));
+          }
+        }
+      }
+    }
+
+    final streamed = await _client.send(request);
+    return _decodeResponse(await http.Response.fromStream(streamed));
   }
 
-  static Uri _uri(String path) => Uri.parse(
-        path.startsWith("http://") || path.startsWith("https://")
-            ? path
-            : "$_baseUrl${path.startsWith("/") ? path : "/$path"}",
-      );
+  /// مسیر فایل از یک شیء File بدون import کردن dart:io در امضای عمومی.
+  static String? _filePathOf(dynamic file) {
+    try {
+      final dynamic path = (file as dynamic).path;
+      return path is String ? path : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Uri _uri(String path, {Map<String, dynamic>? query}) {
+    final full = path.startsWith("http://") || path.startsWith("https://")
+        ? path
+        : "$_baseUrl${path.startsWith("/") ? path : "/$path"}";
+    final uri = Uri.parse(full);
+    if (query == null || query.isEmpty) return uri;
+    final merged = <String, String>{...uri.queryParameters};
+    query.forEach((key, value) {
+      if (value != null) merged[key] = "$value";
+    });
+    return uri.replace(queryParameters: merged);
+  }
 
   static dynamic _decodeResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -440,6 +595,18 @@ class ApiClient {
 
   static Future<dynamic> getSchoolSkin(String schoolCode) async {
     return await get("/api/v1/tenants/schools/$schoolCode/skin/", auth: false);
+  }
+
+  /// پوستهٔ مدرسه؛ ابتدا مسیر مستأجر و در صورت خطا مسیر قدیمی.
+  static Future<dynamic> schoolSkin(String schoolCode) async {
+    try {
+      final data =
+          await get("/api/v1/tenants/schools/$schoolCode/skin/", auth: false);
+      if (data is Map && data.isNotEmpty) return data;
+    } catch (_) {
+      // مسیر جایگزین پایین امتحان می‌شود.
+    }
+    return get("/schools/$schoolCode/", auth: false);
   }
 }
 
@@ -465,4 +632,176 @@ class ApiException implements Exception {
 
   @override
   String toString() => "ApiException($statusCode): $body";
+}
+
+/// سازگاری با کدهای موجود: نمونه‌ای از کلاینت که همان API استاتیک را
+/// به‌صورت متد نمونه در اختیار می‌گذارد (`ApiClient.instance`).
+class ApiClientInstance extends ApiClient {
+  ApiClientInstance({super.baseUrl, super.tenantId});
+
+  String get baseUrl => ApiClient.baseUrl;
+  String get tenantId => ApiClient.tenantId;
+  String? get token => ApiClient.token;
+  ValueNotifier<String> get tenantChanges => ApiClient.tenantChanges;
+
+  Future<void> init() => ApiClient.init();
+  String? getToken() => ApiClient.getToken();
+  Future<void> setToken(String? value, {bool persist = true}) =>
+      ApiClient.setToken(value, persist: persist);
+  Future<void> clearToken({bool persist = true}) =>
+      ApiClient.clearToken(persist: persist);
+  Future<void> setTenantId(String? value, {bool persist = true}) =>
+      ApiClient.setTenantId(value, persist: persist);
+  Future<void> clearSession() => ApiClient.clearSession();
+  Future<Map<String, String>> headers() => ApiClient.headers();
+
+  Future<List<Map<String, dynamic>>> authorizedSchools() =>
+      ApiClient.authorizedSchools();
+  Future<dynamic> switchTenant(String schoolId) =>
+      ApiClient.switchTenant(schoolId);
+
+  Future<dynamic> requestOtp(String mobile) => ApiClient.requestOtp(mobile);
+  Future<dynamic> verifyOtp(String mobile, String code) =>
+      ApiClient.verifyOtp(mobile, code);
+  Future<dynamic> staffFirstLogin({
+    required String mobile,
+    required String code,
+    String? nationalCode,
+    String? password,
+    String? schoolCode,
+  }) =>
+      ApiClient.staffFirstLogin(
+        mobile: mobile,
+        code: code,
+        nationalCode: nationalCode,
+        password: password,
+        schoolCode: schoolCode,
+      );
+
+  Future<dynamic> get(
+    String path, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) =>
+      ApiClient.get(path, auth: auth, query: query, headers: headers);
+
+  Future<dynamic> post(
+    String path,
+    Map<String, dynamic> data, {
+    bool auth = true,
+    Map<String, dynamic>? query,
+  }) =>
+      ApiClient.post(path, data, auth: auth, query: query);
+
+  Future<http.Response> put(
+    String path, {
+    Map<String, dynamic>? body,
+    bool auth = true,
+  }) =>
+      ApiClient.put(path, body: body, auth: auth);
+
+  Future<http.Response> delete(
+    String path, {
+    Map<String, dynamic>? data,
+    bool auth = true,
+  }) =>
+      ApiClient.delete(path, data: data, auth: auth);
+
+  Future<dynamic> requestWithIdempotency(
+    String endpoint, {
+    String method = "POST",
+    Map<String, dynamic>? data,
+    String? idempotencyKey,
+  }) =>
+      ApiClient.requestWithIdempotency(
+        endpoint,
+        method: method,
+        data: data,
+        idempotencyKey: idempotencyKey,
+      );
+
+  Future<bool> submitSubscriptionRequest({
+    Map<String, dynamic>? payload,
+    String? applicantType,
+    String? applicantName,
+    String? nationalId,
+    String? nationalCode,
+    String? mobile,
+    String? phone,
+    String? schoolName,
+    String? schoolCode,
+    String? kind,
+    String? description,
+    String? details,
+    String? province,
+    String? city,
+    String? planId,
+    String? paymentRef,
+    String? referralCode,
+    String? educationLevel,
+    Object? logo,
+  }) =>
+      ApiClient.submitSubscriptionRequest(
+        payload: payload,
+        applicantType: applicantType,
+        applicantName: applicantName,
+        nationalId: nationalId,
+        nationalCode: nationalCode,
+        mobile: mobile,
+        phone: phone,
+        schoolName: schoolName,
+        schoolCode: schoolCode,
+        kind: kind,
+        description: description,
+        details: details,
+        province: province,
+        city: city,
+        planId: planId,
+        paymentRef: paymentRef,
+        referralCode: referralCode,
+        educationLevel: educationLevel,
+        logo: logo,
+      );
+
+  Future<Map<String, dynamic>?> getActiveUrgentNews() =>
+      ApiClient.getActiveUrgentNews();
+  Future<Map<String, dynamic>> publishUrgentNews(String body) =>
+      ApiClient.publishUrgentNews(body);
+  Future<UnreadUrgentNews> getUnreadUrgentNews() =>
+      ApiClient.getUnreadUrgentNews();
+  Future<int> markUrgentNewsAsRead({List<int>? ids}) =>
+      ApiClient.markUrgentNewsAsRead(ids: ids);
+
+  Future<dynamic> uploadMultipart(
+    String path, {
+    Map<String, dynamic> fields = const <String, dynamic>{},
+    Map<String, dynamic>? files,
+    String fileFieldKey = "file",
+    String? field,
+    dynamic file,
+    Uint8List? bytes,
+    List<int>? byteList,
+    String? filename,
+    String? filePath,
+    bool auth = true,
+  }) =>
+      ApiClient.uploadMultipart(
+        path,
+        fields: fields,
+        files: files,
+        fileFieldKey: fileFieldKey,
+        field: field,
+        file: file,
+        bytes: bytes,
+        byteList: byteList,
+        filename: filename,
+        filePath: filePath,
+        auth: auth,
+      );
+
+  Future<dynamic> getSchoolSkin(String schoolCode) =>
+      ApiClient.getSchoolSkin(schoolCode);
+  Future<dynamic> schoolSkin(String schoolCode) =>
+      ApiClient.schoolSkin(schoolCode);
 }

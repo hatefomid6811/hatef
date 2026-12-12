@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api_client.dart';
+
 /// پیکربندی اتصال — مقادیر به‌صورت خودکار از پروژه استخراج شده‌اند.
 /// در صورت نیاز دستی اصلاح کنید.
 class ManagerPopupHttpConfig {
-  static const String baseUrl = 'https://CHANGE-ME.example.com';
+  static String get baseUrl => ApiClient.baseUrl;
   static const String tokenKey = 'access_token';
   static const String authHeader = 'Authorization';
   static const String authPrefix = 'Bearer ';
