@@ -14,7 +14,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        Provider<ApiClient>(create: (_) => ApiClient),
+        Provider<ApiClient>(create: (_) => ApiClient()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()..restore()),
       ],
       child: const HatefApp(),
