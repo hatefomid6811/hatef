@@ -1,80 +1,50 @@
-import 'dart:convert';
 import 'dart:io';
-
-import 'package:http/http.dart' as http;
 
 import 'api_client.dart';
 
-/// سرویس بارگذاری محتوای ماژول‌های رسانه (گالری، نشریه دیجیتال، روزنامه دیواری، پادکست).
+/// سرویس ارسال محتوای ماژول‌های رسانه‌ای (گالری، نشریه، روزنامه دیواری، پادکست).
 ///
-/// این سرویس روی همان زیرساخت احراز هویت [ApiClient] سوار می‌شود
-/// (هدرهای `X-Tenant-ID` و `Authorization: Bearer ...`) و درخواست را به صورت
-/// `multipart/form-data` ارسال می‌کند؛ چون ممکن است بیش از یک فایل (صفحات نشریه)
-/// همراه درخواست باشد، از `http.MultipartRequest` مستقیم استفاده می‌کنیم.
+/// همهٔ درخواست‌ها از طریق [ApiClient] و با هدرهای استاندارد هاتف
+/// (شامل `X-Tenant-ID` و توکن نشست) ارسال می‌شوند.
 class CounselingApiService {
   const CounselingApiService();
 
-  /// ارسال محتوای یک ماژول به سرور.
+  /// ارسال یک محتوا همراه با فایل اصلی و (اختیاری) چند فایل پیوست.
   ///
-  /// - [endpoint] مسیر نسبی یا کامل API (مثلاً `/api/v1/media/galleries/`).
-  /// - [fields] فیلدهای متنی فرم.
-  /// - [file] فایل اصلی (تصویر یا صوت).
-  /// - [multipleFiles] چند فایل (صفحات نشریه دیجیتال).
-  /// - [idempotencyKey] کلید یکتای جلوگیری از ثبت تکراری.
+  /// [endpoint] مسیر نسبی API است، مثلاً `/api/v1/media/galleries/`.
   Future<dynamic> submitModuleContent({
     required String endpoint,
-    Map<String, dynamic> fields = const {},
+    required Map<String, dynamic> fields,
     File? file,
     List<File>? multipleFiles,
+    String fileFieldKey = 'file',
     String? idempotencyKey,
   }) async {
-    await ApiClient.init();
-    final token = await ApiClient.getToken();
+    final Map<String, String> stringFields = <String, String>{
+      for (final MapEntry<String, dynamic> e in fields.entries)
+        e.key: e.value?.toString() ?? '',
+    };
 
-    final uri = Uri.parse(
-      endpoint.startsWith('http://') || endpoint.startsWith('https://')
-          ? endpoint
-          : '${ApiClient.baseUrl}${endpoint.startsWith('/') ? '' : '/'}$endpoint',
+    dynamic last;
+    // فایل اصلی
+    last = await ApiClient.uploadMultipart(
+      endpoint,
+      fields: stringFields,
+      file: file,
+      fileFieldKey: fileFieldKey,
     );
 
-    final request = http.MultipartRequest('POST', uri)
-      ..headers.addAll(<String, String>{
-        'X-Tenant-ID': ApiClient.tenantId,
-        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
-          'X-Idempotency-Key': idempotencyKey,
-      })
-      ..fields.addAll(<String, String>{
-        for (final entry in fields.entries)
-          entry.key: entry.value?.toString() ?? '',
-      });
-
-    if (file != null) {
-      request.files.add(await http.MultipartFile.fromPath('file', file.path));
-    }
-
+    // پیوست‌های اضافی (در صورت وجود) با همان کلید فایل ارسال می‌شوند.
     if (multipleFiles != null) {
-      for (final item in multipleFiles) {
-        request.files
-            .add(await http.MultipartFile.fromPath('files', item.path));
+      for (final File f in multipleFiles) {
+        last = await ApiClient.uploadMultipart(
+          endpoint,
+          fields: stringFields,
+          file: f,
+          fileFieldKey: fileFieldKey,
+        );
       }
     }
-
-    final streamed = await http.Client().send(request);
-    final response = await http.Response.fromStream(streamed);
-    final body = response.bodyBytes.isEmpty
-        ? ''
-        : utf8.decode(response.bodyBytes, allowMalformed: true);
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (body.isEmpty) return null;
-      try {
-        return jsonDecode(body);
-      } catch (_) {
-        return body;
-      }
-    }
-
-    throw ApiException(response.statusCode, body);
+    return last;
   }
 }

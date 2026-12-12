@@ -1,83 +1,55 @@
 import 'package:flutter/material.dart';
 
-/// مدیر پاپ‌آپ‌های سراسری هاتف.
+/// مدیر پاپ‌آپ‌های سادهٔ روی صفحه (تأیید/اطلاع‌رسانی).
 ///
-/// همهٔ دیالوگ‌های تأییدی/اطلاع‌رسانی که باید بالای همهٔ لایه‌ها نمایش داده شوند
-/// از این کلاس عبور می‌کنند تا ظاهر یکسان، گوشه‌های گرد، فونت فارسی و رفتار
-/// یکسان در حالت روشن/تیره تضمین شود.
+/// این کلاس فقط یک لایهٔ نازک روی `showDialog` است تا صفحه‌ها بدون
+/// درگیر شدن با جزئیات UI، پاپ‌آپ استاندارد هاتف را صدا بزنند.
 class OverlayPopupManager {
   const OverlayPopupManager._();
 
-  /// نمایش یک پاپ‌آپ هشدار/تأیید مدیریتی.
-  ///
-  /// اگر [onConfirm] داده شود، دکمهٔ تأیید نمایش داده می‌شود و پس از اجرای آن
-  /// دیالوگ بسته می‌شود؛ در غیر این صورت تنها دکمهٔ «متوجه شدم» نشان داده می‌شود.
-  static Future<void> showManagerAlertPopup({
+  /// پاپ‌آپ تأیید با دکمهٔ اصلی و اختیاری «انصراف».
+  static Future<bool> showManagerAlertPopup({
     required BuildContext context,
     required String title,
     required String message,
-    String confirmButtonText = 'تأیید',
-    String cancelButtonText = 'انصراف',
-    VoidCallback? onConfirm,
-    VoidCallback? onCancel,
-    bool barrierDismissible = true,
+    String confirmButtonText = 'متوجه شدم',
+    String? cancelButtonText,
+    Color? confirmColor,
+    Future<void> Function()? onConfirm,
   }) async {
-    if (!context.mounted) return;
-
-    final ThemeData theme = Theme.of(context);
-
-    await showDialog<void>(
+    final bool? result = await showDialog<bool>(
       context: context,
-      barrierDismissible: barrierDismissible,
+      barrierDismissible: true,
       builder: (BuildContext dialogContext) {
+        final ThemeData theme = Theme.of(dialogContext);
         return Directionality(
           textDirection: TextDirection.rtl,
           child: AlertDialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
             ),
-            titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            title: Row(
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ],
+            title: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             content: Text(
               message,
-              style: const TextStyle(fontSize: 14, height: 1.7),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
             ),
-            actions: [
-              if (onConfirm != null)
+            actionsAlignment: MainAxisAlignment.center,
+            actions: <Widget>[
+              if (cancelButtonText != null)
                 TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                    onCancel?.call();
-                  },
-                  child: Text(
-                    cancelButtonText,
-                    style: TextStyle(color: theme.hintColor),
-                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(cancelButtonText),
                 ),
               FilledButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  onConfirm?.call();
-                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: confirmColor ?? theme.colorScheme.primary,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(confirmButtonText),
               ),
             ],
@@ -85,5 +57,10 @@ class OverlayPopupManager {
         );
       },
     );
+
+    if (result == true && onConfirm != null) {
+      await onConfirm();
+    }
+    return result == true;
   }
 }
