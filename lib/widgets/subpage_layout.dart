@@ -69,6 +69,7 @@ class SubpageLayout extends StatefulWidget {
     this.physics,
     this.emptyState,
     this.showAppBar = true,
+    this.header,
   })  : assert(
           body != null || tabs.length > 0,
           'Either body or at least one tab must be provided.',
@@ -99,6 +100,12 @@ class SubpageLayout extends StatefulWidget {
   /// وقتی این صفحه داخل [PersistentShell] رندر می‌شود، هدر ثابت مدرسه از
   /// پوسته می‌آید و نوار عنوان داخلی باید خاموش باشد تا هدر تکراری نسازیم.
   final bool showAppBar;
+
+  /// ویجت اختیاری بالای نوار تب‌ها.
+  ///
+  /// وقتی صفحه داخل [PersistentShell] رندر می‌شود و [showAppBar] خاموش است،
+  /// این slot جای نوار عنوان صفحه را می‌گیرد (عنوان + شمارنده و ...).
+  final Widget? header;
 
   /// عنوان اصلی صفحه.
   final String title;
@@ -284,6 +291,7 @@ class _SubpageLayoutState extends State<SubpageLayout> {
         bottom: widget.safeAreaBottom,
         child: Column(
           children: <Widget>[
+            if (widget.header != null) widget.header!,
             if (_hasTabs) _buildTabs(context),
             Expanded(
               child: _buildMainContent(context),
@@ -372,31 +380,33 @@ class _SubpageLayoutState extends State<SubpageLayout> {
             ),
           ),
         ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: List<Widget>.generate(
-              widget.tabs.length,
-              (int index) {
-                final SubpageTab tab = widget.tabs[index];
-                final bool selected =
-                    index == _selectedTabIndex;
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: List<Widget>.generate(
+                widget.tabs.length,
+                (int index) {
+                  final SubpageTab tab = widget.tabs[index];
+                  final bool selected = index == _selectedTabIndex;
 
-                return Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    end: index == widget.tabs.length - 1
-                        ? 0
-                        : AppUiStandards.space8,
-                  ),
-                  child: _SubpageTabButton(
-                    tab: tab,
-                    selected: selected,
-                    reduceMotion: _shouldReduceMotion(context),
-                    onPressed: () => _selectTab(index),
-                  ),
-                );
-              },
+                  return Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      end: index == widget.tabs.length - 1
+                          ? 0
+                          : AppUiStandards.space8,
+                    ),
+                    child: _SubpageTabButton(
+                      tab: tab,
+                      selected: selected,
+                      reduceMotion: _shouldReduceMotion(context),
+                      onPressed: () => _selectTab(index),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 // ============================================================================
 // فایل: hatef_mobile/lib/modules/announcements/announcements_screen.dart
-// صفحهٔ «اعلانات و اخبار» با پنج تب، تاریخ شمسی، پاپ‌آپ جزئیات و بنر پایین.
+// صفحهٔ «اعلانات و اخبار»: عنوان صفحه، پنج تب راست‌به‌چپ، کارت‌های قالب‌دار،
+// تاریخ شمسی، نوار «فوری اورژانسی»، پاپ‌آپ جزئیات، رسید خواندن و بنر پایین.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -22,6 +23,73 @@ const Map<String, String> kAnnouncementCategoryTags = <String, String>{
   'extracurricular': 'رویدادهای آموزشی',
 };
 
+/// رنگ و آیکون هر دسته؛ برای چیپ دسته روی کارت‌ها.
+const Map<String, IconData> _kCategoryIcons = <String, IconData>{
+  'educational': Icons.school_outlined,
+  'administrative': Icons.campaign_outlined,
+  'financial': Icons.receipt_long_outlined,
+  'extracurricular': Icons.event_available_outlined,
+};
+
+/// آیتم‌های نمونهٔ هر تب.
+///
+/// این آیتم‌ها فقط زمانی نمایش داده می‌شوند که سرور برای آن دسته هیچ اطلاعیه‌ای
+/// نداشته باشد؛ هدف، نمایش قالب و ساختار کارت به مستأجر تازه است. با ثبت اولین
+/// اطلاعیهٔ واقعی در همان دسته، نمونه‌ها خودکار کنار می‌روند.
+const Map<String, List<Map<String, String>>> _kSampleItems =
+    <String, List<Map<String, String>>>{
+  'educational': <Map<String, String>>[
+    <String, String>{
+      'title': 'آغاز ثبت‌نام کلاس‌های تقویتی ترم دوم',
+      'body':
+          'ثبت‌نام از ۲۵ آذر تا ۵ دی در دفتر مدرسه انجام می‌شود. ظرفیت هر کلاس محدود است.',
+      'date': '1405/09/20',
+    },
+    <String, String>{
+      'title': 'برنامهٔ آزمون‌های میان‌ترم',
+      'body':
+          'جدول کامل آزمون‌ها روی تابلوی اعلانات مدرسه نصب شد و در همین صفحه نیز منتشر می‌شود.',
+      'date': '1405/09/14',
+    },
+  ],
+  'administrative': <Map<String, String>>[
+    <String, String>{
+      'title': 'تغییر ساعت شروع کلاس‌ها در هفتهٔ آینده',
+      'body':
+          'از شنبهٔ هفتهٔ آینده ساعت شروع کلاس‌ها ۷:۳۰ خواهد بود. لطفاً برنامهٔ سرویس را هماهنگ کنید.',
+      'date': '1405/09/18',
+    },
+    <String, String>{
+      'title': 'جلسهٔ عمومی اولیا و مربیان',
+      'body':
+          'جلسهٔ اولیا روز پنجشنبه ساعت ۱۶ در سالن اجتماعات برگزار می‌شود؛ حضور اولیا ضروری است.',
+      'date': '1405/09/11',
+    },
+  ],
+  'financial': <Map<String, String>>[
+    <String, String>{
+      'title': 'مهلت پرداخت شهریهٔ ترم جاری',
+      'body':
+          'مهلت پرداخت تا پایان آذر ماه است. امکان پرداخت اقساطی از طریق پنل اولیا فراهم شده است.',
+      'date': '1405/09/16',
+    },
+  ],
+  'extracurricular': <Map<String, String>>[
+    <String, String>{
+      'title': 'اردوی علمی بازدید از پژوهشگاه',
+      'body':
+          'اردوی پایه‌های هشتم و نهم روز سه‌شنبه برگزار می‌شود. رضایت‌نامهٔ اولیا الزامی است.',
+      'date': '1405/09/19',
+    },
+    <String, String>{
+      'title': 'کارگاه رباتیک — ثبت‌نام آزاد',
+      'body':
+          'کارگاه رباتیک روزهای دوشنبه ساعت ۱۴ در آزمایشگاه برگزار می‌شود؛ ثبت‌نام آزاد است.',
+      'date': '1405/09/08',
+    },
+  ],
+};
+
 class AnnouncementItem {
   final int id;
   final String title;
@@ -34,6 +102,9 @@ class AnnouncementItem {
   final int readCount;
   final String? publishedAt;
 
+  /// آیتم نمونهٔ محلی (بدون رکورد سرور) برای نمایش قالب.
+  final bool isSample;
+
   AnnouncementItem({
     required this.id,
     required this.title,
@@ -45,6 +116,7 @@ class AnnouncementItem {
     this.isRead = false,
     this.readCount = 0,
     this.publishedAt,
+    this.isSample = false,
   });
 
   factory AnnouncementItem.fromJson(Map<String, dynamic> json) {
@@ -68,6 +140,20 @@ class AnnouncementItem {
     );
   }
 
+  /// آیتم نمونهٔ محلی برای یک دسته.
+  factory AnnouncementItem.sample(String tag, Map<String, String> raw) {
+    return AnnouncementItem(
+      id: 0,
+      title: raw['title'] ?? '',
+      body: raw['body'] ?? '',
+      kind: 'news',
+      categoryTag: tag,
+      isPinned: false,
+      publishedAt: raw['date'],
+      isSample: true,
+    );
+  }
+
   /// تاریخ شمسی خوانا؛ اگر مقدار سرور کوتاه یا نامعتبر بود، رشتهٔ خام برمی‌گردد.
   String get publishedAtShamsi {
     final String? raw = publishedAt;
@@ -80,6 +166,39 @@ class AnnouncementItem {
     final f = jalali.formatter;
     return '${f.yyyy}/${f.mm}/${f.dd}';
   }
+}
+
+/// تبدیل ارقام لاتین تاریخ به ارقام فارسی.
+String faDigits(String input) {
+  const List<String> latin = <String>[
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+  ];
+  const List<String> persian = <String>[
+    '۰',
+    '۱',
+    '۲',
+    '۳',
+    '۴',
+    '۵',
+    '۶',
+    '۷',
+    '۸',
+    '۹',
+  ];
+  String out = input;
+  for (int i = 0; i < latin.length; i++) {
+    out = out.replaceAll(latin[i], persian[i]);
+  }
+  return out;
 }
 
 class AnnouncementsScreen extends StatefulWidget {
@@ -138,6 +257,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     }
   }
 
+  /// آیتم‌های واقعی یک دسته؛ اگر خالی بود، نمونه‌های همان دسته.
   List<AnnouncementItem> _itemsForTag(String tag) {
     final List<AnnouncementItem> source = tag == 'all'
         ? _announcements
@@ -152,7 +272,23 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       final String db = b.publishedAt ?? '';
       return db.compareTo(da);
     });
-    return sorted;
+
+    if (sorted.isNotEmpty) return sorted;
+
+    if (tag == 'all') {
+      return _kSampleItems.entries
+          .expand((MapEntry<String, List<Map<String, String>>> entry) => entry
+              .value
+              .map((Map<String, String> raw) =>
+                  AnnouncementItem.sample(entry.key, raw)))
+          .toList();
+    }
+
+    final List<Map<String, String>>? samples = _kSampleItems[tag];
+    if (samples == null) return <AnnouncementItem>[];
+    return samples
+        .map((Map<String, String> raw) => AnnouncementItem.sample(tag, raw))
+        .toList();
   }
 
   Future<void> _sendReadReceipt(AnnouncementItem item) async {
@@ -168,7 +304,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   Future<void> _showDetailPopup(AnnouncementItem item) async {
-    if (item.isEmergency && !item.isRead) {
+    if (item.isEmergency && !item.isRead && !item.isSample) {
       await _sendReadReceipt(item);
       if (!mounted) return;
       setState(() {
@@ -197,8 +333,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       title: item.title,
       message: <String>[
         if (item.publishedAtShamsi.isNotEmpty)
-          'تاریخ انتشار: ${item.publishedAtShamsi}',
+          'تاریخ انتشار: ${faDigits(item.publishedAtShamsi)}',
         if (item.body.trim().isNotEmpty) item.body.trim(),
+        if (item.isSample)
+          'این یک نمونهٔ نمایشی است؛ با ثبت اولین اطلاعیهٔ واقعی در این دسته، جای آن را می‌گیرد.',
       ].join('\n\n'),
       confirmButtonText: 'بستن',
     );
@@ -226,6 +364,63 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     }
   }
 
+  /// عنوان صفحه؛ چون داخل پوسته هدر مدرسه نمایش داده می‌شود، این نوار
+  /// عنوانِ خودِ صفحه است و دکمهٔ بازگشت ندارد.
+  Widget _buildPageTitle(ThemeData theme) {
+    final ColorScheme colors = theme.colorScheme;
+    final int total = _announcements.length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppUiStandards.pageHorizontalPadding,
+        AppUiStandards.space12,
+        AppUiStandards.pageHorizontalPadding,
+        AppUiStandards.space8,
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 4,
+            height: 24,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: AppUiStandards.space8),
+          Expanded(
+            child: Text(
+              'اعلانات و اخبار',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+          if (total > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: colors.primary.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '${faDigits(total.toString())} مورد',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmergencyBar(ThemeData theme) {
     final List<AnnouncementItem> urgent = _announcements
         .where((AnnouncementItem item) => item.isEmergency)
@@ -236,7 +431,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppUiStandards.pageHorizontalPadding,
-        AppUiStandards.space12,
+        AppUiStandards.space8,
         AppUiStandards.pageHorizontalPadding,
         0,
       ),
@@ -266,7 +461,201 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: theme.colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// کارت یک اطلاعیه، هم‌قالب با طرح تأییدشده.
+  Widget _buildCard(AnnouncementItem item, ThemeData theme) {
+    final ColorScheme colors = theme.colorScheme;
+    final Color accent = _colorForKind(item.kind, colors);
+    final String categoryLabel =
+        kAnnouncementCategoryTags[item.categoryTag] ?? 'اطلاعیه';
+
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
+        onTap: () => _showDetailPopup(item),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
+            border: Border.all(
+              color: colors.outlineVariant.withOpacity(0.55),
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // نوار رنگی سمت راست کارت.
+                Container(
+                  width: 5,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topEnd: Radius.circular(AppUiStandards.cardRadius),
+                      bottomEnd: Radius.circular(AppUiStandards.cardRadius),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppUiStandards.space12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            // چیپ دسته.
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accent.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(
+                                    _kCategoryIcons[item.categoryTag] ??
+                                        _iconForKind(item.kind),
+                                    size: 13,
+                                    color: accent,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    categoryLabel,
+                                    style: theme.textTheme.labelSmall
+                                        ?.copyWith(
+                                      color: accent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (item.isSample) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'نمونه',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const Spacer(),
+                            if (item.isPinned)
+                              const Icon(
+                                Icons.push_pin,
+                                size: 16,
+                                color: Colors.amber,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppUiStandards.space8),
+                        Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            height: 1.5,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: AppUiStandards.space4),
+                        Text(
+                          item.body,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                            color: colors.onSurfaceVariant,
+                            height: 1.7,
+                          ),
+                        ),
+                        const SizedBox(height: AppUiStandards.space8),
+                        Row(
+                          children: <Widget>[
+                            if (item.publishedAtShamsi.isNotEmpty) ...<Widget>[
+                              Icon(
+                                Icons.calendar_today_rounded,
+                                size: 13,
+                                color: colors.outline,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                faDigits(item.publishedAtShamsi),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.outline,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                            const Spacer(),
+                            if (item.readCount > 0) ...<Widget>[
+                              Icon(
+                                Icons.visibility_outlined,
+                                size: 13,
+                                color: colors.outline,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                faDigits(item.readCount.toString()),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.outline,
+                                ),
+                              ),
+                              const SizedBox(width: AppUiStandards.space8),
+                            ],
+                            Text(
+                              'مشاهده',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_left_rounded,
+                              size: 16,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -302,7 +691,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       child: ListView.separated(
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppUiStandards.pageHorizontalPadding,
-          AppUiStandards.space12,
+          AppUiStandards.space8,
           AppUiStandards.pageHorizontalPadding,
           AppUiStandards.space16,
         ),
@@ -312,96 +701,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         itemCount: items.length,
         separatorBuilder: (_, __) =>
             const SizedBox(height: AppUiStandards.space12),
-        itemBuilder: (BuildContext context, int index) {
-          final AnnouncementItem item = items[index];
-          final Color iconColor = _colorForKind(item.kind, theme.colorScheme);
-
-          return Material(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
-              onTap: () => _showDetailPopup(item),
-              child: Container(
-                padding: const EdgeInsets.all(AppUiStandards.space16),
-                decoration: BoxDecoration(
-                  borderRadius:
-                      BorderRadius.circular(AppUiStandards.cardRadius),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withOpacity(0.6),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: iconColor.withOpacity(0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _iconForKind(item.kind),
-                        color: iconColor,
-                        size: 21,
-                      ),
-                    ),
-                    const SizedBox(width: AppUiStandards.space12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              if (item.isPinned) ...<Widget>[
-                                const Icon(
-                                  Icons.push_pin,
-                                  size: 15,
-                                  color: Colors.amber,
-                                ),
-                                const SizedBox(width: AppUiStandards.space4),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppUiStandards.space4),
-                          Text(
-                            item.body,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              height: 1.6,
-                            ),
-                          ),
-                          if (item.publishedAtShamsi.isNotEmpty) ...<Widget>[
-                            const SizedBox(height: AppUiStandards.space8),
-                            Text(
-                              item.publishedAtShamsi,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+        itemBuilder: (BuildContext context, int index) =>
+            _buildCard(items[index], theme),
       ),
     );
   }
@@ -448,25 +749,31 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   Widget build(BuildContext context) {
     final bool insideShell = ShellRouter.insideShell(context);
+    final ThemeData theme = Theme.of(context);
 
-    return SubpageLayout(
-      title: 'اعلانات و اخبار',
-      showAppBar: !insideShell,
-      showBottomBanner: !insideShell,
-      bottomBannerSlot: 'rectangle_2',
-      initialTabIndex: _selectedTabIndex,
-      onTabChanged: (int index) {
-        setState(() => _selectedTabIndex = index);
-      },
-      tabs: _tabTags
-          .map(
-            (String tag) => SubpageTab(
-              title: kAnnouncementCategoryTags[tag] ?? tag,
-              icon: tag == 'all' ? Icons.apps_rounded : null,
-              child: _buildTabContent(tag),
-            ),
-          )
-          .toList(),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SubpageLayout(
+        title: 'اعلانات و اخبار',
+        showAppBar: !insideShell,
+        showBackButton: false,
+        header: insideShell ? _buildPageTitle(theme) : null,
+        showBottomBanner: !insideShell,
+        bottomBannerSlot: 'rectangle_2',
+        initialTabIndex: _selectedTabIndex,
+        onTabChanged: (int index) {
+          setState(() => _selectedTabIndex = index);
+        },
+        tabs: _tabTags
+            .map(
+              (String tag) => SubpageTab(
+                title: kAnnouncementCategoryTags[tag] ?? tag,
+                icon: tag == 'all' ? Icons.grid_view_rounded : null,
+                child: _buildTabContent(tag),
+              ),
+            )
+            .toList(),
+      ),
     );
   }
 }
