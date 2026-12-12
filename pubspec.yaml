@@ -17,7 +17,6 @@ dependencies:
   file_picker: ^8.0.0
   table_calendar: ^3.1.2
   shamsi_date: ^1.1.0
-  persian_datetime_picker: ^3.0.0
   audioplayers: ^6.0.0
   
   # اضافه‌شده برای Offline-First
