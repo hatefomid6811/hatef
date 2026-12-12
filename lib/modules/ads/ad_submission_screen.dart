@@ -4,8 +4,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart'; // تقویم شمسی
-import 'package:persian_datetime_picker/persian_datetime_picker.dart'
-    show showPersianDatePicker; // انتخابگر تاریخ شمسی
 
 // ۱. صفحه اصلی ثبت آگهی و اسلایدر پویا (مدیریت سوپرادمین)
 class AdSubmissionScreen extends StatefulWidget {
@@ -190,6 +188,15 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
     );
   }
 
+  Future<Jalali?> _pickJalaliDate(BuildContext context) {
+    return showModalBottomSheet<Jalali>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _JalaliDatePickerSheet(initial: _selectedJalaliDate),
+    );
+  }
+
   // پنجره شناور دوم: جزئیات، محدوده، جایگاه و تاریخ نشر شمسی
   Widget _buildStepTwo() {
     final dateFormatter = _selectedJalaliDate.formatter;
@@ -227,12 +234,7 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
             TextButton(
               onPressed: () async {
                 // استفاده از دیالوگ انتخاب تقویم شمسی
-                Jalali? picked = await showPersianDatePicker(
-                  context: context,
-                  initialDate: _selectedJalaliDate,
-                  firstDate: Jalali(1400, 1, 1),
-                  lastDate: Jalali(1410, 12, 29),
-                );
+                final Jalali? picked = await _pickJalaliDate(context);
                 if (picked != null) {
                   setState(() => _selectedJalaliDate = picked);
                 }
@@ -348,6 +350,216 @@ class _AdSubmissionFlowModalState extends State<AdSubmissionFlowModal> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text("پرداخت موفق و پیامک تایید با تاریخ شمسی ارسال شد.")),
+    );
+  }
+}
+
+// =====================================================================
+// انتخابگر تاریخ شمسی (چرخ سال/ماه/روز) - بدون وابستگی به پکیج خارجی
+// =====================================================================
+class _JalaliDatePickerSheet extends StatefulWidget {
+  final Jalali initial;
+  const _JalaliDatePickerSheet({required this.initial});
+
+  @override
+  State<_JalaliDatePickerSheet> createState() => _JalaliDatePickerSheetState();
+}
+
+class _JalaliDatePickerSheetState extends State<_JalaliDatePickerSheet> {
+  static const List<String> _monthNames = <String>[
+    'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+    'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+  ];
+  static const int _firstYear = 1300;
+  static const int _lastYear = 1420;
+
+  late int _year;
+  late int _month;
+  late int _day;
+  late FixedExtentScrollController _yearCtrl;
+  late FixedExtentScrollController _monthCtrl;
+  late FixedExtentScrollController _dayCtrl;
+
+  static bool _isLeap(int y) => ((y + 38) * 682) % 2816 < 682;
+
+  static int _daysInMonth(int y, int m) {
+    if (m <= 6) return 31;
+    if (m <= 11) return 30;
+    return _isLeap(y) ? 30 : 29;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _year = widget.initial.year.clamp(_firstYear, _lastYear);
+    _month = widget.initial.month.clamp(1, 12);
+    _day = widget.initial.day;
+    final int maxDay = _daysInMonth(_year, _month);
+    if (_day > maxDay) _day = maxDay;
+    if (_day < 1) _day = 1;
+    _yearCtrl = FixedExtentScrollController(initialItem: _year - _firstYear);
+    _monthCtrl = FixedExtentScrollController(initialItem: _month - 1);
+    _dayCtrl = FixedExtentScrollController(initialItem: _day - 1);
+  }
+
+  @override
+  void dispose() {
+    _yearCtrl.dispose();
+    _monthCtrl.dispose();
+    _dayCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onYearChanged(int index) {
+    setState(() {
+      _year = _firstYear + index;
+      final int maxDay = _daysInMonth(_year, _month);
+      if (_day > maxDay) {
+        _day = maxDay;
+        _dayCtrl.dispose();
+        _dayCtrl = FixedExtentScrollController(initialItem: _day - 1);
+      }
+    });
+  }
+
+  void _onMonthChanged(int index) {
+    setState(() {
+      _month = index + 1;
+      final int maxDay = _daysInMonth(_year, _month);
+      if (_day > maxDay) {
+        _day = maxDay;
+        _dayCtrl.dispose();
+        _dayCtrl = FixedExtentScrollController(initialItem: _day - 1);
+      }
+    });
+  }
+
+  Widget _wheel({
+    required FixedExtentScrollController controller,
+    required int count,
+    required ValueChanged<int> onChanged,
+    required String Function(int) label,
+    required double width,
+  }) {
+    return SizedBox(
+      width: width,
+      height: 190,
+      child: ListWheelScrollView.useDelegate(
+        controller: controller,
+        itemExtent: 42,
+        diameterRatio: 1.6,
+        perspective: 0.004,
+        physics: const FixedExtentScrollPhysics(),
+        onSelectedItemChanged: onChanged,
+        childDelegate: ListWheelChildBuilderDelegate(
+          childCount: count,
+          builder: (BuildContext context, int index) {
+            return Center(
+              child: Text(
+                label(index),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Vazirmatn',
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int maxDay = _daysInMonth(_year, _month);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  const Expanded(
+                    child: Text(
+                      'انتخاب تاریخ شمسی',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('انصراف'),
+                  ),
+                ],
+              ),
+              const Divider(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  _wheel(
+                    controller: _yearCtrl,
+                    count: _lastYear - _firstYear + 1,
+                    onChanged: _onYearChanged,
+                    label: (int i) => '${_firstYear + i}',
+                    width: 92,
+                  ),
+                  _wheel(
+                    controller: _monthCtrl,
+                    count: 12,
+                    onChanged: _onMonthChanged,
+                    label: (int i) => _monthNames[i],
+                    width: 110,
+                  ),
+                  _wheel(
+                    controller: _dayCtrl,
+                    count: maxDay,
+                    onChanged: (int i) => setState(() => _day = i + 1),
+                    label: (int i) => '${i + 1}',
+                    width: 72,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context, Jalali(_year, _month, _day));
+                  },
+                  child: const Text(
+                    'تأیید تاریخ',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
