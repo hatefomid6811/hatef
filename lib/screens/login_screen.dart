@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -105,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (!SchoolCodeValidator.isValid(schoolCode)) {
-      return SchoolCodeValidator.errorText;
+      return 'کد مدرسه نامعتبر است؛ مثال: AB123456';
     }
 
     return null;
@@ -226,18 +225,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await ApiClient.setTenantId(schoolCode);
-      final dynamic otpResult = await ApiClient.requestOtp(phone);
+      await ApiClient.requestOtp(phone);
 
       if (!mounted) return;
-
-      // حالت توسعه: تا اتصال درگاه پیامک، کد از پاسخ سرور پر می‌شود.
-      String? devCode;
-      if (otpResult is Map) {
-        final raw = otpResult['dev_code'];
-        if (raw != null && raw.toString().trim().isNotEmpty) {
-          devCode = raw.toString().trim();
-        }
-      }
 
       setState(() {
         _otpSent = true;
@@ -246,9 +236,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (!isResend) {
           _codeController.clear();
-        }
-        if (devCode != null) {
-          _codeController.text = devCode;
         }
       });
 
@@ -265,11 +252,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              devCode != null
-                  ? 'کد تأیید (حالت توسعه): $devCode'
-                  : (isResend
-                      ? 'کد تأیید مجدداً ارسال شد.'
-                      : 'کد تأیید برای شماره $phone ارسال شد.'),
+              isResend
+                  ? 'کد تأیید مجدداً ارسال شد.'
+                  : 'کد تأیید برای شماره $phone ارسال شد.',
             ),
           ),
         );
@@ -355,19 +340,11 @@ class _LoginScreenState extends State<LoginScreen> {
         value: phone,
       );
 
-      // نقش کاربر برای شاخه‌بندی منوی کناری (مدیر/کارمند در برابر دانش‌آموز).
-      final role = (result['role'] ?? result['user_role'] ?? '').toString();
-      if (role.trim().isNotEmpty) {
-        await _secureStorage.write(key: 'user_role', value: role.trim());
-      } else {
-        await _secureStorage.delete(key: 'user_role');
-      }
-
       if (!mounted) return;
 
       _resendTimer?.cancel();
 
-      final apiClient = Provider.of<ApiClientInstance>(context, listen: false);
+      final apiClient = Provider.of<ApiClient>(context, listen: false);
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -501,13 +478,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextCapitalization.characters,
                         textInputAction: TextInputAction.next,
                         maxLength: 8,
-                        keyboardType: TextInputType.number,
                         inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[a-zA-Z0-9]'),
+                          ),
+                          _UpperCaseTextFormatter(),
                         ],
                         decoration: const InputDecoration(
                           labelText: 'کد مدرسه',
-                          hintText: '08000001',
+                          hintText: 'AB123456',
                           prefixIcon: Icon(
                             Icons.apartment_rounded,
                           ),

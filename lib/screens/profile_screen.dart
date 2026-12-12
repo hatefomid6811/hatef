@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../services/api_client.dart';
 import '../utils/app_ui_standards.dart';
@@ -12,10 +11,7 @@ import 'login_screen.dart';
 /// این صفحه اطلاعات کاربری را از طریق ApiClient دریافت کرده، در قالب کارت‌های استاندارد
 /// هاتف نمایش می‌دهد و امکان مدیریت حساب، خروج ایمن و پاک‌سازی توکن‌ها را فراهم می‌کند.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.apiClient});
-
-  /// کلاینت اختیاری؛ در صورت نبود از سینگلتون استفاده می‌شود.
-  final ApiClientInstance? apiClient;
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -39,9 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      
-      // فراخوانی استاندارد متد get در ApiClient هاتف
-      final dynamic response = await (widget.apiClient ?? ApiClient.instance).get('/api/v1/accounts/profile/');
+      final dynamic response = await ApiClient.get('/api/v1/accounts/profile/');
 
       if (mounted) {
         if (response is Map<String, dynamic>) {
@@ -83,8 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmButtonText: 'خروج',
       onConfirm: () async {
         try {
-          // پاک‌سازی نشست امن از طریق ApiClient
-          await (widget.apiClient ?? ApiClient.instance).clearToken();
+          await ApiClient.clearSession();
         } catch (_) {
           // در صورت بروز خطا در پاک‌سازی سیستمی، مستقیماً به صفحه ورود هدایت می‌شویم
         }
@@ -107,11 +100,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return SubpageLayout(
       title: 'پروفایل کاربری',
-      // هدر ثابت مدرسه از PersistentShell می‌آید.
-      showAppBar: false,
       showBottomBanner: true,
-      bottomBannerSlot: 'rectangle_1',
-      body: _isLoading
+      bannerSlot: 'rectangle_1',
+      child: _isLoading
           ? const Center(
               child: CircularProgressIndicator(),
             )

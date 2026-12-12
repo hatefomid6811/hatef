@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/app_header.dart';
 import '../../services/api_client.dart';
-import '../../widgets/shell_router.dart';
 
 class ClassOnlineScreen extends StatefulWidget {
   const ClassOnlineScreen({Key? key}) : super(key: key);
@@ -69,9 +68,8 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
     });
 
     try {
-      
       // درخواست به endpoint واقعی جلسات زنده اسکای‌روم
-      final response = await ApiClient.instance.get('/api/v1/sessions/?effective_status=live');
+      final response = await ApiClient.get('/api/v1/sessions/?effective_status=live');
       
       List<Map<String, dynamic>> parsedList = [];
       if (response is Map && response.containsKey('results')) {
@@ -125,10 +123,12 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: ShellRouter.subpageAppBar(context, 'کلاس آنلاین و جلسات زنده'),
       body: SafeArea(
         child: Column(
           children: [
+            // سربرگ استاندارد هاتف (شامل Ticker داخلی)
+            const SchoolHeader(title: 'کلاس آنلاین و جلسات زنده'),
+
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _fetchLiveSessions,
@@ -224,7 +224,7 @@ class _ClassOnlineScreenState extends State<ClassOnlineScreen> {
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: _liveSessions.length,
                           itemBuilder: (context, index) {
-                            final session = _liveSessions[index];
+                            final session = secret-9e5b2bc1];
                             final title = session['title']?.toString() ?? 'کلاس آنلاین';
                             final effectiveLabel = session['effective_status_label']?.toString() ?? 'در حال برگزاری';
                             final effectiveStatus = session['effective_status']?.toString() ?? 'live';
