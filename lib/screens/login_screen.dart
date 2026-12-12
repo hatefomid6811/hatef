@@ -225,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await ApiClient.setTenantId(schoolCode);
-      await ApiClient.requestOtp(phone);
+      await ApiClient.requestOtp(phone).timeout(const Duration(seconds: 20));
 
       if (!mounted) return;
 
@@ -296,7 +296,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _setLoading(true);
 
     try {
-      final dynamic result = await ApiClient.verifyOtp(phone, code);
+      final dynamic result = await ApiClient.verifyOtp(phone, code).timeout(const Duration(seconds: 20));
 
       if (!mounted) return;
 
