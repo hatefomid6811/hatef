@@ -49,6 +49,7 @@ flutter:
     - assets/images/landing_scene.webp
     - assets/images/logo_transparent.png
     - assets/images/school_logo.png
+    - assets/images/tiles/
   fonts:
     - family: Vazirmatn
       fonts:
