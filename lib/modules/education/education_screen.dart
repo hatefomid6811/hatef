@@ -215,7 +215,7 @@ class _AssignmentDetailSheetState extends State<_AssignmentDetailSheet> {
       await ApiClient.uploadMultipart(
         '/api/v1/education/assignments/$id/submit/',
         fields: {'note': _noteController.text.trim()},
-        files: _file == null ? null : {'file': _file!.path},
+        file: _file,
       );
       if (!mounted) return;
       Navigator.pop(context);
