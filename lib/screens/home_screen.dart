@@ -1,137 +1,133 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../modules/announcements/announcements_screen.dart';
+import '../modules/cultural/cultural_screen.dart';
+import '../modules/education/education_screen.dart';
+import '../modules/media/media_screen.dart';
+import '../modules/messages/messages_screen.dart';
+import '../modules/skyroom/skyroom_screen.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slot_widget.dart';
-import '../modules/announcements/announcements_screen.dart';
-import '../modules/messages/messages_screen.dart';
-import '../modules/education/education_screen.dart';
-import '../modules/media/media_screen.dart';
-import '../modules/media/gallery_detail_screen.dart';
-import '../modules/media/digital_magazine_screen.dart';
-import '../modules/media/wall_newspaper_screen.dart';
-import '../modules/skyroom/skyroom_screen.dart';
-import '../modules/cultural/cultural_screen.dart';
-import '../modules/sports/sports_screen.dart';
-import '../modules/basij/basij_screen.dart';
+import '../widgets/shell_router.dart';
 
-/// قالب صفحهٔ اصلی هاتف: ۵ جایگاه بنر + شبکهٔ ۱۳ کاشی گرافیکی.
+/// یک کاشی صفحهٔ خانه.
+class HomeTile {
+  const HomeTile({
+    required this.icon,
+    required this.title,
+    required this.page,
+    this.badge,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget page;
+
+  /// برچسب کوچک روی کاشی (مثلاً «به زودی»).
+  final String? badge;
+
+  /// اگر `false` باشد کاشی غیرفعال است: کم‌رنگ می‌شود و با لمس باز نمی‌شود.
+  final bool enabled;
+}
+
+/// صفحهٔ خانه: سه بنر دایره‌ای + شش کاشی (سه ستون × دو ردیف) + بنر مستطیلی.
+///
+/// کاشی‌ها با [ShellRouter] باز می‌شوند تا هدر ثابت و نوار پایین پنج‌تبی
+/// حذف نشوند.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  /// کاشی‌هایی که صفحه‌شان هنوز ساخته نشده و فقط «به‌زودی» هستند.
-  static const Set<String> _comingSoon = <String>{
-    'کلاس آنلاین',
-    'انجمن‌ها',
-    'پادکست',
-  };
-
-  /// آیکون‌های گرافیکی سه‌بعدی کاشی‌ها.
-  /// برای عوض کردن هر آیکون فقط فایل PNG هم‌نام را در
-  /// `assets/images/tiles/` جایگزین کن (بدون تغییر کد).
-  static const Map<String, String> _tileAssets = <String, String>{
-    'اعلانات و اخبار': 'assets/images/tiles/announcements.png',
-    'پیام‌ها': 'assets/images/tiles/messages.png',
-    'آموزش و تکالیف': 'assets/images/tiles/education.png',
-    'رسانه و نشریه': 'assets/images/tiles/media.png',
-    'گالری تصاویر': 'assets/images/tiles/gallery.png',
-    'مجله دیجیتال': 'assets/images/tiles/magazine.png',
-    'روزنامه دیواری': 'assets/images/tiles/newspaper.png',
-    'کلاس آنلاین': 'assets/images/tiles/online.png',
-    'فرهنگی': 'assets/images/tiles/cultural.png',
-    'ورزشی': 'assets/images/tiles/sports.png',
-    'بسیج و پرورشی': 'assets/images/tiles/parvareshi.png',
-    'انجمن‌ها': 'assets/images/tiles/anjoman.png',
-    'پادکست': 'assets/images/tiles/podcast.png',
-  };
-
-  /// آیکون جایگزین (اگر PNG نبود یا خراب بود).
-  static const Map<String, IconData> _tileFallbackIcons = <String, IconData>{
-    'اعلانات و اخبار': Icons.campaign,
-    'پیام‌ها': Icons.chat_bubble_outline,
-    'آموزش و تکالیف': Icons.menu_book,
-    'رسانه و نشریه': Icons.photo_library_outlined,
-    'گالری تصاویر': Icons.image_outlined,
-    'مجله دیجیتال': Icons.auto_stories_outlined,
-    'روزنامه دیواری': Icons.newspaper,
-    'کلاس آنلاین': Icons.videocam,
-    'فرهنگی': Icons.theater_comedy_outlined,
-    'ورزشی': Icons.sports_soccer,
-    'بسیج و پرورشی': Icons.volunteer_activism_outlined,
-    'انجمن‌ها': Icons.groups_outlined,
-    'پادکست': Icons.podcasts,
-  };
-
-  /// ۱۳ کاشی به ترتیب نمایش. مقدار `null` یعنی صفحه هنوز ساخته نشده.
-  List<(String, Widget?)> _sections(ApiClient apiClient) => <(String, Widget?)>[
-        ('اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
-        ('پیام‌ها', const MessagesScreen()),
-        ('آموزش و تکالیف', const EducationScreen()),
-        ('رسانه و نشریه', const MediaScreen()),
-        ('گالری تصاویر', const GalleryDetailScreen()),
-        ('مجله دیجیتال', const DigitalMagazineScreen()),
-        ('روزنامه دیواری', const WallNewspaperScreen()),
-        ('کلاس آنلاین', const ClassOnlineScreen()),
-        ('فرهنگی', const CulturalScreen()),
-        ('ورزشی', const SportsScreen()),
-        ('بسیج و پرورشی', const BasijScreen()),
-        ('انجمن‌ها', null),
-        ('پادکست', null),
+  List<HomeTile> _tiles(ApiClient apiClient) => <HomeTile>[
+        const HomeTile(
+          icon: Icons.menu_book,
+          title: 'آموزش و تکالیف',
+          page: EducationScreen(),
+        ),
+        const HomeTile(
+          icon: Icons.chat_bubble_outline,
+          title: 'پیام‌ها',
+          page: MessagesScreen(),
+        ),
+        HomeTile(
+          icon: Icons.campaign,
+          title: 'اعلانات و اخبار',
+          page: AnnouncementsScreen(apiClient: apiClient),
+        ),
+        const HomeTile(
+          icon: Icons.sports_soccer,
+          title: 'فرهنگی و ورزشی',
+          page: CulturalScreen(),
+        ),
+        const HomeTile(
+          icon: Icons.videocam,
+          title: 'کلاس آنلاین',
+          page: ClassOnlineScreen(),
+          badge: 'به زودی',
+          enabled: false,
+        ),
+        const HomeTile(
+          icon: Icons.photo_library_outlined,
+          title: 'رسانه و نشریه',
+          page: MediaScreen(),
+        ),
       ];
 
   @override
   Widget build(BuildContext context) {
-    final ApiClient apiClient = context.read<ApiClient>();
-    final BannerService bannerService = BannerService(apiClient);
-    final ThemeData theme = Theme.of(context);
-    final bool isDark = theme.brightness == Brightness.dark;
+    final apiClient = context.read<ApiClient>();
+    final bannerService = BannerService(apiClient);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return CustomScrollView(
-      slivers: <Widget>[
-        // جایگاه‌های بنر (۵ اسلات سرور-محور)
+      slivers: [
+        // بنرها: سه جایگاه دایره‌ای در یک ردیف.
         SliverToBoxAdapter(
           child: FutureBuilder<dynamic>(
             future: bannerService.groupedBanners(),
-            builder: (BuildContext context, AsyncSnapshot<dynamic> snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  !snapshot.hasData) {
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
                 return const SizedBox(
-                  height: 160,
+                  height: 120,
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              final Map<String, dynamic> data =
-                  (snapshot.data as Map<String, dynamic>?) ?? <String, dynamic>{};
-              final List<dynamic> circle1 = _asList(data['circle_1']);
-              final List<dynamic> circle2 = _asList(data['circle_2']);
-              final List<dynamic> circle3 = _asList(data['circle_3']);
-              final List<dynamic> rect1 = _asList(data['rectangle_1']);
-              final List<dynamic> rect2 = _asList(data['rectangle_2']);
+              final data = snapshot.data as Map<String, dynamic>? ?? {};
+              final circle1 = data['circle_1'] ?? [];
+              final circle2 = data['circle_2'] ?? [];
+              final circle3 = data['circle_3'] ?? [];
+              final rect1 = data['rectangle_1'] ?? [];
 
               return Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
                 child: Column(
-                  children: <Widget>[
+                  children: [
                     Row(
-                      children: <Widget>[
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Expanded(
-                          child: BannerSlotWidget(slot: 'circle_1', slides: circle1),
+                          child: BannerSlotWidget(
+                              slot: 'circle_1', slides: circle1),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: BannerSlotWidget(slot: 'circle_2', slides: circle2),
+                          child: BannerSlotWidget(
+                              slot: 'circle_2', slides: circle2),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: BannerSlotWidget(slot: 'circle_3', slides: circle3),
+                          child: BannerSlotWidget(
+                              slot: 'circle_3', slides: circle3),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    // بنر مستطیلی اول؛ بنر مستطیلی دوم ثابت بالای نوار پایین
+                    // در PersistentShell است.
                     BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
-                    const SizedBox(height: 8),
-                    BannerSlotWidget(slot: 'rectangle_2', slides: rect2),
                   ],
                 ),
               );
@@ -139,188 +135,114 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
 
-        // شبکهٔ ۱۳ کاشی
+        // شش کاشی در سه ستون و دو ردیف (۳×۲).
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10.0,
-              mainAxisSpacing: 10.0,
-              childAspectRatio: 0.82,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (BuildContext context, int index) {
-                final List<(String, Widget?)> sections = _sections(apiClient);
-                final String title = sections[index].$1;
-                final Widget? page = sections[index].$2;
-                final bool soon = _comingSoon.contains(title) || page == null;
-                final String? asset = _tileAssets[title];
-                final IconData fallbackIcon =
-                    _tileFallbackIcons[title] ?? Icons.apps;
-
-                return _HomeTile(
-                  title: title,
-                  assetPath: asset,
-                  fallbackIcon: fallbackIcon,
-                  dimmed: soon,
-                  badge: soon ? 'به‌زودی' : null,
-                  isDark: isDark,
-                  onTap: () {
-                    if (soon) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('ماژول «$title» در فاز بعدی پروژه هاتف فعال می‌شود'),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
-                      return;
-                    }
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => page!),
-                    );
-                  },
-                );
-              },
-              childCount: 13,
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
+          sliver: SliverGrid.count(
+            crossAxisCount: 3,
+            crossAxisSpacing: 10.0,
+            mainAxisSpacing: 14.0,
+            childAspectRatio: 0.82,
+            children: [
+              for (final tile in _tiles(apiClient))
+                _HomeTileCard(tile: tile, isDark: isDark),
+            ],
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
       ],
     );
   }
-
-  static List<dynamic> _asList(dynamic value) =>
-      value is List ? value : <dynamic>[];
 }
 
-/// یک کاشی گرافیکی صفحهٔ اصلی.
-class _HomeTile extends StatelessWidget {
-  const _HomeTile({
-    required this.title,
-    required this.assetPath,
-    required this.fallbackIcon,
-    required this.dimmed,
-    required this.isDark,
-    required this.onTap,
-    this.badge,
-  });
+class _HomeTileCard extends StatelessWidget {
+  const _HomeTileCard({required this.tile, required this.isDark});
 
-  final String title;
-  final String? assetPath;
-  final IconData fallbackIcon;
-  final bool dimmed;
+  final HomeTile tile;
   final bool isDark;
-  final VoidCallback onTap;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.black12,
-          width: 1.0,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: isDark
-                ? Colors.black26
-                : Colors.black.withOpacity(0.05),
-            blurRadius: 8.0,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.0),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(
-              children: <Widget>[
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Opacity(
-                        opacity: dimmed ? 0.45 : 1.0,
-                        child: assetPath == null
-                            ? Icon(
-                                fallbackIcon,
-                                size: 42,
-                                color: theme.colorScheme.primary,
-                              )
-                            : Image.asset(
-                                assetPath!,
-                                width: 64,
-                                height: 64,
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.medium,
-                                errorBuilder: (
-                                  BuildContext context,
-                                  Object error,
-                                  StackTrace? stack,
-                                ) =>
-                                    Icon(
-                                  fallbackIcon,
-                                  size: 42,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
+    final bool enabled = tile.enabled;
+
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? () => ShellRouter.push(context, tile.page) : null,
+          child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? scheme.surfaceContainerHighest
+                          : scheme.primaryContainer.withOpacity(0.45),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark ? Colors.white12 : Colors.black12,
                       ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            color: dimmed
-                                ? theme.textTheme.bodySmall?.color
-                                    ?.withOpacity(0.6)
-                                : null,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (badge != null)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.secondary.withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        badge!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        tile.icon,
+                        size: 40,
+                        color: scheme.primary,
                       ),
                     ),
                   ),
-              ],
+                  if (tile.badge != null)
+                    Positioned(
+                      top: -6,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            tile.badge!,
+                            style: TextStyle(
+                              fontFamily: 'Vazirmatn',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
+            const SizedBox(height: 6),
+            Text(
+              tile.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Vazirmatn',
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+              ),
+            ),
+          ],
           ),
         ),
       ),
