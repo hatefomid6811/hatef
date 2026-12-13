@@ -49,6 +49,7 @@ flutter:
     - assets/images/app_icon.png
     - assets/images/school_logo.png
     - assets/images/banners/
+    - assets/images/photo_1797189787450.webp
 
   fonts:
     - family: Vazirmatn

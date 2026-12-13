@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import '../../services/banner_service.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/shell_router.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/banner_slot_widget.dart';
 import '../support/support_screen.dart';
@@ -110,22 +111,20 @@ class _CulturalSportsLandingScreenState
     return value is List ? value : const <dynamic>[];
   }
 
-  void _open(Widget page) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-  }
+  void _open(Widget page) => ShellRouter.push(context, page);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? theme.scaffoldBackgroundColor : const Color(0xFFF5F6F8),
-      appBar: SchoolHeader(
-        title: 'فرهنگی و ورزشی',
-        onSupportTap: () => _open(const SupportScreen()),
-      ),
+      backgroundColor: ShellRouter.pageBackground(context, theme),
+      appBar: ShellRouter.insideShell(context)
+          ? null
+          : SchoolHeader(
+              title: 'فرهنگی و ورزشی',
+              onSupportTap: () => _open(const SupportScreen()),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -208,10 +207,12 @@ class _CulturalSportsLandingScreenState
                 ],
               ),
             ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: 4,
-        onTap: (index) => Navigator.of(context).maybePop(),
-      ),
+      bottomNavigationBar: ShellRouter.insideShell(context)
+          ? null
+          : AppBottomNav(
+              currentIndex: 4,
+              onTap: (index) => Navigator.of(context).maybePop(),
+            ),
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/api_client.dart';
 import 'sports_group_create_screen.dart';
+import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 // زمینه پیام‌رسان با واترمارک کم‌رنگ.
 Widget buildChatBackground(BuildContext context, Widget child) {
@@ -41,7 +43,7 @@ Widget buildSportsTeacherGroupActionCard(BuildContext context) {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
           onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const SportsGroupCreateScreen()));
+            ShellRouter.push(context, const SportsGroupCreateScreen());
           },
           icon: const Icon(Icons.group_add, color: Colors.white, size: 20),
           label: const Text('ساخت گروه/کانال ورزشی', style: TextStyle(color: Colors.white, fontSize: 13)),
@@ -109,15 +111,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('صندوق گفتگوها و پیام‌ها'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _fetchThreads,
-          ),
-        ],
-      ),
+      appBar: ShellRouter.insideShell(context)
+          ? AppBar(
+              toolbarHeight: 44,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _fetchThreads,
+                ),
+              ],
+            )
+          : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
@@ -195,15 +201,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                 : const Icon(Icons.arrow_forward_ios, size: 16),
                             onTap: () {
                               if (threadId != null) {
-                                Navigator.push(
+                                ShellRouter.push(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ChatDetailScreen(
-                                      threadId: threadId,
-                                      threadTitle: title,
-                                    ),
+                                  ChatDetailScreen(
+                                    threadId: threadId,
+                                    threadTitle: title,
                                   ),
-                                ).then((_) => _fetchThreads());
+                                );
+                                _fetchThreads();
                               }
                             },
                           ),
@@ -348,9 +353,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.threadTitle),
-      ),
+      appBar: ShellRouter.insideShell(context)
+          ? AppBar(
+              toolbarHeight: 44,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_forward_rounded),
+                tooltip: 'بازگشت',
+                onPressed: () => ShellRouter.pop(context),
+              ),
+              title: Text(
+                widget.threadTitle,
+                style: const TextStyle(fontSize: 15),
+              ),
+            )
+          : SchoolHeader(title: widget.threadTitle),
       body: Column(
         children: [
           Expanded(

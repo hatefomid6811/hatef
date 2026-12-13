@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/shell_router.dart';
 
 class OnlineClassScaffoldWidget extends StatelessWidget {
   const OnlineClassScaffoldWidget({
@@ -21,13 +22,15 @@ class OnlineClassScaffoldWidget extends StatelessWidget {
     // طراحی پوسته استاندارد و فیکس هاتف با استفاده از SchoolHeader (یا alias آن AppHeader)
     // توجه: SchoolHeader خودش به صورت خودکار از تیکر (Ticker) و پوسته مدرسه (SchoolSkin) پشتیبانی می‌کند.
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: SchoolHeader(
-        title: title,
-        onSupportTap: () {
-          // مدیریت کلید میانبر پشتیبانی سربرگ در صفحه کلاس آنلاین
-        },
-      ),
+      backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)),
+      appBar: ShellRouter.insideShell(context)
+          ? null
+          : SchoolHeader(
+              title: title,
+              onSupportTap: () {
+                // مدیریت کلید میانبر پشتیبانی سربرگ در صفحه کلاس آنلاین
+              },
+            ),
       body: SafeArea(
         child: bodyContent,
       ),

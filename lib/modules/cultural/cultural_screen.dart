@@ -80,7 +80,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)),
       appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و پرورشی'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Colors.indigo))

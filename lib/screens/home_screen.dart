@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slot_widget.dart';
+import '../widgets/shell_router.dart';
 import '../modules/announcements/announcements_screen.dart';
 import '../modules/messages/messages_screen.dart';
 import '../modules/education/education_screen.dart';
@@ -79,10 +80,10 @@ class HomeScreen extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           sliver: SliverGrid.count(
-            crossAxisCount: 2,
+            crossAxisCount: 3,
             crossAxisSpacing: 12.0,
             mainAxisSpacing: 12.0,
-            childAspectRatio: 1.15,
+            childAspectRatio: 0.92,
             children: [
               for (final (icon, title, page) in _sections(apiClient))
                 Builder(
@@ -118,9 +119,7 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                 );
                               } else {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => page),
-                                );
+                                ShellRouter.push(context, page);
                               }
                             },
                             child: Stack(

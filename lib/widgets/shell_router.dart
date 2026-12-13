@@ -51,6 +51,17 @@ class ShellRouter {
     return SchoolHeader(title: title);
   }
 
+  /// رنگ پس‌زمینهٔ صفحه‌های فرعی.
+  ///
+  /// داخل پوسته `null` برمی‌گرداند تا پس‌زمینهٔ ثابت سراسری دیده شود؛
+  /// بیرون از پوسته همان رنگ روشن/تیرهٔ استاندارد را می‌دهد.
+  static Color? pageBackground(BuildContext context, ThemeData theme) {
+    if (insideShell(context)) return null;
+    return theme.brightness == Brightness.dark
+        ? theme.scaffoldBackgroundColor
+        : const Color(0xFFF5F6F8);
+  }
+
   /// بستن آخرین صفحهٔ فرعی.
   static void pop() {
     if (stack.value.isEmpty) return;

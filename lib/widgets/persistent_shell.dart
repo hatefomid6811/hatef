@@ -271,14 +271,35 @@ class _PersistentShellState extends State<PersistentShell>
             child: Scaffold(
               appBar: const SchoolHeader(),
               drawer: AppDrawer(userRole: _userRole),
-              body: Column(
+              body: Stack(
                 children: [
-                  // تیکر تمام‌عرض دقیقاً زیر هدر (خارج از هدر، مطابق اسپک).
-                  const HeaderTickerBar(),
-                  Expanded(
-                    child: hasSubpage
-                        ? stack.last
-                        : IndexedStack(index: safeIndex, children: pages),
+                  // پس‌زمینهٔ ثابت سراسری برنامه (تصویر مدرسه + پوشش محو).
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/photo_1797189787450.webp',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, __, ___) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.black.withOpacity(0.72)
+                          : Colors.white.withOpacity(0.55),
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      // تیکر تمام‌عرض دقیقاً زیر هدر (خارج از هدر، مطابق اسپک).
+                      const HeaderTickerBar(),
+                      Expanded(
+                        child: hasSubpage
+                            ? stack.last
+                            : IndexedStack(index: safeIndex, children: pages),
+                      ),
+                    ],
                   ),
                 ],
               ),
