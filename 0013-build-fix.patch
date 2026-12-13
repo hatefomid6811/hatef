@@ -1,0 +1,56 @@
+From 7eb19e658fb05115b84f4ead6d86a622529d37b2 Mon Sep 17 00:00:00 2001
+From: Hatef Dev <dev@hatefap.ir>
+Date: Sun, 13 Dec 2026 11:33:33 +0000
+Subject: [PATCH] fix(build): restore share_plus dep and static ApiClient calls
+
+---
+ lib/widgets/persistent_shell.dart | 6 +++---
+ pubspec.yaml                      | 1 +
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/lib/widgets/persistent_shell.dart b/lib/widgets/persistent_shell.dart
+index bffa17a..37f49e4 100644
+--- a/lib/widgets/persistent_shell.dart
++++ b/lib/widgets/persistent_shell.dart
+@@ -110,7 +110,7 @@ class _PersistentShellState extends State<PersistentShell>
+     if (_refreshing) return;
+     _refreshing = true;
+     try {
+-      final result = await ApiClient.instance.getUnreadUrgentNews();
++      final result = await ApiClient.getUnreadUrgentNews();
+       if (!mounted) return;
+       if (result.count != _unreadUrgentCount) {
+         setState(() => _unreadUrgentCount = result.count);
+@@ -125,7 +125,7 @@ class _PersistentShellState extends State<PersistentShell>
+     final previous = _unreadUrgentCount;
+     if (previous > 0) setState(() => _unreadUrgentCount = 0);
+     try {
+-      await ApiClient.instance.markUrgentNewsAsRead();
++      await ApiClient.markUrgentNewsAsRead();
+       await _refreshUnreadState();
+     } catch (_) {
+       if (!mounted || previous == 0) return;
+@@ -150,7 +150,7 @@ class _PersistentShellState extends State<PersistentShell>
+     try {
+       Map<String, dynamic>? news;
+       try {
+-        news = await ApiClient.instance.getActiveUrgentNews();
++        news = await ApiClient.getActiveUrgentNews();
+       } catch (_) {
+         if (!mounted) return;
+         ScaffoldMessenger.of(context).showSnackBar(
+diff --git a/pubspec.yaml b/pubspec.yaml
+index c2eb38c..a652766 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -13,6 +13,7 @@ dependencies:
+   flutter_secure_storage: ^9.0.0
+   cached_network_image: ^3.3.1
+   url_launcher: ^6.2.4
++  share_plus: ^7.2.2
+   image_picker: ^1.1.2
+   file_picker: ^8.0.0
+   table_calendar: ^3.1.2
+-- 
+2.39.5
+
