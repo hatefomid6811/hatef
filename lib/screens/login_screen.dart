@@ -225,9 +225,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await ApiClient.setTenantId(schoolCode);
-      await ApiClient.requestOtp(phone).timeout(const Duration(seconds: 20));
+      final dynamic otpResult =
+          await ApiClient.requestOtp(phone).timeout(const Duration(seconds: 20));
 
       if (!mounted) return;
+
+      // حالت توسعه: تا اتصال درگاه پیامک، کد از پاسخ سرور پر می‌شود.
+      String? devCode;
+      if (otpResult is Map) {
+        final raw = otpResult['dev_code'];
+        if (raw != null && raw.toString().trim().isNotEmpty) {
+          devCode = raw.toString().trim();
+        }
+      }
 
       setState(() {
         _otpSent = true;
@@ -236,6 +246,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (!isResend) {
           _codeController.clear();
+        }
+        if (devCode != null) {
+          _codeController.text = devCode;
         }
       });
 
@@ -252,9 +265,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              isResend
-                  ? 'کد تأیید مجدداً ارسال شد.'
-                  : 'کد تأیید برای شماره $phone ارسال شد.',
+              devCode != null
+                  ? 'کد تأیید (حالت توسعه): $devCode'
+                  : (isResend
+                      ? 'کد تأیید مجدداً ارسال شد.'
+                      : 'کد تأیید برای شماره $phone ارسال شد.'),
             ),
           ),
         );
