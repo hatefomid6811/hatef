@@ -205,8 +205,9 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                         'هاتف؛ پل میان مدرسه و خانه',
                         style: TextStyle(
                           color: Colors.amber[300],
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          height: 1.6,
                         ),
                       ),
                       IconButton(
@@ -244,7 +245,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                     children: [
                                       const Text(
                                         'اطلاعات مالکیت',
-                                        style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12),
+                                        style: TextStyle(color: Colors.amber, fontWeight: FontWeight.w700, fontSize: 14, height: 1.6),
                                       ),
                                       InkWell(
                                         onTap: () {
@@ -260,7 +261,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                     child: SingleChildScrollView(
                                       child: Text(
                                         _ownerText,
-                                        style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4),
+                                        style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.8),
                                       ),
                                     ),
                                   ),
@@ -288,7 +289,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                     children: [
                                       const Text(
                                         'مجوزها و نمادها',
-                                        style: TextStyle(color: Colors.purpleAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                                        style: TextStyle(color: Colors.purpleAccent, fontWeight: FontWeight.w700, fontSize: 14, height: 1.6),
                                       ),
                                       InkWell(
                                         onTap: _pickAndSaveLogo,
@@ -316,7 +317,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                                     SizedBox(height: 4),
                                                     Text(
                                                       'بارگذاری اینماد / مجوز\n(کلیک کنید)',
-                                                      style: TextStyle(color: Colors.white54, fontSize: 9),
+                                                      style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.6),
                                                       textAlign: TextAlign.center,
                                                     ),
                                                   ],
@@ -349,7 +350,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                     children: [
                                       const Text(
                                         'ارتباط با ما',
-                                        style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                                        style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w700, fontSize: 14, height: 1.6),
                                       ),
                                       InkWell(
                                         onTap: () {
@@ -383,7 +384,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                           Expanded(
                                             child: Text(
                                               _phoneNumber,
-                                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                                             ),
                                           ),
                                         ],
@@ -399,7 +400,7 @@ class _HatefAboutScreenState extends State<HatefAboutScreen> {
                                         backgroundColor: Colors.blueAccent,
                                         foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(vertical: 6),
-                                        textStyle: const TextStyle(fontSize: 11),
+                                        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                                       ),
                                       onPressed: () {
                                         Navigator.of(context).pop();
