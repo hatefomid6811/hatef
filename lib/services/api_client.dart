@@ -29,7 +29,7 @@ class ApiClient {
   );
   static const String _defaultBaseUrl = String.fromEnvironment(
     "API_BASE",
-    defaultValue: "http://10.0.2.2:8000",
+    defaultValue: "https://api.hatefap.ir",
   );
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static http.Client _client = http.Client();
