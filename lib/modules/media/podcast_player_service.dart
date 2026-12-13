@@ -50,6 +50,12 @@ class PodcastPlayerService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> seek(Duration target) async {
+    await _audioPlayer.seek(target);
+    position = target;
+    notifyListeners();
+  }
+
   Future<void> stop() async {
     await _audioPlayer.stop();
     playerState = PlayerState.stopped;
