@@ -15,7 +15,7 @@ import "package:http/http.dart" as http;
 class ApiClient {
   ApiClient({String? baseUrl, String? tenantId}) {
     if (baseUrl != null && baseUrl.trim().isNotEmpty) {
-      _baseUrl = _normalizeBaseUrl(baseUrl);
+      _baseUrl = _resolveBaseUrl(baseUrl);
     }
     if (tenantId != null) {
       _applyTenantId(tenantId);
@@ -31,9 +31,16 @@ class ApiClient {
     "API_BASE",
     defaultValue: "https://api.hatefap.ir",
   );
+
+  /// سقف زمان هر درخواست؛ بدون آن، روی شبکهٔ موبایل درخواست بی‌پاسخ می‌ماند.
+  static const Duration requestTimeout = Duration(seconds: 25);
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static http.Client _client = http.Client();
-  static String _baseUrl = _normalizeBaseUrl(_defaultBaseUrl);
+  /// آدرس تولید؛ اگر بیلد با dart-define اشتباه (لوکال/امولاتور) ساخته شود،
+  /// در نسخهٔ release به‌جای آدرس غیرقابل‌دسترس از این آدرس استفاده می‌شود.
+  static const String productionBaseUrl = "https://api.hatefap.ir";
+
+  static String _baseUrl = _resolveBaseUrl(_defaultBaseUrl);
   static String _tenantId = defaultTenantId;
   static bool _tenantConfigured = false;
   static bool _storageInitialized = false;
@@ -79,6 +86,23 @@ class ApiClient {
 
   static String _normalizeBaseUrl(String value) =>
       value.trim().replaceFirst(RegExp(r"/+$"), "");
+
+  static bool _isLocalHost(String url) {
+    final u = url.toLowerCase();
+    return u.contains("10.0.2.2") ||
+        u.contains("127.0.0.1") ||
+        u.contains("localhost") ||
+        u.contains("0.0.0.0");
+  }
+
+  /// در بیلد release هرگز به localhost/امولاتور وصل نمی‌شویم.
+  static String _resolveBaseUrl(String value) {
+    final normalized = _normalizeBaseUrl(value);
+    if (kReleaseMode && _isLocalHost(normalized)) {
+      return productionBaseUrl;
+    }
+    return normalized;
+  }
 
   /// Load the auth token and persisted tenant once. A storage platform that is
   /// unavailable (for example in tests or desktop builds) does not block API use.
@@ -246,10 +270,9 @@ class ApiClient {
 
   static Future<dynamic> get(String path, {bool auth = true}) async {
     await init();
-    final response = await _client.get(
-      _uri(path),
-      headers: _headers(auth: auth),
-    );
+    final response = await _client
+        .get(_uri(path), headers: _headers(auth: auth))
+        .timeout(requestTimeout);
     return _decodeResponse(response);
   }
 
@@ -259,11 +282,13 @@ class ApiClient {
     bool auth = true,
   }) async {
     await init();
-    final response = await _client.post(
-      _uri(path),
-      headers: _headers(auth: auth),
-      body: jsonEncode(data),
-    );
+    final response = await _client
+        .post(
+          _uri(path),
+          headers: _headers(auth: auth),
+          body: jsonEncode(data),
+        )
+        .timeout(requestTimeout);
     return _decodeResponse(response);
   }
 
@@ -274,16 +299,20 @@ class ApiClient {
     Map<String, dynamic>? body,
   }) async {
     await init();
-    return _client.put(
-      _uri(path),
-      headers: _headers(),
-      body: jsonEncode(body ?? const <String, dynamic>{}),
-    );
+    return _client
+        .put(
+          _uri(path),
+          headers: _headers(),
+          body: jsonEncode(body ?? const <String, dynamic>{}),
+        )
+        .timeout(requestTimeout);
   }
 
   static Future<http.Response> delete(String path) async {
     await init();
-    return _client.delete(_uri(path), headers: _headers());
+    return _client
+        .delete(_uri(path), headers: _headers())
+        .timeout(requestTimeout);
   }
 
   /// درخواست ایدمپوتنت (POST/PUT/DELETE) با کلید یکتا برای صف آفلاین.
@@ -299,16 +328,20 @@ class ApiClient {
     http.Response response;
     switch (method.toUpperCase()) {
       case "PUT":
-        response = await _client.put(url, headers: headers, body: jsonEncode(data));
+        response = await _client
+            .put(url, headers: headers, body: jsonEncode(data))
+            .timeout(requestTimeout);
         break;
       case "DELETE":
-        response =
-            await _client.delete(url, headers: headers, body: jsonEncode(data));
+        response = await _client
+            .delete(url, headers: headers, body: jsonEncode(data))
+            .timeout(requestTimeout);
         break;
       case "POST":
       default:
-        response =
-            await _client.post(url, headers: headers, body: jsonEncode(data));
+        response = await _client
+            .post(url, headers: headers, body: jsonEncode(data))
+            .timeout(requestTimeout);
         break;
     }
     return _decodeResponse(response);
@@ -438,7 +471,9 @@ class ApiClient {
       final key = all.length == 1 ? fileFieldKey : "${fileFieldKey}_$i";
       request.files.add(await http.MultipartFile.fromPath(key, all[i].path));
     }
-    final streamedResponse = await _client.send(request);
+    final streamedResponse = await _client.send(request).timeout(
+          const Duration(seconds: 60),
+        );
     return _decodeResponse(await http.Response.fromStream(streamedResponse));
   }
 
