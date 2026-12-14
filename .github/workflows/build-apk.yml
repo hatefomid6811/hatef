@@ -42,6 +42,11 @@ jobs:
       - name: Generate drift database code
         run: dart run build_runner build --delete-conflicting-outputs
 
+            - name: Set app icon (Hatef logo)
+        run: |
+          pip install Pillow -q
+          python3 .github/scripts/set_app_icon.py
+
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001
 
