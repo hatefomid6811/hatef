@@ -266,23 +266,24 @@ class _PodcastScreenState extends State<PodcastScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                if (list.isEmpty) const _PlaceholderList(count: 3)
-                        else
-                          ...list.map(
-                            (Map<String, dynamic> item) => _PodcastCard(
-                              item: item,
-                              isCurrent: _isCurrent(item),
-                              isPlaying: _isPlaying(item),
-                              clock: _clock,
-                              position:
-                                  _isCurrent(item) ? _player.position : null,
-                              duration: _isCurrent(item) &&
-                                      _player.duration.inSeconds > 0
-                                  ? _player.duration
-                                  : null,
-                              onTap: () => _toggle(item),
-                            ),
-                          ),
+                        ...(list.isEmpty
+                            ? <Widget>[const _PlaceholderList(count: 3)]
+                            : list
+                                .map((Map<String, dynamic> item) => _PodcastCard(
+                                      item: item,
+                                      isCurrent: _isCurrent(item),
+                                      isPlaying: _isPlaying(item),
+                                      clock: _clock,
+                                      position: _isCurrent(item)
+                                          ? _player.position
+                                          : null,
+                                      duration: _isCurrent(item) &&
+                                              _player.duration.inSeconds > 0
+                                          ? _player.duration
+                                          : null,
+                                      onTap: () => _toggle(item),
+                                    ))
+                                .toList()),
                       ],
                     ),
             ),
