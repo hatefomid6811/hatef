@@ -40,7 +40,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   String _schoolCode = "";
   String? _logoUrl;
 
-  static const String _fallbackLogo = "assets/images/school_logo.png";
+  static const String _fallbackLogo = "assets/images/hatef_logo_new.jpg";
 
   @override
   void initState() {
@@ -125,6 +125,21 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     );
   }
 
+  /// دکمهٔ منوی همبرگری در انتهای هدر (جای قبلی لوگو).
+  Widget _menuButton(Color fg) {
+    return Builder(
+      builder: (BuildContext ctx) {
+        final ScaffoldState? sc = Scaffold.maybeOf(ctx);
+        if (sc == null || !sc.hasDrawer) return const SizedBox(width: 44);
+        return IconButton(
+          tooltip: "منوی برنامه",
+          icon: Icon(Icons.menu_rounded, size: 24, color: fg),
+          onPressed: sc.openDrawer,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -135,8 +150,8 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     // نیمه‌شفاف تا پس‌زمینهٔ ثابت برنامه از پشت هدر هم دیده شود.
     final Color grayBg = isDark
-        ? const Color(0xFF1E2733).withOpacity(0.88)
-        : const Color(0xFFF5F6F8).withOpacity(0.88);
+        ? const Color(0xFF1E2733).withOpacity(0.70)
+        : const Color(0xFFF5F6F8).withOpacity(0.55);
     final Color fg = isDark ? const Color(0xFFE8EDF3) : const Color(0xFF1F2937);
     final Color fgSoft = isDark ? const Color(0xFFB9C4D2) : const Color(0xFF4B5563);
 
@@ -148,19 +163,11 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       scrolledUnderElevation: 0,
       titleSpacing: 8,
       automaticallyImplyLeading: false,
-      leadingWidth: 44,
-      leading: Builder(
-        builder: (BuildContext ctx) {
-          // فقط وقتی پوسته منو (drawer) دارد دکمهٔ همبرگری نشان داده می‌شود؛
-          // در صفحه‌های مستقل بدون drawer دکمه حذف می‌شود تا خطا ندهد.
-          final ScaffoldState? sc = Scaffold.maybeOf(ctx);
-          if (sc == null || !sc.hasDrawer) return const SizedBox.shrink();
-          return IconButton(
-            tooltip: "منوی برنامه",
-            icon: Icon(Icons.menu_rounded, size: 24, color: fg),
-            onPressed: sc.openDrawer,
-          );
-        },
+      leadingWidth: 66,
+      // لوگو در جای منو (ابتدای هدر) و منو در جای لوگو (انتهای هدر).
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 6),
+        child: _logo(),
       ),
       flexibleSpace: Container(
         decoration: BoxDecoration(
@@ -252,7 +259,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
               ),
             ),
             const SizedBox(width: 8),
-            _logo(),
+            _menuButton(fg),
             if (widget.onSupportTap != null)
               IconButton(
                 tooltip: "پشتیبانی تلگرام",

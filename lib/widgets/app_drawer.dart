@@ -249,13 +249,40 @@ class AppDrawer extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final effective = color ?? theme.colorScheme.onSurface;
-    return ListTile(
-      leading: Icon(icon, color: effective),
-      title: Text(
-        title,
-        style: TextStyle(color: effective, fontWeight: FontWeight.w600),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: [
+                Icon(icon, color: effective, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: effective,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_back_ios_new,
+                  color: effective.withOpacity(0.45),
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      onTap: onTap,
     );
   }
 }
@@ -269,36 +296,47 @@ class _DrawerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-      color: theme.colorScheme.primaryContainer,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: theme.colorScheme.primary,
-            child: Icon(
-              Icons.school_outlined,
-              color: theme.colorScheme.onPrimary,
-              size: 28,
-            ),
+      height: 190,
+      decoration: const BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/hatef_menu_spiral.jpg'),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black.withOpacity(0.05),
+              Colors.black.withOpacity(0.45),
+            ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'سامانهٔ هوشمند هاتف',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onPrimaryContainer,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              'سامانهٔ هوشمند هاتف',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'مدیریت یکپارچهٔ مدرسه',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer.withOpacity(0.75),
+            const SizedBox(height: 4),
+            Text(
+              'مدیریت یکپارچهٔ مدرسه',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.white.withOpacity(0.9),
+                shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
