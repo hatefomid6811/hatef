@@ -1,6 +1,6 @@
 from PIL import Image
 import os
-src = "assets/icon/hatef_logo.webp"
+src = "assets/images/hatef_logo_icon.png"
 img = Image.open(src).convert("RGB")
 w, h = img.size
 m = min(w, h)
