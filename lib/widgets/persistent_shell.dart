@@ -270,6 +270,9 @@ class _PersistentShellState extends State<PersistentShell>
             },
             child: Scaffold(
               appBar: const SchoolHeader(),
+              // بدنه از بالای صفحه (پشت هدر) شروع می‌شود تا پس‌زمینهٔ ثابت
+              // تمام‌صفحه باشد و هدر روی آن شیشه‌ای بنشیند.
+              extendBodyBehindAppBar: true,
               drawer: AppDrawer(userRole: _userRole),
               body: Stack(
                 children: [
@@ -290,7 +293,13 @@ class _PersistentShellState extends State<PersistentShell>
                           : Colors.white.withOpacity(0.55),
                     ),
                   ),
-                  Column(
+                  Padding(
+                    // چون بدنه پشت هدر کشیده شده، محتوا از زیر هدر شروع شود.
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top +
+                          SchoolHeader.totalHeight,
+                    ),
+                    child: Column(
                     children: [
                       // تیکر تمام‌عرض دقیقاً زیر هدر (خارج از هدر، مطابق اسپک).
                       const HeaderTickerBar(),
@@ -300,6 +309,7 @@ class _PersistentShellState extends State<PersistentShell>
                             : IndexedStack(index: safeIndex, children: pages),
                       ),
                     ],
+                    ),
                   ),
                 ],
               ),

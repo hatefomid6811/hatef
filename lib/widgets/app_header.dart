@@ -133,7 +133,10 @@ class _SchoolHeaderState extends State<SchoolHeader> {
 
     // پس‌زمینهٔ خاکستری استاندارد و یکنواخت (بدون گرادیان تند) + خط تأکید رنگی.
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color grayBg = isDark ? const Color(0xFF1E2733) : const Color(0xFFF5F6F8);
+    // نیمه‌شفاف تا پس‌زمینهٔ ثابت برنامه از پشت هدر هم دیده شود.
+    final Color grayBg = isDark
+        ? const Color(0xFF1E2733).withOpacity(0.88)
+        : const Color(0xFFF5F6F8).withOpacity(0.88);
     final Color fg = isDark ? const Color(0xFFE8EDF3) : const Color(0xFF1F2937);
     final Color fgSoft = isDark ? const Color(0xFFB9C4D2) : const Color(0xFF4B5563);
 
