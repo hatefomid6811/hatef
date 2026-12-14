@@ -122,7 +122,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   onPressed: _fetchThreads,
                 ),
               ],
-            )
+            ) as PreferredSizeWidget
           : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -361,13 +361,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               leading: IconButton(
                 icon: const Icon(Icons.arrow_forward_rounded),
                 tooltip: 'بازگشت',
-                onPressed: () => ShellRouter.pop(context),
+                onPressed: () => ShellRouter.pop(),
               ),
               title: Text(
                 widget.threadTitle,
                 style: const TextStyle(fontSize: 15),
               ),
-            )
+            ) as PreferredSizeWidget
           : SchoolHeader(title: widget.threadTitle),
       body: Column(
         children: [
