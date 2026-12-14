@@ -358,11 +358,9 @@ class _SubpageLayoutState extends State<SubpageLayout> {
   Widget _buildTabs(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-
-    final Color backgroundColor =
-        widget.appBarBackgroundColor ??
-            theme.appBarTheme.backgroundColor ??
-            theme.scaffoldBackgroundColor;
+    final Color backgroundColor = widget.appBarBackgroundColor ??
+        theme.appBarTheme.backgroundColor ??
+        theme.scaffoldBackgroundColor;
 
     return Material(
       color: backgroundColor,
@@ -371,14 +369,8 @@ class _SubpageLayoutState extends State<SubpageLayout> {
         padding: const EdgeInsetsDirectional.only(
           start: AppUiStandards.pageHorizontalPadding,
           end: AppUiStandards.pageHorizontalPadding,
+          top: AppUiStandards.space8,
           bottom: AppUiStandards.space12,
-        ),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: colors.outlineVariant.withOpacity(0.55),
-            ),
-          ),
         ),
         child: Directionality(
           textDirection: TextDirection.rtl,
@@ -386,28 +378,129 @@ class _SubpageLayoutState extends State<SubpageLayout> {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             child: Row(
-              children: List<Widget>.generate(
-                widget.tabs.length,
-                (int index) {
-                  final SubpageTab tab = widget.tabs[index];
-                  final bool selected = index == _selectedTabIndex;
-
-                  return Padding(
+              children: <Widget>[
+                for (int index = 0; index < widget.tabs.length; index++)
+                  Padding(
                     padding: EdgeInsetsDirectional.only(
                       end: index == widget.tabs.length - 1
                           ? 0
                           : AppUiStandards.space8,
                     ),
-                    child: _SubpageTabButton(
-                      tab: tab,
-                      selected: selected,
-                      reduceMotion: _shouldReduceMotion(context),
-                      onPressed: () => _selectTab(index),
+                    child: _buildTabPill(
+                      context,
+                      widget.tabs[index],
+                      index == _selectedTabIndex,
+                      () => _selectTab(index),
                     ),
-                  );
-                },
-              ),
+                  ),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabPill(
+    BuildContext context,
+    SubpageTab tab,
+    bool selected,
+    VoidCallback onPressed,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final Color accent = colors.primary;
+    final Color accentLight = Color.lerp(accent, Colors.white, 0.28)!;
+    final Color textColor = selected ? Colors.white : colors.onSurfaceVariant;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onPressed,
+        child: AnimatedContainer(
+          duration: ReducedMotionHelper.getSafeDuration(
+            context,
+            AppUiStandards.fastAnimationDuration,
+          ),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 14,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: <Color>[accentLight, accent],
+                  )
+                : null,
+            color: selected ? null : colors.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected
+                  ? accent.withOpacity(0.85)
+                  : colors.outlineVariant.withOpacity(0.55),
+              width: selected ? 1.2 : 1,
+            ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: accent.withOpacity(0.32),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : <BoxShadow>[
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (tab.icon != null) ...<Widget>[
+                Icon(tab.icon, size: 16, color: textColor),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                tab.title,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontFamily: 'Vazirmatn',
+                  fontSize: 13,
+                  height: 1.2,
+                  color: textColor,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              if (tab.badgeCount > 0) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.white.withOpacity(0.28)
+                        : accent.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    tab.badgeCount.toString(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontFamily: 'Vazirmatn',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? Colors.white : accent,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

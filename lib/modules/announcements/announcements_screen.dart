@@ -353,6 +353,16 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     }
   }
 
+  Color _colorForCategory(String tag) {
+    switch (tag) {
+      case 'educational': return const Color(0xFF6C5CE7);
+      case 'financial': return const Color(0xFFFF8A3D);
+      case 'extracurricular': return const Color(0xFFE84393);
+      case 'administrative': return const Color(0xFF00B894);
+      default: return const Color(0xFF0984E3);
+    }
+  }
+
   Color _colorForKind(String kind, ColorScheme scheme) {
     switch (kind) {
       case 'urgent':
@@ -476,7 +486,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   /// کارت یک اطلاعیه، هم‌قالب با طرح تأییدشده.
   Widget _buildCard(AnnouncementItem item, ThemeData theme) {
     final ColorScheme colors = theme.colorScheme;
-    final Color accent = _colorForKind(item.kind, colors);
+    final Color accent = item.isEmergency ? colors.error : _colorForCategory(item.categoryTag);
     final String categoryLabel =
         kAnnouncementCategoryTags[item.categoryTag] ?? 'اطلاعیه';
 
@@ -488,9 +498,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         onTap: () => _showDetailPopup(item),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppUiStandards.cardRadius),
+            gradient: LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: <Color>[accent.withOpacity(0.10), colors.surface],
+            ),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: colors.outlineVariant.withOpacity(0.55),
+              color: accent.withOpacity(0.25),
             ),
             boxShadow: <BoxShadow>[
               BoxShadow(
@@ -530,7 +545,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: accent.withOpacity(0.12),
+                                color: accent,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Row(
@@ -540,15 +555,17 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                     _kCategoryIcons[item.categoryTag] ??
                                         _iconForKind(item.kind),
                                     size: 13,
-                                    color: accent,
+                                    color: Colors.white,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     categoryLabel,
                                     style: theme.textTheme.labelSmall
                                         ?.copyWith(
-                                      color: accent,
-                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      fontFamily: 'Vazirmatn',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                 ],
@@ -589,7 +606,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontSize: 15,
+                            fontFamily: 'Vazirmatn',
+                            fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                             height: 1.5,
                             color: colors.onSurface,
@@ -601,7 +619,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 12.5,
+                            fontFamily: 'Vazirmatn',
+                            fontSize: 13,
                             color: colors.onSurfaceVariant,
                             height: 1.7,
                           ),
@@ -768,7 +787,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             .map(
               (String tag) => SubpageTab(
                 title: kAnnouncementCategoryTags[tag] ?? tag,
-                icon: tag == 'all' ? Icons.grid_view_rounded : null,
+                icon: tag == 'all'
+                    ? Icons.grid_view_rounded
+                    : (_kCategoryIcons[tag] ?? Icons.campaign_outlined),
                 child: _buildTabContent(tag),
               ),
             )
