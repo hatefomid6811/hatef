@@ -266,19 +266,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        if (list.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 28),
-                            child: Center(
-                              child: Text(
-                                _showArchive
-                                    ? 'آرشیوی موجود نیست.'
-                                    : 'هنوز پادکستی منتشر نشده است.',
-                                style: TextStyle(
-                                    fontSize: 12, color: theme.hintColor),
-                              ),
-                            ),
-                          )
+                if (list.isEmpty) const _PlaceholderList(count: 3),
                         else
                           ...list.map(
                             (Map<String, dynamic> item) => _PodcastCard(
@@ -372,7 +360,7 @@ class _PlayerCard extends StatelessWidget {
                                     color: theme.colorScheme.primary),
                               )
                             : CachedNetworkImage(
-                                imageUrl: data['cover'].toString(),
+                                imageUrl: podcastCoverOf(data),
                                 fit: BoxFit.cover,
                                 errorWidget: (_, __, ___) => Icon(
                                     Icons.podcasts_outlined,
@@ -676,7 +664,7 @@ class _PodcastCard extends StatelessWidget {
                               color: theme.colorScheme.primary),
                         )
                       : CachedNetworkImage(
-                          imageUrl: item['cover'].toString(),
+                          imageUrl: podcastCoverOf(item),
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) => Icon(
                               Icons.podcasts_outlined,
@@ -752,6 +740,55 @@ class _PodcastCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+const String kPodcastDefaultCover =
+    'https://placehold.co/600x600/22335c/ffffff?text=Podcast';
+
+String podcastCoverOf(Map<String, dynamic>? item) {
+  final String c = (item == null ? '' : (item['cover'] ?? '')).toString().trim();
+  return c.isEmpty ? kPodcastDefaultCover : c;
+}
+
+/// ردیف‌های پیش‌فرض؛ فقط وقتی نمایش داده می‌شود که هیچ پادکست واقعی نباشد.
+class _PlaceholderList extends StatelessWidget {
+  const _PlaceholderList({this.count = 3});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurface.withOpacity(0.45);
+    return Column(
+      children: List<Widget>.generate(count, (int i) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: theme.colorScheme.outline.withOpacity(0.25)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.mic_none_rounded, color: muted, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  i == 0
+                      ? 'قسمت اول پادکست — به‌زودی منتشر می‌شود'
+                      : 'قسمت ${i + 1} — در انتظار بارگذاری',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+              ),
+              Icon(Icons.play_circle_outline_rounded, color: muted, size: 26),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

@@ -40,7 +40,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
   String _schoolCode = "";
   String? _logoUrl;
 
-  static const String _fallbackLogo = "assets/images/hatef_logo_new.jpg";
+  static const String _fallbackLogo = "assets/images/school_logo.png";
 
   @override
   void initState() {

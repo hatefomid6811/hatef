@@ -186,7 +186,15 @@ class HomeScreen extends StatelessWidget {
               final List rect1 = (data['rectangle_1'] as List?) ?? const [];
               final List rect2 = (data['rectangle_2'] as List?) ?? const [];
               if (rect1.isEmpty && rect2.isEmpty) {
-                return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    color: Colors.red.withOpacity(0.15),
+                    child: Text('DEBUG r1=${rect1.length} r2=${rect2.length}'),
+                  ),
+                );
               }
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
