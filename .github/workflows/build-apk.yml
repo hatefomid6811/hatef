@@ -47,6 +47,11 @@ jobs:
           pip install Pillow -q
           python3 .github/scripts/set_app_icon.py
 
+      - name: Install Gradle Maven mirror init script
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp ci/gradle-mirror.init.gradle ~/.gradle/init.d/mirror.gradle
+
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001
 

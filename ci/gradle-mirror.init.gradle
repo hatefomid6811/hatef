@@ -19,7 +19,4 @@ beforeSettings { settings ->
 
 allprojects { project ->
     addMirrors(project.buildscript.repositories)
-    try {
-        addMirrors(project.repositories)
-    } catch (Throwable ignored) { }
 }
