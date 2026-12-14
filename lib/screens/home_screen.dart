@@ -65,10 +65,6 @@ class HomeScreen extends StatelessWidget {
                         Expanded(child: BannerSlotWidget(slot: 'circle_3', slides: circle3)),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
-                    const SizedBox(height: 8),
-                    BannerSlotWidget(slot: 'rectangle_2', slides: rect2),
                   ],
                 ),
               );
@@ -180,7 +176,35 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-      ],
+      
+        // دو بنر مستطیلی: زیر شبکهٔ شش‌کاشی و بالای نوار ناوبری پایین.
+        SliverToBoxAdapter(
+          child: FutureBuilder(
+            future: BannerService(apiClient).groupedBanners(),
+            builder: (context, snapshot) {
+              final dynamic data = snapshot.data ?? const <String, dynamic>{};
+              final List rect1 = (data['rectangle_1'] as List?) ?? const [];
+              final List rect2 = (data['rectangle_2'] as List?) ?? const [];
+              if (rect1.isEmpty && rect2.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  children: [
+                    if (rect1.isNotEmpty)
+                      BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
+                    if (rect1.isNotEmpty && rect2.isNotEmpty)
+                      const SizedBox(height: 8),
+                    if (rect2.isNotEmpty)
+                      BannerSlotWidget(slot: 'rectangle_2', slides: rect2),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+],
     );
   }
 }

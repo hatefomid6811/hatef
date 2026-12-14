@@ -154,6 +154,9 @@ class _AppBottomNavState extends State<AppBottomNav>
     return BottomNavigationBar(
       currentIndex: _safeIndex,
       type: BottomNavigationBarType.fixed,
+      // شفاف تا تصویر پس‌زمینهٔ سراسری از پشت نوار پایین هم دیده شود.
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       selectedItemColor: Theme.of(context).colorScheme.primary,
       unselectedItemColor: Colors.grey,
       onTap: widget.onTap,

@@ -257,6 +257,7 @@ class _PersistentShellState extends State<PersistentShell>
     final pages = _pages;
     final safeIndex =
         _currentIndex < 0 || _currentIndex >= pages.length ? 4 : _currentIndex;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ShellScope(
       child: ValueListenableBuilder<List<Widget>>(
@@ -268,62 +269,54 @@ class _PersistentShellState extends State<PersistentShell>
             onPopInvoked: (didPop) {
               if (!didPop && ShellRouter.canPop) ShellRouter.pop();
             },
-            child: Scaffold(
-              appBar: const SchoolHeader(),
-              // بدنه از بالای صفحه (پشت هدر) شروع می‌شود تا پس‌زمینهٔ ثابت
-              // تمام‌صفحه باشد و هدر روی آن شیشه‌ای بنشیند.
-              extendBodyBehindAppBar: true,
-              drawer: AppDrawer(userRole: _userRole),
-              body: Stack(
-                children: [
-                  // پس‌زمینهٔ ثابت سراسری برنامه (تصویر مدرسه + پوشش محو).
-                  Positioned.fill(
-                    child: Image.asset(
-                      'assets/images/photo_1797189787450.webp',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      errorBuilder: (_, __, ___) =>
-                          const SizedBox.shrink(),
-                    ),
+            // پس‌زمینهٔ ثابت در ریشهٔ صفحه: پشت هدر، بدنه و نوار پایین.
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/photo_1797189787450.webp',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
-                  Positioned.fill(
-                    child: ColoredBox(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.black.withOpacity(0.72)
-                          : Colors.white.withOpacity(0.55),
-                    ),
+                ),
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: isDark
+                        ? Colors.black.withOpacity(0.72)
+                        : Colors.white.withOpacity(0.35),
                   ),
-                  Padding(
-                    // چون بدنه پشت هدر کشیده شده، محتوا از زیر هدر شروع شود.
+                ),
+                Scaffold(
+                  backgroundColor: Colors.transparent,
+                  appBar: const SchoolHeader(),
+                  extendBodyBehindAppBar: true,
+                  drawer: AppDrawer(userRole: _userRole),
+                  body: Padding(
                     padding: EdgeInsets.only(
                       top: MediaQuery.of(context).padding.top +
                           SchoolHeader.totalHeight,
                     ),
                     child: Column(
-                    children: [
-                      // تیکر تمام‌عرض دقیقاً زیر هدر (خارج از هدر، مطابق اسپک).
-                      const HeaderTickerBar(),
-                      Expanded(
-                        child: hasSubpage
-                            ? stack.last
-                            : IndexedStack(index: safeIndex, children: pages),
-                      ),
-                    ],
+                      children: [
+                        const HeaderTickerBar(),
+                        Expanded(
+                          child: hasSubpage
+                              ? stack.last
+                              : IndexedStack(index: safeIndex, children: pages),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              bottomNavigationBar: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _bottomBanner(),
-                  AppBottomNav(
-                    currentIndex: safeIndex,
-                    onTap: _onItemTapped,
-                    unreadUrgentCount: _unreadUrgentCount,
+                  bottomNavigationBar: AppBottomNav(
+                        currentIndex: safeIndex,
+                        onTap: _onItemTapped,
+                        unreadUrgentCount: _unreadUrgentCount,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },
