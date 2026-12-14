@@ -266,7 +266,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                if (list.isEmpty) const _PlaceholderList(count: 3),
+                if (list.isEmpty) const _PlaceholderList(count: 3)
                         else
                           ...list.map(
                             (Map<String, dynamic> item) => _PodcastCard(
