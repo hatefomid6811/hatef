@@ -1,0 +1,25 @@
+// Installed in CI as ~/.gradle/init.d/mirror.gradle
+def MIRRORS = [
+    'https://maven-central.storage-download.googleapis.com/maven2/',
+    'https://maven.aliyun.com/repository/central',
+    'https://maven.aliyun.com/repository/google',
+    'https://maven.aliyun.com/repository/gradle-plugin',
+]
+
+def addMirrors = { handler ->
+    MIRRORS.each { u -> handler.maven { url u } }
+}
+
+beforeSettings { settings ->
+    addMirrors(settings.pluginManagement.repositories)
+    try {
+        addMirrors(settings.dependencyResolutionManagement.repositories)
+    } catch (Throwable ignored) { }
+}
+
+allprojects { project ->
+    addMirrors(project.buildscript.repositories)
+    try {
+        addMirrors(project.repositories)
+    } catch (Throwable ignored) { }
+}
