@@ -23,7 +23,7 @@ class PodcastScreen extends StatefulWidget {
 
 class _PodcastScreenState extends State<PodcastScreen> {
   final PodcastPlayerService _player = PodcastPlayerService();
-  final BannerService _bannerService = BannerService();
+  final BannerService _bannerService = BannerService(ApiClient());
 
   bool _isLoading = true;
   bool _loadingBanners = true;
