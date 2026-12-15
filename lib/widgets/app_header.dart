@@ -165,10 +165,13 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       automaticallyImplyLeading: false,
       leadingWidth: 66,
       // لوگو در جای منو (ابتدای هدر) و منو در جای لوگو (انتهای هدر).
-      leading: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 6),
-        child: _logo(),
-      ),
+      leading: _menuButton(fg),
+      actions: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: _logo(),
+        ),
+      ],
       flexibleSpace: Container(
         decoration: BoxDecoration(
           color: grayBg,
@@ -256,7 +259,6 @@ class _SchoolHeaderState extends State<SchoolHeader> {
                       ),
                     ),
                 ],
-              ),
             ),
             const SizedBox(width: 8),
             _menuButton(fg),
