@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../sports/sports_screen.dart';
 import '../basij/basij_screen.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
@@ -79,50 +78,118 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)),
+      backgroundColor: ShellRouter.pageBackground(context, theme),
       appBar: ShellRouter.subpageAppBar(context, 'فرهنگی و پرورشی'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Colors.indigo))
           : Column(
               children: [
+                // ۱) سه تشکل، از راست: تشکل‌ها ← بسیج دانش‌آموزی ← انجمن اسلامی
                 Padding(
-                  padding: const EdgeInsets.all(12.0),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: _buildAssociationButton(title: 'انجمن اسلامی', icon: Icons.school_outlined, color: const Color(0xFFE3F2FD), borderColor: const Color(0xFF90CAF9), onTap: () => _showAssociationDialog(context, 'انجمن اسلامی', 'برنامه‌ها و فعالیت‌های انجمن اسلامی دانش‌آموزان دبیرستان'))),
-                      const SizedBox(width: 12),
-                      Expanded(child: _buildAssociationButton(title: 'بسیج دانش‌آموزی', icon: Icons.star_outline_rounded, color: const Color(0xFFE8F5E9), borderColor: const Color(0xFFA5D6A7), onTap: () => ShellRouter.push(context, const BasijScreen()))),
+                      Expanded(
+                        child: _buildOrgCard(
+                          title: 'تشکل‌ها',
+                          image: 'assets/images/banners/circle_3.jpg',
+                          onTap: () => _showAssociationDialog(
+                              context,
+                              'تشکل‌ها',
+                              'تشکل‌های دانش‌آموزی مدرسه شامل بسیج دانش‌آموزی، انجمن اسلامی و شورای دانش‌آموزی است.'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildOrgCard(
+                          title: 'بسیج دانش‌آموزی',
+                          image: 'assets/images/banners/circle_2.jpg',
+                          onTap: () =>
+                              ShellRouter.push(context, const BasijScreen()),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildOrgCard(
+                          title: 'انجمن اسلامی دانش‌آموزان',
+                          image: 'assets/images/banners/circle_1.jpg',
+                          onTap: () => _showAssociationDialog(
+                              context,
+                              'انجمن اسلامی دانش‌آموزان',
+                              'برنامه‌ها و فعالیت‌های انجمن اسلامی دانش‌آموزان دبیرستان'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
+
+                // ۲) تیتر بخش با خط‌های دو طرف
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: _buildAssociationButton(
-                      title: 'ورزشی',
-                      icon: Icons.sports_soccer,
-                      color: const Color(0xFFFFF3E0),
-                      borderColor: const Color(0xFFFFCC80),
-                      onTap: () => ShellRouter.push(context, const SportsScreen()),
-                    ),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Divider(
+                            color: Color(0xFFD7DEEA), thickness: 1, height: 1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'فرهنگی و پرورشی',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.indigo.shade900,
+                          ),
+                        ),
+                      ),
+                      const Expanded(
+                        child: Divider(
+                            color: Color(0xFFD7DEEA), thickness: 1, height: 1),
+                      ),
+                    ],
                   ),
                 ),
+
+                // ۳) چهار چیپ قرصی، از راست: اخبار ← گروه‌های هنری ← مسابقات ← فراخوان‌ها
                 Container(
-                  color: Colors.white,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
                   child: TabBar(
                     controller: _tabController,
                     isScrollable: true,
-                    labelColor: Colors.indigo,
-                    unselectedLabelColor: Colors.grey,
-                    indicatorColor: Colors.indigo,
-                    indicatorWeight: 3,
-                    labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                    unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.normal),
-                    tabs: const [Tab(text: 'اخبار و رویدادها'), Tab(text: 'گروه‌های هنری'), Tab(text: 'مسابقات'), Tab(text: 'فراخوان‌ها')],
+                    tabAlignment: TabAlignment.start,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: Colors.indigo,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: const Color(0xFF475569),
+                    labelStyle: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.bold),
+                    unselectedLabelStyle: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w500),
+                    labelPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                    tabs: const [
+                      Tab(text: 'اخبار و رویدادها'),
+                      Tab(text: 'گروه‌های هنری'),
+                      Tab(text: 'مسابقات'),
+                      Tab(text: 'فراخوان‌ها'),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 8),
+
                 Expanded(
                   child: TabBarView(controller: _tabController, children: [
                     _buildListView(_newsItems, 'اخبار و رویدادها'),
@@ -136,17 +203,54 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildAssociationButton({required String title, required IconData icon, required Color color, required Color borderColor, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor, width: 1)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 20, color: Colors.indigo.shade800),
-          const SizedBox(width: 8),
-          Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.indigo.shade900)),
-        ]),
+  /// کارت تشکل: تصویر دایره‌ای + برچسب زیر آن.
+  Widget _buildOrgCard({
+    required String title,
+    required String image,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipOval(
+                child: Image.asset(
+                  image,
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 72,
+                    height: 72,
+                    color: const Color(0xFFEEF2FF),
+                    child: const Icon(Icons.groups_outlined,
+                        color: Colors.indigo, size: 30),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  height: 1.45,
+                  color: Colors.indigo.shade900,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

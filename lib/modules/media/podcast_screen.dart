@@ -540,6 +540,213 @@ class _WaveBarsState extends State<_WaveBars>
   }
 }
 
+class _CoverCircle extends StatelessWidget {
+  const _CoverCircle({
+    required this.item,
+    required this.count,
+    required this.active,
+    required this.onTap,
+  });
+
+  final Map<String, dynamic>? item;
+  final int count;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Object? rawCover = item == null ? null : item!['cover'];
+    final String cover = rawCover is String ? rawCover.trim() : '';
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        children: <Widget>[
+          Container(
+            width: 128,
+            height: 128,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: <Color>[Color(0xFF2E5C9A), Color(0xFF1F3A63)],
+              ),
+              border: Border.all(
+                color: active ? const Color(0xFF4C8DFF) : const Color(0xFFE2E8F0),
+                width: active ? 3 : 2,
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: const Color(0x2E1F3A63),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: cover.isEmpty
+                  ? const Center(
+                      child: Icon(Icons.podcasts,
+                          size: 44, color: Colors.white70),
+                    )
+                  : Image.network(
+                      cover,
+                      fit: BoxFit.cover,
+                      errorBuilder: (BuildContext context, Object error,
+                              StackTrace? stackTrace) =>
+                          const Center(
+                        child: Icon(Icons.podcasts,
+                            size: 44, color: Colors.white70),
+                      ),
+                    ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Text(
+                '$count قسمت',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1F3A63),
+                ),
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -8),
+            child: Text(
+              active ? 'آرشیو پادکست' : 'همه پادکست‌ها',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF6B7F99),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.item,
+    required this.clock,
+    required this.date,
+  });
+
+  final Map<String, dynamic>? item;
+  final String Function(int seconds) clock;
+  final String Function(DateTime? value) date;
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, dynamic>? data = item;
+    final String rawTitle = (data?['title'] as String?)?.trim() ?? '';
+    final String title = rawTitle.isEmpty ? 'پادکست هتف' : rawTitle;
+    final String speaker = (data?['speaker'] as String?)?.trim() ?? '';
+    final String description =
+        (data?['description'] as String?)?.trim() ?? '';
+    final int seconds = (data?['duration'] as num?)?.toInt() ?? 0;
+    final DateTime? created = data?['createdAt'] as DateTime?;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1F3A63),
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _InfoRow(
+            icon: Icons.person_outline,
+            text: speaker.isEmpty ? 'گوینده هتف' : speaker,
+          ),
+          const SizedBox(height: 8),
+          _InfoRow(
+            icon: Icons.access_time,
+            text: seconds > 0 ? clock(seconds) : '--:--',
+          ),
+          const SizedBox(height: 8),
+          _InfoRow(
+            icon: Icons.calendar_today_outlined,
+            text: created == null ? '—' : date(created),
+          ),
+          if (description.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Color(0xFFEDF1F7)),
+            const SizedBox(height: 10),
+            Text(
+              description,
+              maxLines: 6,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                height: 1.8,
+                color: Color(0xFF6B7F99),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 14, color: const Color(0xFF9AAABF)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF6B7F99),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _EpisodesHeader extends StatefulWidget {
   const _EpisodesHeader({
     required this.title,
