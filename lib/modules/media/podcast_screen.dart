@@ -173,6 +173,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
       _isCurrent(item) && _player.playerState == PlayerState.playing;
 
   @override
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final List<Map<String, dynamic>> list = _showArchive ? _archive : _active;
@@ -205,85 +206,11 @@ class _PodcastScreenState extends State<PodcastScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Expanded(
-                              flex: 5,
-                              child: _PlayerCard(
-                                item: _selected,
-                                isPlaying: _selected != null &&
-                                    _isPlaying(_selected!),
-                                position: _player.position,
-                                duration: _player.duration,
-                                clock: _clock,
-                                onTap: _selected == null
-                                    ? null
-                                    : () => _toggle(_selected!),
-                              ),
-                            ),
+                            Expanded(flex: 7, child: _playerColumn(list)),
                             const SizedBox(width: 10),
-                            Expanded(
-                              flex: 4,
-                              child: _InfoCard(
-                                item: _selected,
-                                clock: _clock,
-                                date: _date,
-                              ),
-                            ),
+                            Expanded(flex: 3, child: _sideColumn()),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: _TabChip(
-                                      label: 'فعال (${_active.length})',
-                                      selected: !_showArchive,
-                                      onTap: () =>
-                                          setState(() => _showArchive = false),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _TabChip(
-                                      label: 'آرشیو (${_archive.length})',
-                                      selected: _showArchive,
-                                      onTap: () =>
-                                          setState(() => _showArchive = true),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            _ArchiveCircle(
-                              count: _archive.length,
-                              selected: _showArchive,
-                              onTap: () =>
-                                  setState(() => _showArchive = !_showArchive),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        ...(list.isEmpty
-                            ? <Widget>[const _PlaceholderList(count: 3)]
-                            : list
-                                .map((Map<String, dynamic> item) => _PodcastCard(
-                                      item: item,
-                                      isCurrent: _isCurrent(item),
-                                      isPlaying: _isPlaying(item),
-                                      clock: _clock,
-                                      position: _isCurrent(item)
-                                          ? _player.position
-                                          : null,
-                                      duration: _isCurrent(item) &&
-                                              _player.duration.inSeconds > 0
-                                          ? _player.duration
-                                          : null,
-                                      onTap: () => _toggle(item),
-                                    ))
-                                .toList()),
                       ],
                     ),
             ),
@@ -300,6 +227,83 @@ class _PodcastScreenState extends State<PodcastScreen> {
       ),
     );
   }
+
+  Widget _playerColumn(List<Map<String, dynamic>> list) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _PlayerCard(
+          item: _selected,
+          isPlaying: _selected != null && _isPlaying(_selected!),
+          position: _player.position,
+          duration: _player.duration,
+          clock: _clock,
+          onBack: () => Navigator.of(context).maybePop(),
+          onPrev: () => _step(-1, list),
+          onNext: () => _step(1, list),
+          onTap: _selected == null ? null : () => _toggle(_selected!),
+          onSeek: (double value) {
+            final int total = _player.duration.inMilliseconds;
+            if (total <= 0) return;
+            _player.seek(Duration(milliseconds: (value * total).round()));
+          },
+        ),
+        const SizedBox(height: 12),
+        _EpisodesHeader(
+          onSpeed: (double value) => _player.setSpeed(value),
+          title: _showArchive ? 'آرشیو پادکست' : 'قسمت‌های پادکست',
+          count: list.length,
+        ),
+        const SizedBox(height: 8),
+        if (list.isEmpty)
+          const _PlaceholderList(count: 3)
+        else
+          ...list.map(
+            (Map<String, dynamic> item) => _PodcastCard(
+              item: item,
+              isCurrent: _isCurrent(item),
+              isPlaying: _isPlaying(item),
+              clock: _clock,
+              position: _isCurrent(item) ? _player.position : null,
+              duration: _isCurrent(item) && _player.duration.inSeconds > 0
+                  ? _player.duration
+                  : null,
+              onTap: () => _toggle(item),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _step(int delta, List<Map<String, dynamic>> list) {
+    if (list.isEmpty) return;
+    int index = -1;
+    if (_selected != null) {
+      index = list.indexWhere(
+        (Map<String, dynamic> e) => e['id'] == _selected!['id'],
+      );
+    }
+    int next = index + delta;
+    if (next < 0) next = list.length - 1;
+    if (next >= list.length) next = 0;
+    _toggle(list[next]);
+  }
+
+  Widget _sideColumn() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _CoverCircle(
+          item: _selected,
+          count: _archive.length,
+          active: _showArchive,
+          onTap: () => setState(() => _showArchive = !_showArchive),
+        ),
+        const SizedBox(height: 10),
+        _InfoCard(item: _selected, clock: _clock, date: _date),
+      ],
+    );
+  }
 }
 
 class _PlayerCard extends StatelessWidget {
@@ -310,294 +314,319 @@ class _PlayerCard extends StatelessWidget {
     required this.duration,
     required this.clock,
     required this.onTap,
+    required this.onBack,
+    required this.onPrev,
+    required this.onNext,
+    required this.onSeek,
   });
 
   final Map<String, dynamic>? item;
   final bool isPlaying;
   final Duration position;
   final Duration duration;
-  final String Function(int) clock;
+  final String Function(int seconds) clock;
   final VoidCallback? onTap;
+  final VoidCallback onBack;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final ValueChanged<double> onSeek;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Map<String, dynamic>? data = item;
+    final int total = duration.inSeconds;
+    final int pos = total <= 0 ? 0 : position.inSeconds.clamp(0, total).toInt();
+    final double progress =
+        total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0).toDouble();
+    final String title = (item?['title'] ?? 'پادکست هاتف').toString();
+    final String speaker = (item?['speaker'] ?? '').toString();
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.brightness == Brightness.dark
-              ? Colors.white12
-              : Colors.black12,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFEDF4FC), Color(0xFFD9E7F8)],
         ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFC7DBF1)),
       ),
-      child: data == null
-          ? SizedBox(
-              height: 108,
-              child: Center(
-                child: Text('پادکستی انتخاب نشده',
-                    style: TextStyle(fontSize: 11.5, color: theme.hintColor)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              InkWell(
+                onTap: onBack,
+                borderRadius: BorderRadius.circular(20),
+                child: const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Icon(Icons.arrow_back,
+                      size: 20, color: Color(0xFF1F3A63)),
+                ),
               ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              const Spacer(),
+              const Text(
+                'پادکست',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1F3A63),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            height: 104,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.6),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        width: 46,
-                        height: 46,
-                        child: (data['cover'] ?? '').toString().isEmpty
-                            ? Container(
-                                color: theme.colorScheme.primary
-                                    .withOpacity(0.12),
-                                child: Icon(Icons.podcasts_outlined,
-                                    color: theme.colorScheme.primary),
-                              )
-                            : CachedNetworkImage(
-                                imageUrl: podcastCoverOf(data),
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Icon(
-                                    Icons.podcasts_outlined,
-                                    color: theme.colorScheme.primary),
-                              ),
-                      ),
+                Expanded(child: _WaveBars(active: isPlaying)),
+                Container(
+                  width: 78,
+                  height: 78,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[Color(0xFF9CC0E6), Color(0xFF3F6FA8)],
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        (data['title'] ?? '').toString(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            height: 1.6),
-                      ),
-                    ),
-                  ],
+                  ),
+                  child: const Icon(Icons.headphones,
+                      size: 40, color: Colors.white),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    IconButton(
-                      onPressed: onTap,
-                      iconSize: 34,
-                      color: theme.colorScheme.primary,
-                      icon: Icon(isPlaying
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_fill),
-                      tooltip: isPlaying ? 'توقف' : 'پخش',
-                    ),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: duration.inSeconds > 0
-                              ? (position.inSeconds / duration.inSeconds)
-                                  .clamp(0.0, 1.0)
-                              : 0.0,
-                          minHeight: 4,
-                          backgroundColor:
-                              theme.colorScheme.primary.withOpacity(0.15),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${clock(position.inSeconds)} / ${clock(duration.inSeconds)}',
-                      style: TextStyle(fontSize: 10, color: theme.hintColor),
-                    ),
-                  ],
-                ),
+                Expanded(child: _WaveBars(active: isPlaying)),
               ],
             ),
-    );
-  }
-}
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.item,
-    required this.clock,
-    required this.date,
-  });
-
-  final Map<String, dynamic>? item;
-  final String Function(int) clock;
-  final String Function(DateTime?) date;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Map<String, dynamic>? data = item;
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.brightness == Brightness.dark
-              ? Colors.white12
-              : Colors.black12,
-        ),
-      ),
-      child: data == null
-          ? SizedBox(
-              height: 108,
-              child: Center(
-                child: Text('اطلاعات آیتم',
-                    style: TextStyle(fontSize: 11.5, color: theme.hintColor)),
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  (data['title'] ?? '').toString(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      height: 1.6),
-                ),
-                const SizedBox(height: 4),
-                if ((data['speaker'] ?? '').toString().isNotEmpty)
-                  Text(
-                    'گوینده: ${data['speaker']}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: theme.hintColor),
-                  ),
-                const SizedBox(height: 2),
-                Text(
-                  'مدت: ${clock((data['duration'] ?? 0) as int)}',
-                  style: TextStyle(fontSize: 10.5, color: theme.hintColor),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'تاریخ: ${date(data['createdAt'] as DateTime?)}',
-                  style: TextStyle(fontSize: 10.5, color: theme.hintColor),
-                ),
-                if ((data['description'] ?? '').toString().isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(
-                    data['description'].toString(),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 10.5, height: 1.7, color: theme.hintColor),
-                  ),
-                ],
-              ],
-            ),
-    );
-  }
-}
-
-
-class _TabChip extends StatelessWidget {
-  const _TabChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Material(
-      color: selected
-          ? theme.colorScheme.primary
-          : theme.colorScheme.primary.withOpacity(0.10),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: selected
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.primary,
-              ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1F3A63),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ArchiveCircle extends StatelessWidget {
-  const _ArchiveCircle({
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(40),
-      onTap: onTap,
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.primary.withOpacity(0.10),
-          border: Border.all(
-            color: theme.colorScheme.primary.withOpacity(0.35),
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(
-              Icons.archive_outlined,
-              size: 17,
-              color: selected
-                  ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.primary,
-            ),
+          if (speaker.isNotEmpty)
             Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: selected
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.primary,
-              ),
+              speaker,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF6B7F99)),
             ),
-          ],
-        ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: <Widget>[
+              IconButton(
+                onPressed: onNext,
+                icon: const Icon(Icons.skip_next,
+                    size: 26, color: Color(0xFF1F3A63)),
+                tooltip: 'بعدی',
+              ),
+              InkWell(
+                onTap: onTap,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFF2F5C9E),
+                  ),
+                  child: Icon(
+                    isPlaying ? Icons.pause : Icons.play_arrow,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onPrev,
+                icon: const Icon(Icons.skip_previous,
+                    size: 26, color: Color(0xFF1F3A63)),
+                tooltip: 'قبلی',
+              ),
+            ],
+          ),
+          Row(
+            children: <Widget>[
+              Text(clock(pos),
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFF6B7F99))),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape:
+                        const RoundSliderThumbShape(enabledThumbRadius: 6),
+                    overlayShape:
+                        const RoundSliderOverlayShape(overlayRadius: 12),
+                    activeTrackColor: const Color(0xFF2F5C9E),
+                    inactiveTrackColor: const Color(0xFFC7DBF1),
+                    thumbColor: const Color(0xFF2F5C9E),
+                  ),
+                  child: Slider(value: progress, onChanged: onSeek),
+                ),
+              ),
+              Text(clock(total),
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFF6B7F99))),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _WaveBars extends StatefulWidget {
+  const _WaveBars({required this.active});
+
+  final bool active;
+
+  @override
+  State<_WaveBars> createState() => _WaveBarsState();
+}
+
+class _WaveBarsState extends State<_WaveBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List<Widget>.generate(9, (int index) {
+            final double t = (_controller.value + index / 9) % 1.0;
+            final double height = widget.active
+                ? 10 + 26 * (t < 0.5 ? t * 2 : (1 - t) * 2)
+                : 12 + (index % 3) * 6;
+            return Container(
+              width: 3,
+              height: height,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7FA8D9),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+class _EpisodesHeader extends StatefulWidget {
+  const _EpisodesHeader({
+    required this.title,
+    required this.count,
+    required this.onSpeed,
+  });
+
+  final String title;
+  final int count;
+  final ValueChanged<double> onSpeed;
+
+  @override
+  State<_EpisodesHeader> createState() => _EpisodesHeaderState();
+}
+
+class _EpisodesHeaderState extends State<_EpisodesHeader> {
+  static const List<double> _speeds = <double>[0.75, 1.0, 1.25, 1.5, 2.0];
+  double _speed = 1.0;
+  bool _saved = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            widget.title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1F3A63),
+            ),
+          ),
+        ),
+        PopupMenuButton<double>(
+          initialValue: _speed,
+          onSelected: (double value) {
+            setState(() => _speed = value);
+            widget.onSpeed(value);
+          },
+          itemBuilder: (BuildContext context) => _speeds
+              .map((double value) => PopupMenuItem<double>(
+                    value: value,
+                    child:
+                        Text('${value}x', style: const TextStyle(fontSize: 12)),
+                  ))
+              .toList(),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.keyboard_arrow_down,
+                    size: 16, color: Color(0xFF6B7F99)),
+                const SizedBox(width: 2),
+                Text(
+                  'سرعت پخش ${_speed}x',
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFF1F3A63)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        InkWell(
+          onTap: () => setState(() => _saved = !_saved),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Icon(
+              _saved ? Icons.bookmark : Icons.bookmark_border,
+              size: 16,
+              color: const Color(0xFF1F3A63),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -608,138 +637,125 @@ class _PodcastCard extends StatelessWidget {
     required this.isCurrent,
     required this.isPlaying,
     required this.clock,
+    required this.position,
+    required this.duration,
     required this.onTap,
-    this.position,
-    this.duration,
   });
 
   final Map<String, dynamic> item;
   final bool isCurrent;
   final bool isPlaying;
-  final String Function(int) clock;
-  final VoidCallback onTap;
+  final String Function(int seconds) clock;
   final Duration? position;
   final Duration? duration;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final String title = (item['title'] ?? 'بدون عنوان').toString();
     final String speaker = (item['speaker'] ?? '').toString();
-    final String description = (item['description'] ?? '').toString();
-    final int seconds = (item['duration'] ?? 0) as int;
+    final int total = (item['duration'] ?? 0) as int;
     final double progress = (isCurrent &&
             duration != null &&
             duration!.inSeconds > 0 &&
             position != null)
-        ? (position!.inSeconds / duration!.inSeconds).clamp(0.0, 1.0)
+        ? (position!.inSeconds / duration!.inSeconds)
+            .clamp(0.0, 1.0)
+            .toDouble()
         : 0.0;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isCurrent
-              ? theme.colorScheme.primary.withOpacity(0.55)
-              : (theme.brightness == Brightness.dark
-                  ? Colors.white12
-                  : Colors.black12),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: (item['cover'] ?? '').toString().isEmpty
-                      ? Container(
-                          color: theme.colorScheme.primary.withOpacity(0.12),
-                          child: Icon(Icons.podcasts_outlined,
-                              color: theme.colorScheme.primary),
-                        )
-                      : CachedNetworkImage(
-                          imageUrl: podcastCoverOf(item),
-                          fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => Icon(
-                              Icons.podcasts_outlined,
-                              color: theme.colorScheme.primary),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isCurrent
+                    ? const Color(0xFF9CC0E6)
+                    : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isCurrent
+                        ? const Color(0xFF2F5C9E)
+                        : const Color(0xFFF1F5FA),
+                  ),
+                  child: Icon(
+                    isPlaying ? Icons.pause : Icons.play_arrow,
+                    size: 20,
+                    color:
+                        isCurrent ? Colors.white : const Color(0xFF2F5C9E),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1F3A63),
                         ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      (item['title'] ?? '').toString(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          height: 1.6),
-                    ),
-                    if (speaker.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 3),
-                      Text('گوینده: $speaker',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11, color: theme.hintColor)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        speaker.isEmpty
+                            ? clock(total)
+                            : '$speaker • ${clock(total)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 10, color: Color(0xFF8A97A8)),
+                      ),
+                      if (isCurrent) ...<Widget>[
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 3,
+                            backgroundColor: const Color(0xFFE2E8F0),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFF2F5C9E)),
+                          ),
+                        ),
+                      ],
                     ],
-                    if (seconds > 0) ...<Widget>[
-                      const SizedBox(height: 3),
-                      Text('مدت: ${clock(seconds)}',
-                          style: TextStyle(
-                              fontSize: 11, color: theme.hintColor)),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: onTap,
-                iconSize: 34,
-                color: theme.colorScheme.primary,
-                icon: Icon(isPlaying
-                    ? Icons.pause_circle_filled
-                    : Icons.play_circle_fill),
-                tooltip: isPlaying ? 'توقف' : 'پخش',
-              ),
-            ],
+                const SizedBox(width: 8),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFF1F5FA),
+                  ),
+                  child: const Icon(Icons.mic_none,
+                      size: 18, color: Color(0xFF6B7F99)),
+                ),
+              ],
+            ),
           ),
-          if (description.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 11.5, height: 1.7, color: theme.hintColor),
-              ),
-            ),
-          ],
-          if (isCurrent) ...<Widget>[
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 4,
-                backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -761,31 +777,64 @@ class _PlaceholderList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withOpacity(0.45);
     return Column(
-      children: List<Widget>.generate(count, (int i) {
+      children: List<Widget>.generate(count, (int index) {
         return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: theme.colorScheme.outline.withOpacity(0.25)),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: Row(
             children: <Widget>[
-              Icon(Icons.mic_none_rounded, color: muted, size: 22),
-              const SizedBox(width: 10),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFF1F5FA),
+                ),
+                child: const Icon(Icons.play_arrow,
+                    size: 20, color: Color(0xFF9AA8BA)),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  i == 0
-                      ? 'قسمت اول پادکست — به‌زودی منتشر می‌شود'
-                      : 'قسمت ${i + 1} — در انتظار بارگذاری',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      height: 10,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEDF1F6),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 8,
+                      width: 120,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F6FA),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Icon(Icons.play_circle_outline_rounded, color: muted, size: 26),
+              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFF1F5FA),
+                ),
+                child: const Icon(Icons.mic_none,
+                    size: 18, color: Color(0xFF9AA8BA)),
+              ),
             ],
           ),
         );

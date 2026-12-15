@@ -11,6 +11,8 @@ class PodcastPlayerService extends ChangeNotifier {
   StreamSubscription<Duration>? _positionSubscription;
 
   PlayerState playerState = PlayerState.stopped;
+  /// سرعت پخش فعلی (۱.۰ = عادی)
+  double playbackSpeed = 1.0;
   Duration duration = Duration.zero;
   Duration position = Duration.zero;
   String? currentAudioUrl;
@@ -47,12 +49,19 @@ class PodcastPlayerService extends ChangeNotifier {
     currentTitle = title;
     await _audioPlayer.stop();
     await _audioPlayer.play(UrlSource(url));
+    await _audioPlayer.setPlaybackRate(playbackSpeed);
     notifyListeners();
   }
 
   Future<void> seek(Duration target) async {
     await _audioPlayer.seek(target);
     position = target;
+    notifyListeners();
+  }
+
+  Future<void> setSpeed(double value) async {
+    playbackSpeed = value;
+    await _audioPlayer.setPlaybackRate(value);
     notifyListeners();
   }
 
