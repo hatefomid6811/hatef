@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../basij/basij_screen.dart';
+import '../basij/anjoman_eslami_screen.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
@@ -116,10 +117,8 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                         child: _buildOrgCard(
                           title: 'انجمن اسلامی دانش‌آموزان',
                           image: 'assets/images/banners/circle_1.jpg',
-                          onTap: () => _showAssociationDialog(
-                              context,
-                              'انجمن اسلامی دانش‌آموزان',
-                              'برنامه‌ها و فعالیت‌های انجمن اسلامی دانش‌آموزان دبیرستان'),
+                          onTap: () =>
+                              ShellRouter.push(context, const AnjomanEslamiScreen()),
                         ),
                       ),
                     ],

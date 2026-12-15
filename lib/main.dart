@@ -37,6 +37,10 @@ class HatefApp extends StatelessWidget {
       if (value != null) seed = Color(0xFF000000 | value);
     }
     return MaterialApp(
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
       title: "هاتف",
       debugShowCheckedModeBanner: false,
       theme: buildHatefTheme(seed: seed),
