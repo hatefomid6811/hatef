@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slot_widget.dart';
+import '../widgets/banner_fallback.dart';
 import '../widgets/shell_router.dart';
 import '../modules/announcements/announcements_screen.dart';
 import '../modules/messages/messages_screen.dart';
@@ -185,17 +186,22 @@ class HomeScreen extends StatelessWidget {
               final dynamic data = snapshot.data ?? const <String, dynamic>{};
               final List rect1 = (data['rectangle_1'] as List?) ?? const [];
               final List rect2 = (data['rectangle_2'] as List?) ?? const [];
-              if (rect1.isEmpty && rect2.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  child: Container(
-                    height: 40,
-                    alignment: Alignment.center,
-                    color: Colors.red.withOpacity(0.15),
-                    child: Text('DEBUG r1=${rect1.length} r2=${rect2.length}'),
-                  ),
-                );
-              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  children: [
+                    if (rect1.isNotEmpty)
+                      BannerSlotWidget(slot: 'rectangle_1', slides: rect1)
+                    else
+                      const BannerFallback(slot: 'rectangle_1'),
+                    const SizedBox(height: 8),
+                    if (rect2.isNotEmpty)
+                      BannerSlotWidget(slot: 'rectangle_2', slides: rect2)
+                    else
+                      const BannerFallback(slot: 'rectangle_2'),
+                  ],
+                ),
+              );
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Column(
