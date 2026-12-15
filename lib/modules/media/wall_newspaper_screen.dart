@@ -257,7 +257,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
                             ? Icons.science_outlined
                             : Icons.school_outlined,
                         size: 38,
-                        color: Colors.white.withValues(alpha: 0.85),
+                        color: Colors.white.withOpacity(0.85),
                       ),
                     ),
                     Positioned(
@@ -269,7 +269,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
+                          color: Colors.black.withOpacity(0.35),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
@@ -516,7 +516,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
         Container(
           height: 14.0 * lines,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.75),
+            color: Colors.white.withOpacity(0.75),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: const Color(0xFFE7DCC4)),
           ),
