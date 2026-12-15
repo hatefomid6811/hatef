@@ -4,9 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:table_calendar/table_calendar.dart';
 
 import '../../services/api_client.dart';
+import '../../core/fa_format.dart';
 import 'attendance_reports_dialog.dart';
 import 'class_attendance_filter_dialog.dart';
 import 'class_attendance_report_dialog.dart';
@@ -52,7 +52,7 @@ class _JalaliDate {
     return _JalaliDate(jy, jm + 1, jDayNo + 1);
   }
 
-  String formatFull() => '$day ${_monthNames[month - 1]} $year';
+  String formatFull() => '${faDigits(day)} ${_monthNames[month - 1]} ${faDigits(year)}';
 }
 
 List<dynamic> _results(dynamic response) {
@@ -111,18 +111,37 @@ class _EducationScreenState extends State<EducationScreen>
             const SizedBox(height: 8),
             Expanded(
               child: TabBarView(
+                physics: const NeverScrollableScrollPhysics(),
                 controller: _tabController,
                 children: const [
                   _AssignmentsTab(),
                   _GradesTab(),
                   _CalendarTab(),
-                  _AttendanceTab(),
+                  const SizedBox.shrink(),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  void _openAttendanceReports() {
+    showAttendanceReportsDialog(
+      context: context,
+      onReportSelected: (request) {
+        if (request.type == AttendanceReportType.fullClassAttendance) {
+          showClassAttendanceFilterDialog(
+            context: context,
+            selectedDate: request.date,
+            reportType: request.type,
+            onSubmitted: (params) {
+              showClassAttendanceReportDialog(context: context, params: params);
+            },
+          );
+        }
+      },
     );
   }
 
@@ -160,7 +179,7 @@ class _EducationScreenState extends State<EducationScreen>
               final String label = _tabs[index][0] as String;
               final IconData icon = _tabs[index][1] as IconData;
               return GestureDetector(
-                onTap: () => _tabController.animateTo(index),
+                onTap: () { if (index == 3) { _openAttendanceReports(); } else { _tabController.animateTo(index); } },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -575,6 +594,117 @@ class _GradesTabState extends State<_GradesTab> {
   }
 }
 
+class _JalaliGrid extends StatelessWidget {
+  final DateTime focusedDay;
+  final DateTime? selectedDay;
+  final List<dynamic> Function(DateTime day) eventsForDay;
+  final ValueChanged<DateTime> onDaySelected;
+  final ValueChanged<DateTime> onMonthChanged;
+  const _JalaliGrid({
+    required this.focusedDay,
+    required this.selectedDay,
+    required this.eventsForDay,
+    required this.onDaySelected,
+    required this.onMonthChanged,
+  });
+
+  static DateTime _firstDayOf(int jy, int jm) {
+    final start = DateTime(jy + 621, 3, 19);
+    for (var i = 0; i < 380; i++) {
+      final d = start.add(Duration(days: i));
+      final j = _JalaliDate.fromDateTime(d);
+      if (j.year == jy && j.month == jm && j.day == 1) return d;
+    }
+    return start;
+  }
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final jalali = _JalaliDate.fromDateTime(focusedDay);
+    final first = _firstDayOf(jalali.year, jalali.month);
+    final nextFirst = jalali.month == 12
+        ? _firstDayOf(jalali.year + 1, 1)
+        : _firstDayOf(jalali.year, jalali.month + 1);
+    final daysInMonth = nextFirst.difference(first).inDays;
+    final offset = (first.weekday - 6) % 7; // شنبه = ستون اول
+    final rows = ((offset + daysInMonth) + 6) ~/ 7;
+    final now = DateTime.now();
+    const weekdayLabels = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+    return Column(children: [
+      Row(children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_right),
+          onPressed: () => onMonthChanged(first.subtract(const Duration(days: 1))),
+        ),
+        Expanded(
+          child: Text(
+            '${_JalaliDate._monthNames[jalali.month - 1]} ${faDigits(jalali.year)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => onMonthChanged(nextFirst),
+        ),
+      ]),
+      Row(children: weekdayLabels.map((l) => Expanded(child: Text(l, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.blueGrey.shade600)))).toList()),
+      const SizedBox(height: 6),
+      for (var r = 0; r < rows; r++)
+        Row(children: [
+          for (var c = 0; c < 7; c++)
+            Expanded(child: _cell(r * 7 + c, offset, daysInMonth, first, now)),
+        ]),
+    ]);
+  }
+
+  Widget _cell(int i, int offset, int daysInMonth, DateTime first, DateTime now) {
+    final dayNum = i - offset + 1;
+    if (dayNum < 1 || dayNum > daysInMonth) return const SizedBox(height: 42);
+    final date = first.add(Duration(days: dayNum - 1));
+    final selected = selectedDay != null && _sameDay(date, selectedDay!);
+    final isToday = _sameDay(date, now);
+    final events = eventsForDay(date);
+    return InkWell(
+      borderRadius: BorderRadius.circular(21),
+      onTap: () => onDaySelected(date),
+      child: Container(
+        height: 42,
+        margin: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected ? Colors.indigo : (isToday ? Colors.indigo.withOpacity(0.3) : Colors.transparent),
+        ),
+        child: Stack(alignment: Alignment.center, children: [
+          Text(faDigits(dayNum), style: TextStyle(fontWeight: FontWeight.bold, color: selected ? Colors.white : Colors.black)),
+          if (events.isNotEmpty)
+            Positioned(
+              bottom: 5,
+              child: Row(mainAxisSize: MainAxisSize.min, children: events.take(3).map((e) {
+                final type = e is Map ? e['event_type'] : null;
+                return Container(margin: const EdgeInsets.symmetric(horizontal: 1), width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: _eventColor(type?.toString())));
+              }).toList()),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Color _eventColor(String? t) {
+    switch (t?.toLowerCase()) {
+      case 'exam': return Colors.red;
+      case 'assignment': return Colors.orange;
+      case 'online_class': return Colors.blue;
+      case 'cultural': return Colors.purple;
+      case 'holiday': return Colors.green;
+      default: return Colors.indigo;
+    }
+  }
+}
+
 class _CalendarTab extends StatefulWidget {
   const _CalendarTab();
 
@@ -666,21 +796,12 @@ class _CalendarTabState extends State<_CalendarTab> {
       child: ListView(padding: const EdgeInsets.all(12), children: [
         Container(
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))]),
-          child: TableCalendar<dynamic>(
-            firstDay: DateTime.utc(2024, 1, 1), lastDay: DateTime.utc(2035, 12, 31), focusedDay: _focusedDay,
-            selectedDayPredicate: (day) => isSameDay(_selectedDay, day), calendarFormat: CalendarFormat.month,
-            eventLoader: _getEventsForDay, startingDayOfWeek: StartingDayOfWeek.saturday,
-            headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true, titleTextStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            calendarStyle: CalendarStyle(todayDecoration: BoxDecoration(color: Colors.indigo.withOpacity(0.3), shape: BoxShape.circle), selectedDecoration: const BoxDecoration(color: Colors.indigo, shape: BoxShape.circle), markerDecoration: const BoxDecoration(color: Colors.orange, shape: BoxShape.circle)),
-            onDaySelected: (selectedDay, focusedDay) { setState(() { _selectedDay = selectedDay; _focusedDay = focusedDay; }); },
-            onPageChanged: (focusedDay) { _focusedDay = focusedDay; },
-            calendarBuilders: CalendarBuilders<dynamic>(markerBuilder: (context, date, events) {
-              if (events.isEmpty) return null;
-              return Positioned(bottom: 4, child: Row(mainAxisSize: MainAxisSize.min, children: events.take(3).map((event) {
-                final type = event is Map ? event['event_type'] : null;
-                return Container(margin: const EdgeInsets.symmetric(horizontal: 1), width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: _getEventColor(type?.toString())));
-              }).toList()));
-            }),
+          child: _JalaliGrid(
+            focusedDay: _focusedDay,
+            selectedDay: _selectedDay,
+            eventsForDay: _getEventsForDay,
+            onDaySelected: (d) { setState(() { _selectedDay = d; _focusedDay = d; }); },
+            onMonthChanged: (d) { setState(() { _focusedDay = d; }); },
           ),
         ),
         const SizedBox(height: 16),
@@ -716,80 +837,8 @@ class _CalendarTabState extends State<_CalendarTab> {
   );
 }
 
-class _AttendanceTab extends StatefulWidget {
+class _AttendanceTab extends StatelessWidget {
   const _AttendanceTab();
   @override
-  State<_AttendanceTab> createState() => _AttendanceTabState();
-}
-
-class _AttendanceTabState extends State<_AttendanceTab> {
-  DateTime _selected = DateTime.now();
-  List<dynamic> _items = [];
-  bool _loading = true;
-  String? _error;
-  @override
-  void initState() { super.initState(); _load(); }
-  Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
-    try { final response = await ApiClient.get('/api/v1/education/attendance/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
-    catch (e) { if (mounted) setState(() { _loading = false; _error = 'خطا در دریافت حضور و غیاب: $e'; }); }
-  }
-  Future<void> _chooseDate() async {
-    final picked = await showDatePicker(context: context, initialDate: _selected, firstDate: DateTime(2020), lastDate: DateTime(2035));
-    if (picked != null) setState(() => _selected = picked);
-  }
-  Color _statusColor(String? value) => const {'present': Colors.green, 'absent': Colors.red, 'late': Colors.orange, 'excused': Colors.blue}[value] ?? Colors.grey;
-  String _statusText(String? value) => const {'present': 'حاضر', 'absent': 'غایب', 'late': 'تأخیر', 'excused': 'موجه'}[value] ?? 'ثبت نشده';
-  @override
-  Widget build(BuildContext context) {
-    final iso = '${_selected.year.toString().padLeft(4, '0')}-${_selected.month.toString().padLeft(2, '0')}-${_selected.day.toString().padLeft(2, '0')}';
-    final records = _items.where((raw) => raw is Map && _datePart(raw['date']) == iso).toList();
-    final jalali = _JalaliDate.fromDateTime(_selected);
-    return Column(children: [
-      Container(color: Colors.blue.shade50, padding: const EdgeInsets.all(14), child: Row(children: [
-        Expanded(child: Text('تاریخ: ${jalali.formatFull()}', style: const TextStyle(fontWeight: FontWeight.bold))),
-        ElevatedButton(onPressed: _chooseDate, child: const Text('تغییر تاریخ')),
-      ])),
-      AttendanceReportsEntry(
-        onReportSelected: (request) {
-          switch (request.type) {
-            case AttendanceReportType.fullClassAttendance:
-              showClassAttendanceFilterDialog(
-                context: context,
-                selectedDate: request.date,
-                reportType: request.type,
-                onSubmitted: (params) {
-                  showClassAttendanceReportDialog(
-                    context: context,
-                    params: params,
-                  );
-                },
-              );
-              break;
-
-            case AttendanceReportType.classAbsenteesOnly:
-              // پارت ۳:
-              // باز کردن پنجره انتخاب پایه و شعبه
-              break;
-
-            case AttendanceReportType.schoolAbsenteesByPeriod:
-              // پارت ۴:
-              // باز کردن گزارش تجمیعی کل مدرسه
-              break;
-          }
-        },
-      ),
-      Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : _error != null ? _ErrorView(_error!, _load) : records.isEmpty ? const Center(child: Text('رکوردی برای این روز ثبت نشده است.')) : ListView.builder(itemCount: records.length, itemBuilder: (_, i) {
-        final record = Map<String, dynamic>.from(records[i] as Map);
-        final status = record['status']?.toString();
-        final color = _statusColor(status);
-        return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(
-          leading: CircleAvatar(backgroundColor: color.withOpacity(.15), child: Icon(Icons.school, color: color)),
-          title: Text('زنگ ${record['period']?.toString().isNotEmpty == true ? record['period'] : 'نامشخص'}'),
-          subtitle: Text('تاریخ: ${record['date'] ?? iso}'),
-          trailing: Text(_statusText(status), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-        ));
-      })),
-    ]);
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

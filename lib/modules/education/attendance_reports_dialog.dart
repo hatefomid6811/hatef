@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/fa_format.dart';
+
 enum AttendanceReportType {
   fullClassAttendance,
   classAbsenteesOnly,
@@ -196,7 +198,7 @@ class _AttendanceReportsDialogState extends State<AttendanceReportsDialog> {
                       ),
                     ),
                     Text(
-                      _selectedDate.toPersianString(),
+                      faDigits(_selectedDate.toPersianString()),
                       style: const TextStyle(
                         color: Color(0xFF0369A1),
                         fontWeight: FontWeight.w700,
@@ -269,7 +271,7 @@ class _AttendanceReportsDialogState extends State<AttendanceReportsDialog> {
         Expanded(
           child: Center(
             child: Text(
-              'سال $_selectedYear',
+              'سال ${faDigits(_selectedYear)}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -362,7 +364,7 @@ class _AttendanceReportsDialogState extends State<AttendanceReportsDialog> {
                 ),
                 child: Center(
                   child: Text(
-                    '$day',
+                    faDigits(day),
                     style: TextStyle(
                       color: isSelected ? Colors.white : Colors.blueGrey,
                       fontWeight: FontWeight.w700,
