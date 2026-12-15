@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../screens/announcements_tab_screen.dart';
 import '../screens/hatef_about_screen.dart';
+import 'hatef_info_dialog.dart';
 import '../screens/home_screen.dart';
 import '../screens/profile_screen.dart';
 import '../services/api_client.dart';
@@ -134,6 +135,10 @@ class _PersistentShellState extends State<PersistentShell>
   }
 
   void _onItemTapped(int index) {
+    if (index == 2) {
+      unawaited(HatefInfoDialog.show(context));
+      return;
+    }
     if (index == AppBottomNav.urgentNewsIndex) {
       unawaited(_showUrgentPopup());
       return;
