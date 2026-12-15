@@ -69,33 +69,137 @@ String _timePart(dynamic value) {
   return text;
 }
 
-class EducationScreen extends StatelessWidget {
+class EducationScreen extends StatefulWidget {
   const EducationScreen({super.key});
 
   @override
+  State<EducationScreen> createState() => _EducationScreenState();
+}
+
+class _EducationScreenState extends State<EducationScreen>
+    with SingleTickerProviderStateMixin {
+  static const Color _navy = Color(0xFF17325C);
+  static const Color _blue = Color(0xFF2E7BD6);
+  static const Color _blueSoft = Color(0xFFDCEAFB);
+
+  late final TabController _tabController =
+      TabController(length: 4, vsync: this);
+
+  static const List<List<dynamic>> _tabs = [
+    ['تکالیف', Icons.assignment_outlined],
+    ['گزارشات درسی', Icons.assessment_outlined],
+    ['تقویم بصری', Icons.calendar_month_outlined],
+    ['حضور و غیاب', Icons.fact_check_outlined],
+  ];
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 4,
+    return Directionality(
+      textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: ShellRouter.subpageAppBar(context, 'آموزش و ارزیابی'),
         body: Column(
           children: [
-            const TabBar(
-              isScrollable: true,
-              tabs: [
-                Tab(text: 'تکالیف', icon: Icon(Icons.assignment_outlined)),
-                Tab(text: 'گزارشات درسی', icon: Icon(Icons.assessment_outlined)),
-                Tab(text: 'تقویم بصری', icon: Icon(Icons.calendar_month_outlined)),
-                Tab(text: 'حضور و غیاب', icon: Icon(Icons.fact_check_outlined)),
-              ],
-            ),
-            const Expanded(
+            _pageTitle(),
+            _tabStrip(),
+            const SizedBox(height: 8),
+            Expanded(
               child: TabBarView(
-                children: [_AssignmentsTab(), _GradesTab(), _CalendarTab(), _AttendanceTab()],
+                controller: _tabController,
+                children: const [
+                  _AssignmentsTab(),
+                  _GradesTab(),
+                  _CalendarTab(),
+                  _AttendanceTab(),
+                ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _pageTitle() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: const Text(
+        'آموزش و تکالیف',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: _navy,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _tabStrip() {
+    return SizedBox(
+      height: 46,
+      child: AnimatedBuilder(
+        animation: _tabController,
+        builder: (context, _) {
+          return ListView.separated(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: _tabs.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final bool active = _tabController.index == index;
+              final String label = _tabs[index][0] as String;
+              final IconData icon = _tabs[index][1] as IconData;
+              return GestureDetector(
+                onTap: () => _tabController.animateTo(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: active ? _blue : _blueSoft,
+                    borderRadius: BorderRadius.circular(23),
+                    boxShadow: active
+                        ? [
+                            BoxShadow(
+                              color: _blue.withOpacity(0.32),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 18,
+                          color: active ? Colors.white : _navy),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: active ? Colors.white : _navy,
+                          fontSize: 13.5,
+                          fontWeight:
+                              active ? FontWeight.w800 : FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -126,53 +230,237 @@ class _AssignmentsTab extends StatefulWidget {
 }
 
 class _AssignmentsTabState extends State<_AssignmentsTab> {
+  static const Color _navy = Color(0xFF17325C);
+
   List<dynamic> _items = [];
   bool _loading = true;
   String? _error;
 
+  static const List<Map<String, dynamic>> _placeholderItems = [
+    {
+      'title': 'تکلیف ریاضی هفتهٔ جاری',
+      'course': 'ریاضی',
+      'due_at': '۱۴۰۴ آبان ۱۰',
+      'icon': Icons.menu_book_rounded,
+      'accent': 0xFF2E7BD6,
+      'soft': 0xFFDCEAFB,
+      'isPlaceholder': true,
+    },
+    {
+      'title': 'گزارش پیشرفت تحصیلی',
+      'course': 'گزارش',
+      'due_at': '۱۴۰۴ آبان ۸',
+      'icon': Icons.workspace_premium_rounded,
+      'accent': 0xFF9B51C9,
+      'soft': 0xFFEEDFF8,
+      'isPlaceholder': true,
+    },
+  ];
+
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final response = await ApiClient.get('/api/v1/education/assignments/');
-      if (mounted) setState(() { _items = _results(response); _loading = false; });
+      if (mounted) {
+        setState(() {
+          _items = _results(response);
+          _loading = false;
+        });
+      }
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = 'خطا در بارگذاری تکالیف: $e'; });
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _items = [];
+          _error = 'خطا در بارگذاری تکالیف: $e';
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return _ErrorView(_error!, _load);
-    if (_items.isEmpty) return const Center(child: Text('تکلیفی ثبت نشده است.'));
+
+    final bool usingPlaceholders = _items.isEmpty;
+    final List<Map<String, dynamic>> rows = usingPlaceholders
+        ? _placeholderItems
+        : _items
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.builder(
-        itemCount: _items.length,
-        itemBuilder: (context, index) {
-          final raw = _items[index];
-          if (raw is! Map) return const SizedBox.shrink();
-          final item = Map<String, dynamic>.from(raw);
-          final due = item['due_at'];
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.assignment)),
-              title: Text(item['title']?.toString() ?? 'بدون عنوان'),
-              subtitle: Text('درس: ${item['course'] ?? 'نامشخص'}\nمهلت: ${due ?? 'تعیین نشده'}'),
-              isThreeLine: true,
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => _AssignmentDetailSheet(item: item, onSubmitted: _load),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+        children: [
+          if (_error != null) _errorBanner(),
+          if (usingPlaceholders) _placeholderHint(),
+          ...rows.map(_assignmentCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _errorBanner() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE9A0A0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_rounded,
+              color: Color(0xFFC0392B), size: 18),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'دریافت تکالیف از سرور انجام نشد؛ موارد زیر نمونه هستند.',
+              style: TextStyle(
+                color: Color(0xFFC0392B),
+                fontSize: 12,
+                height: 1.7,
               ),
             ),
-          );
-        },
+          ),
+          TextButton(
+            onPressed: _load,
+            child: const Text('تلاش مجدد', style: TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _placeholderHint() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, right: 4),
+      child: Text(
+        'نمونهٔ پیش‌فرض — با ثبت اولین تکلیف توسط مدیر، به‌صورت خودکار حذف می‌شود.',
+        style: TextStyle(
+          color: _navy.withOpacity(0.6),
+          fontSize: 11.5,
+          height: 1.7,
+        ),
+      ),
+    );
+  }
+
+  Widget _assignmentCard(Map<String, dynamic> item) {
+    final bool isPlaceholder = item['isPlaceholder'] == true;
+    final Color accent = Color(item['accent'] as int? ?? 0xFF2E7BD6);
+    final Color soft = Color(item['soft'] as int? ?? 0xFFDCEAFB);
+    final IconData icon =
+        item['icon'] as IconData? ?? Icons.assignment_outlined;
+    final String title = item['title']?.toString() ?? 'بدون عنوان';
+    final String course = item['course']?.toString() ?? 'نامشخص';
+    final String due = item['due_at']?.toString() ?? 'تعیین نشده';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withOpacity(0.35)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            if (isPlaceholder) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content:
+                      Text('این مورد نمونه است و پس از ثبت محتوا جایگزین می‌شود.'),
+                ),
+              );
+              return;
+            }
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) =>
+                  _AssignmentDetailSheet(item: item, onSubmitted: _load),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: accent.withOpacity(0.3)),
+                  ),
+                  child: Icon(icon, color: accent, size: 32),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: _navy,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'درس: $course',
+                        style: TextStyle(
+                          color: _navy.withOpacity(0.7),
+                          fontSize: 12,
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_today_rounded,
+                              size: 13, color: accent),
+                          const SizedBox(width: 5),
+                          Text(
+                            due,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (!isPlaceholder)
+                            Icon(Icons.arrow_back_ios_new,
+                                size: 13, color: accent),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
