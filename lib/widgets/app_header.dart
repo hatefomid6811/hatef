@@ -16,13 +16,13 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
     this.hasUnreadNotifications = false,
   }) : super(key: key);
 
-  static double get totalHeight => kToolbarHeight;
+  static double get totalHeight => kToolbarHeight + 42 + 36; // تخته + حاشیه چوبی + تیکر
 
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 42 + 36);
 }
 
 class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
@@ -30,14 +30,31 @@ class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return Container(
+      height: 36,
+      color: const Color(0xFF1E293B),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          const Icon(Icons.campaign, color: Colors.amber, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
-  Size get preferredSize => Size.zero;
+  Size get preferredSize => const Size.fromHeight(36);
 }
 
-// Alias for backward compatibility in older modules
+// Alias for backward compatibility
 class AppHeader extends SchoolHeader {
   const AppHeader({
     Key? key,
@@ -59,126 +76,83 @@ class AppHeader extends SchoolHeader {
 class _SchoolHeaderState extends State<SchoolHeader> {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final fg = isDark ? Colors.white : const Color(0xFF1E293B);
-    final grayBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      foregroundColor: fg,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      titleSpacing: 8,
-      automaticallyImplyLeading: false,
-      leadingWidth: 60,
-      leading: _menuButton(fg),
-      actions: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(end: 8),
-          child: _logo(),
-        ),
-      ],
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          color: grayBg,
-          border: Border(
-            bottom: BorderSide(
-              color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-              width: 1,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // هدر با استایل تخته سیاه چوبی (مطابق عکس دوم)
+        Container(
+          height: kToolbarHeight + 12,
+          decoration: BoxDecoration(
+            color: const Color(0xFF1b3b2b), // رنگ تخته سیاه کلاسیک
+            border: Border.all(
+              color: const Color(0xFF8B5A2B), // قاب چوبی دور تخته
+              width: 4,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ),
-      ),
-      title: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: SafeArea(
+            bottom: false,
+            child: Row(
               children: [
-                Text(
-                  widget.title ?? 'دبیرستان نمونه دولتی',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: fg,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                // ۱. دکمه منو (همبرگر) در سمت راست (RTL)
+                IconButton(
+                  icon: const Icon(Icons.menu, color: Colors.white, size: 24),
+                  onPressed: widget.onMenuTap,
+                  tooltip: 'منو',
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'سامانه هوشمند هاتف',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: fg.withOpacity(0.7),
+                const SizedBox(width: 4),
+                // ۲. نام مدرسه و عنوان (قابل تغییر و پویا بر اساس تننت)
+                Expanded(
+                  child: Text(
+                    widget.title ?? 'مدرسه هاتف',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: 'serif',
+                    ),
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 4),
+                // ۳. لوگوی مدرسه در سمت چپ
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 24,
+                        height: 24,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.school,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          if (widget.onSupportTap != null)
-            IconButton(
-              icon: const Icon(Icons.support_agent_outlined, size: 22),
-              onPressed: widget.onSupportTap,
-              tooltip: 'پشتیبانی',
-            ),
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined, size: 22),
-                onPressed: widget.onNotificationTap,
-                tooltip: 'اعلان‌ها',
-              ),
-              if (widget.hasUnreadNotifications)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _logo() {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: const Color(0xFF3B82F6).withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Center(
-        child: Image.asset(
-          'assets/images/logo.png',
-          width: 24,
-          height: 24,
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.school,
-            size: 20,
-            color: Color(0xFF3B82F6),
-          ),
         ),
-      ),
-    );
-  }
-
-  Widget _menuButton(Color fg) {
-    return IconButton(
-      icon: Icon(Icons.menu, color: fg),
-      onPressed: widget.onMenuTap,
-      tooltip: 'منو',
+        // نوار متحرک زیرنویس تلویزیونی
+        const HeaderTickerBar(),
+      ],
     );
   }
 }
