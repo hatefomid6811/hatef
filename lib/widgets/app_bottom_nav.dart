@@ -17,7 +17,7 @@ class AppBottomNav extends StatelessWidget {
   static const int urgentNewsIndex = 3;
 
   /// نسبت ارتفاع نوار به عرض صفحه (تصویر خط‌کش پهن و کم‌ارتفاع است).
-  static const double _aspectRatio = 5.2;
+  static const double _aspectRatio = 5.577;
 
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -40,7 +40,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final height = (width / _aspectRatio).clamp(64.0, 96.0);
+    final height = (width / _aspectRatio).clamp(56.0, 80.0);
 
     return Semantics(
       container: true,
@@ -81,7 +81,7 @@ class AppBottomNav extends StatelessWidget {
                                     end: Alignment.bottomCenter,
                                     colors: [
                                       Colors.white.withOpacity(0.0),
-                                      Colors.white.withOpacity(0.22),
+                                      Colors.white.withOpacity(0.10),
                                     ],
                                   ),
                                 ),
