@@ -9,7 +9,7 @@ import '../../widgets/shell_router.dart';
 /// صفحهٔ «روزنامهٔ دیواری».
 ///
 /// چیدمان راست‌به‌چپ:
-/// ۱) ردیف بالا: دایرهٔ آرشیو (circle_1) + دو مستطیل بنر (rectangle_1/2).
+/// ۱) ردیف بالا: دایرهٔ آرشیو (circle_1) در سمت راست و کادر اطلاعات در کنارش.
 /// ۲) کادر اطلاعات: عنوان، عوامل تهیه، شمارهٔ انتشار.
 /// ۳) کادر پایین: صفحهٔ روزنامه که مدیر بارگذاری می‌کند؛ تا پیش از
 ///    بارگذاری، قاب پیش‌فرض طرح‌دار نمایش داده می‌شود و به‌محض دریافت
@@ -121,8 +121,6 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
           children: <Widget>[
             _topRow(theme),
-            const SizedBox(height: 14),
-            _infoCard(theme),
             const SizedBox(height: 12),
             _newspaperPage(theme),
             if (_showArchive) ...<Widget>[
@@ -162,9 +160,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
       children: <Widget>[
         _archiveCircle(theme),
         const SizedBox(width: 10),
-        Expanded(child: _bannerBox('rectangle_1', 0)),
-        const SizedBox(width: 10),
-        Expanded(child: _bannerBox('rectangle_2', 1)),
+        Expanded(child: _infoCard(theme)),
       ],
     );
   }
@@ -229,76 +225,6 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
       ),
     );
   }
-
-  Widget _bannerBox(String slot, int index) {
-    final List<dynamic> slides = _slot(slot);
-    final List<Color> fallback = index == 0
-        ? const <Color>[Color(0xFF1E5AA8), Color(0xFF2E7BD6)]
-        : const <Color>[Color(0xFFE8A317), Color(0xFFF2C14E)];
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        height: 96,
-        child: slides.isNotEmpty && !_loadingBanners
-            ? BannerSlotWidget(slot: slot, slides: slides)
-            : Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: fallback,
-                  ),
-                ),
-                child: Stack(
-                  children: <Widget>[
-                    Center(
-                      child: Icon(
-                        index == 0
-                            ? Icons.science_outlined
-                            : Icons.school_outlined,
-                        size: 38,
-                        color: Colors.white.withOpacity(0.85),
-                      ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.35),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            const Icon(
-                              Icons.visibility_outlined,
-                              size: 11,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _viewsText(_current?['views']),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-      ),
-    );
-  }
-
   Widget _infoCard(ThemeData theme) {
     final Map<String, dynamic>? item = _current;
     final String title =
