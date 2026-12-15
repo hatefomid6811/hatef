@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
+  final String? title;
   final VoidCallback? onMenuTap;
   final VoidCallback? onSupportTap;
   final VoidCallback? onNotificationTap;
@@ -8,6 +9,7 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
 
   const SchoolHeader({
     Key? key,
+    this.title,
     this.onMenuTap,
     this.onSupportTap,
     this.onNotificationTap,
@@ -65,7 +67,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'دبیرستان نمونه دولتی',
+                  widget.title ?? 'دبیرستان نمونه دولتی',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
