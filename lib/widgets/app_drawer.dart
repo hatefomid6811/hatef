@@ -10,32 +10,6 @@ import '../widgets/guide_bottom_sheet.dart';
 import '../widgets/school_switcher_widget.dart';
 import '../widgets/shell_router.dart';
 import '../modules/support/support_screen.dart';
-import os
-import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:share_plus/share_plus.dart';
-import '../screens/login_screen.dart';
-import '../screens/settings_screen.dart';
-import '../screens/subscription_tariffs_screen.dart';
-import '../screens/terms_and_conditions_screen.dart';
-import '../services/api_client.dart';
-import '../widgets/guide_bottom_sheet.dart';
-import '../widgets/school_switcher_widget.dart';
-import '../widgets/shell_router.dart';
-import '../modules/support/support_screen.dart';
-import os
-import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:share_plus/share_plus.dart';
-import '../screens/login_screen.dart';
-import '../screens/settings_screen.dart';
-import '../screens/subscription_tariffs_screen.dart';
-import '../screens/terms_and_conditions_screen.dart';
-import '../services/api_client.dart';
-import '../widgets/guide_bottom_sheet.dart';
-import '../widgets/school_switcher_widget.dart';
-import '../widgets/shell_router.dart';
-import '../modules/support/support_screen.dart';
 
 /// منوی همبرگری هاتف — طرح «کاغذ فنری» روی پس‌زمینهٔ پاستیلی.
 class AppDrawer extends StatelessWidget {
