@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
-
+import 'package:shamsi_date/shamsi_date.dart';
+import '../../core/fa_format.dart';
 import '../services/api_client.dart';
 import '../widgets/shell_router.dart';
 
@@ -12,23 +12,22 @@ class VisualCalendarScreen extends StatefulWidget {
 }
 
 class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
-  DateTime _focusedDay = DateTime.now();
-  DateTime? _selectedDay;
+  Jalali _focusedJalali = Jalali.now();
+  Jalali? _selectedJalali;
   bool _loading = true;
   String? _error;
 
-  // Sample events remain available offline and are combined with live events.
-  final Map<DateTime, List<Map<String, dynamic>>> _events = {
-    DateTime(2026, 11, 5): [
+  late final Map<String, List<Map<String, dynamic>>> _events = {
+    _dateKey(Jalali.fromDateTime(DateTime(2026, 11, 5))): [
       {'title': 'امتحان ریاضی', 'type': 'exam', 'color': Colors.red},
     ],
-    DateTime(2026, 11, 8): [
+    _dateKey(Jalali.fromDateTime(DateTime(2026, 11, 8))): [
       {'title': 'تحویل پروژه فیزیک', 'type': 'assignment', 'color': Colors.blue},
     ],
-    DateTime(2026, 11, 12): [
+    _dateKey(Jalali.fromDateTime(DateTime(2026, 11, 12))): [
       {'title': 'مسابقات ورزشی درون‌مدرسه‌ای', 'type': 'cultural', 'color': Colors.green},
     ],
-    DateTime(2026, 11, 15): [
+    _dateKey(Jalali.fromDateTime(DateTime(2026, 11, 15))): [
       {'title': 'تعطیل رسمی', 'type': 'holiday', 'color': Colors.amber},
     ],
   };
@@ -41,19 +40,24 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
     }
   }
 
-  DateTime? _parseDate(dynamic value) {
-    if (value is DateTime) return DateTime(value.year, value.month, value.day);
-    if (value == null) return null;
-    final parsed = DateTime.tryParse(value.toString());
-    return parsed == null ? null : DateTime(parsed.year, parsed.month, parsed.day);
+  String _dateKey(Jalali j) {
+    return '${j.year}-${j.month.toString().padLeft(2, '0')}-${j.day.toString().padLeft(2, '0')}';
   }
 
   Color _eventColor(String type) {
     final normalized = type.toLowerCase();
     if (normalized.contains('exam') || normalized.contains('test') || normalized.contains('امتحان')) return Colors.red;
     if (normalized.contains('assign') || normalized.contains('homework') || normalized.contains('تکلیف')) return Colors.blue;
-    if (normalized.contains('holiday') || normalized.contains(' تعطیل') || normalized.contains('تعطیل')) return Colors.amber;
+    if (normalized.contains('holiday') || normalized.contains('تعطیل')) return Colors.amber;
     return Colors.green;
+  }
+
+  String _eventTitleFa(String type) {
+    final normalized = type.toLowerCase();
+    if (normalized.contains('exam') || normalized.contains('test')) return 'امتحان';
+    if (normalized.contains('assign') || normalized.contains('homework')) return 'تکلیف';
+    if (normalized.contains('holiday')) return 'تعطیل رسمی';
+    return 'فرهنگی و ورزشی';
   }
 
   List<dynamic> _asList(dynamic response) {
@@ -87,18 +91,36 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
     }
 
     final rows = _asList(response);
-    var added = 0;
     for (final raw in rows) {
       if (raw is! Map) continue;
-      final date = _parseDate(raw['date'] ?? raw['start_date'] ?? raw['start'] ?? raw['event_date']);
-      if (date == null) continue;
+      final dateStr = raw['date'] ?? raw['start_date'] ?? raw['start'] ?? raw['event_date'];
+      if (dateStr == null) continue;
+
+      Jalali? jDate;
+      final rawStr = dateStr.toString().trim();
+      final dateOnly = rawStr.length >= 10 ? rawStr.substring(0, 10) : rawStr;
+      final parts = dateOnly.split('-');
+      if (parts.length == 3) {
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        final d = int.tryParse(parts[2]);
+        if (y != null && m != null && d != null) {
+          if (y > 1300 && y < 1500) {
+            jDate = Jalali(y, m, d);
+          } else {
+            jDate = Jalali.fromDateTime(DateTime(y, m, d));
+          }
+        }
+      }
+      if (jDate == null) continue;
+
       final title = (raw['title'] ?? raw['name'] ?? raw['summary'] ?? 'رویداد آموزشی').toString();
       final type = (raw['type'] ?? raw['category'] ?? raw['event_type'] ?? 'cultural').toString();
-      final dayKey = DateTime(date.year, date.month, date.day);
-      final dayEvents = _events.putIfAbsent(dayKey, () => []);
+      final key = _dateKey(jDate);
+
+      final dayEvents = _events.putIfAbsent(key, () => []);
       if (dayEvents.any((event) => event['title'] == title && event['type'] == type)) continue;
       dayEvents.add({'title': title, 'type': type, 'color': _eventColor(type)});
-      added++;
     }
 
     if (!mounted) return;
@@ -110,12 +132,27 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
     });
   }
 
-  List<Map<String, dynamic>> _getEventsForDay(DateTime day) =>
-      _events[DateTime(day.year, day.month, day.day)] ?? const [];
+  List<Map<String, dynamic>> _getEventsForJalali(Jalali j) =>
+      _events[_dateKey(j)] ?? const [];
+
+  String _jalaliMonthName(int month) {
+    const months = [
+      '', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+      'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
+    ];
+    return (month >= 1 && month <= 12) ? months[month] : '';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final events = _getEventsForDay(_selectedDay ?? _focusedDay);
+    final activeJalali = _selectedJalali ?? _focusedJalali;
+    final events = _getEventsForJalali(activeJalali);
+
+    final firstDayOfMonth = Jalali(_focusedJalali.year, _focusedJalali.month, 1);
+    final startWeekDay = (firstDayOfMonth.toDateTime().weekday + 1) % 7;
+    final daysInMonth = firstDayOfMonth.monthLength;
+    final totalCells = ((startWeekDay + daysInMonth + 6) ~/ 7) * 7;
+
     return Scaffold(
       appBar: ShellRouter.insideShell(context) ? null : AppBar(
         title: const Text('تقویم آموزشی'),
@@ -132,37 +169,119 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
               leading: const Icon(Icons.cloud_off),
               actions: [TextButton(onPressed: _loadEvents, child: const Text('تلاش دوباره'))],
             ),
-          TableCalendar<Map<String, dynamic>>(
-            firstDay: DateTime.utc(2024, 1, 1),
-            lastDay: DateTime.utc(2030, 12, 31),
-            focusedDay: _focusedDay,
-            selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-            onDaySelected: (selectedDay, focusedDay) => setState(() {
-              _selectedDay = DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
-              _focusedDay = focusedDay;
-            }),
-            eventLoader: _getEventsForDay,
-            calendarStyle: const CalendarStyle(
-              todayDecoration: BoxDecoration(color: Colors.orangeAccent, shape: BoxShape.circle),
-              selectedDecoration: BoxDecoration(color: Colors.indigo, shape: BoxShape.circle),
-              markerDecoration: BoxDecoration(color: Colors.purple, shape: BoxShape.circle),
+          Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))],
             ),
-            calendarBuilders: CalendarBuilders<Map<String, dynamic>>(
-              markerBuilder: (context, date, dayEvents) {
-                if (dayEvents.isEmpty) return null;
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: dayEvents.take(5).map((event) => Container(
-                    width: 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: event['color'] as Color),
-                  )).toList(),
-                );
-              },
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => setState(() {
+                        _focusedJalali = _focusedJalali.addMonths(-1);
+                        _selectedJalali = null;
+                      }),
+                    ),
+                    Text(
+                      faDigits('${_jalaliMonthName(_focusedJalali.month)} ${_focusedJalali.year}'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.indigo),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => setState(() {
+                        _focusedJalali = _focusedJalali.addMonths(1);
+                        _selectedJalali = null;
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']
+                      .map((d) => Text(d, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)))
+                      .toList(),
+                ),
+                const Divider(),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 7,
+                    mainAxisExtent: 44,
+                  ),
+                  itemCount: totalCells,
+                  itemBuilder: (context, index) {
+                    final dayNumber = index - startWeekDay + 1;
+                    if (dayNumber < 1 || dayNumber > daysInMonth) {
+                      return const SizedBox.shrink();
+                    }
+
+                    final currentJalali = Jalali(_focusedJalali.year, _focusedJalali.month, dayNumber);
+                    final nowJalali = Jalali.now();
+                    final isToday = currentJalali.year == nowJalali.year &&
+                        currentJalali.month == nowJalali.month &&
+                        currentJalali.day == nowJalali.day;
+
+                    final isSelected = _selectedJalali != null &&
+                        _selectedJalali!.year == currentJalali.year &&
+                        _selectedJalali!.month == currentJalali.month &&
+                        _selectedJalali!.day == currentJalali.day;
+
+                    final dayEvents = _getEventsForJalali(currentJalali);
+
+                    return GestureDetector(
+                      onTap: () => setState(() {
+                        _selectedJalali = currentJalali;
+                      }),
+                      child: Container(
+                        margin: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Colors.indigo
+                              : (isToday ? Colors.orange.shade100 : Colors.grey.shade100),
+                          shape: BoxShape.circle,
+                          border: isToday && !isSelected
+                              ? Border.all(color: Colors.orange, width: 1.5)
+                              : null,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              faDigits(dayNumber),
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (dayEvents.isNotEmpty)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: dayEvents.take(3).map((e) => Container(
+                                  width: 4,
+                                  height: 4,
+                                  margin: const EdgeInsets.symmetric(horizontal: 0.5),
+                                  decoration: BoxDecoration(shape: BoxShape.circle, color: e['color'] as Color),
+                                )).toList(),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Wrap(
@@ -177,20 +296,20 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
               ],
             ),
           ),
-          const Divider(height: 24),
+          const Divider(height: 16),
           Expanded(
             child: events.isEmpty
                 ? const Center(child: Text('برای این روز رویدادی ثبت نشده است.'))
                 : ListView.builder(
                     itemCount: events.length,
                     itemBuilder: (context, index) {
-                      final event = events[index];
+                      final ev = events[index];
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: ListTile(
-                          leading: CircleAvatar(backgroundColor: event['color'] as Color, radius: 6),
-                          title: Text(event['title'] as String),
-                          subtitle: Text('نوع رویداد: ${event['type']}'),
+                          leading: CircleAvatar(backgroundColor: ev['color'] as Color, radius: 6),
+                          title: Text(ev['title'].toString()),
+                          subtitle: Text('نوع رویداد: ${_eventTitleFa(ev['type'].toString())}'),
                         ),
                       );
                     },
@@ -204,9 +323,9 @@ class _VisualCalendarScreenState extends State<VisualCalendarScreen> {
   Widget _buildLegendItem(String label, Color color) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
         ],
       );
 }

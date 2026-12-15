@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ticker.dart';
 
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
   final String? title;
@@ -16,13 +17,13 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
     this.hasUnreadNotifications = false,
   }) : super(key: key);
 
-  static double get totalHeight => 90 + 36; // ارتفاع هدر تصویری تخته سیاه + نوار متحرک
+  static double get totalHeight => 90; // ارتفاع هدر تصویری تخته سیاه + نوار متحرک
 
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(90 + 36);
+  Size get preferredSize => const Size.fromHeight(90);
 }
 
 class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
@@ -30,23 +31,12 @@ class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Ticker(
+      text: 'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
       height: 36,
-      color: const Color(0xFF1E293B),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          const Icon(Icons.campaign, color: Colors.amber, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
-              style: const TextStyle(color: Colors.white, fontSize: 12),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFF1E293B),
+      foregroundColor: Colors.white,
+      fontSize: 12,
     );
   }
 
@@ -153,8 +143,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
             ),
           ),
         ),
-        // نوار متحرک زیرنویس تلویزیونی سالم و سر جای خود
-        const HeaderTickerBar(),
+
       ],
     );
   }
