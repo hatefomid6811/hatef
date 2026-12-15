@@ -16,13 +16,13 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
     this.hasUnreadNotifications = false,
   }) : super(key: key);
 
-  static double get totalHeight => kToolbarHeight + 42 + 36; // تخته + حاشیه چوبی + تیکر
+  static double get totalHeight => 90 + 36; // ارتفاع هدر تصویری تخته سیاه + نوار متحرک
 
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 42 + 36);
+  Size get preferredSize => const Size.fromHeight(90 + 36);
 }
 
 class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
@@ -54,7 +54,6 @@ class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(36);
 }
 
-// Alias for backward compatibility
 class AppHeader extends SchoolHeader {
   const AppHeader({
     Key? key,
@@ -79,78 +78,82 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // هدر با استایل تخته سیاه چوبی (مطابق عکس دوم)
+        // هدر دقیقاً منطبق بر عکس مرجع تخته سیاه چوبی
         Container(
-          height: kToolbarHeight + 12,
+          height: 90,
           decoration: BoxDecoration(
-            color: const Color(0xFF1b3b2b), // رنگ تخته سیاه کلاسیک
-            border: Border.all(
-              color: const Color(0xFF8B5A2B), // قاب چوبی دور تخته
-              width: 4,
+            image: DecorationImage(
+              image: AssetImage('assets/images/header_chalkboard.png'), // استفاده از تصویر مرجع شما
+              fit: BoxFit.cover,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: SafeArea(
             bottom: false,
-            child: Row(
-              children: [
-                // ۱. دکمه منو (همبرگر) در سمت راست (RTL)
-                IconButton(
-                  icon: const Icon(Icons.menu, color: Colors.white, size: 24),
-                  onPressed: widget.onMenuTap,
-                  tooltip: 'منو',
-                ),
-                const SizedBox(width: 4),
-                // ۲. نام مدرسه و عنوان (قابل تغییر و پویا بر اساس تننت)
-                Expanded(
-                  child: Text(
-                    widget.title ?? 'مدرسه هاتف',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontFamily: 'serif',
-                    ),
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                // ۳. لوگوی مدرسه در سمت چپ
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Row(
+                children: [
+                  // ۱. بخش چپ: لوگو / نشان مدرسه (روی تخته)
+                  SizedBox(
+                    width: 44,
+                    height: 44,
                     child: Center(
                       child: Image.asset(
                         'assets/images/logo.png',
-                        width: 24,
-                        height: 24,
+                        width: 32,
+                        height: 32,
                         errorBuilder: (context, error, stackTrace) => const Icon(
                           Icons.school,
-                          size: 20,
+                          size: 26,
                           color: Colors.white,
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const Spacer(),
+                  // ۲. بخش وسط: نام مدرسه (یا متن پویا)
+                  Text(
+                    widget.title ?? 'مدرسه هاتـف',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: 'serif',
+                    ),
+                  ),
+                  const Spacer(),
+                  // ۳. بخش راست: دکمه منوی همبرگر با قابلیت کلیک کامل و هدایت به Drawer
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        if (widget.onMenuTap != null) {
+                          widget.onMenuTap!();
+                        } else {
+                          try {
+                            Scaffold.of(context).openDrawer();
+                          } catch (e) {
+                            // Fallback
+                          }
+                        }
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.all(8.0),
+                        child: Icon(
+                          Icons.menu,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        // نوار متحرک زیرنویس تلویزیونی
+        // نوار متحرک زیرنویس تلویزیونی سالم و سر جای خود
         const HeaderTickerBar(),
       ],
     );
