@@ -1,40 +1,18 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/app_header.dart';
-import '../../widgets/app_bottom_nav.dart';
-import '../../widgets/ticker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../services/api_client.dart';
+import '../../widgets/app_header.dart';
 
-class DigitalMagazineIssue {
-  final int id;
-  final String title;
-  final String publishDate;
-  final String coverImageUrl;
-  final List<String> pageImages;
-  final List<String> tableOfContents;
-
-  DigitalMagazineIssue({
-    required this.id,
-    required this.title,
-    required this.publishDate,
-    required this.coverImageUrl,
-    required this.pageImages,
-    required this.tableOfContents,
-  });
-
-  factory DigitalMagazineIssue.fromJson(Map<String, dynamic> json) {
-    var rawPages = json['page_images'] as List? ?? [];
-    var rawToc = json['table_of_contents'] as List? ?? [];
-    return DigitalMagazineIssue(
-      id: json['id'] ?? 1,
-      title: json['title'] ?? 'نشریه الکترونیکی هاتف',
-      publishDate: json['publish_date'] ?? '۱۴۰۵',
-      coverImageUrl: json['cover_image_url'] ?? '',
-      pageImages: rawPages.map((e) => e.toString()).toList(),
-      tableOfContents: rawToc.map((e) => e.toString()).toList(),
-    );
-  }
-}
-
+/// صفحهٔ «نشریه دیجیتال».
+///
+/// ساختار مطابق طرح:
+/// ۱) ردیف بالا: دایرهٔ آرشیو (جایگاه بنر `circle_1`) + کارت عنوان و عوامل تهیه.
+/// ۲) فریم کتابچه با ورق‌زدن انیمیشنی و فلش‌های چپ/راست.
+/// ۳) دکمه‌های «ذخیره» و «فهرست مطالب» زیر فریم.
+/// تا زمانی که مدیر/مستأجر تصویر صفحات را بارگذاری نکند، تصویر پیش‌فرض
+/// کتابچه نمایش داده می‌شود و با رسیدن تصاویر واقعی خودکار جایگزین می‌شود.
 class DigitalMagazineScreen extends StatefulWidget {
   const DigitalMagazineScreen({super.key});
 
@@ -43,286 +21,712 @@ class DigitalMagazineScreen extends StatefulWidget {
 }
 
 class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
-  int _currentIndex = 2;
+  static const String _placeholderAsset = 'assets/images/magazine_placeholder.webp';
+
   bool _isLoading = true;
   String? _errorMessage;
   List<DigitalMagazineIssue> _issues = [];
+
   DigitalMagazineIssue? _selectedIssue;
   int _currentPageIndex = 0;
-  bool _isBookmarked = false;
   final PageController _pageController = PageController();
+
+  // جایگاه دایرهٔ آرشیو
+  List<dynamic> _archiveSlides = [];
+  int _archiveViewCount = 0;
+
+  // ذخیره‌ها: کلید = "<issueId>:<pageIndex>"
+  final Set<String> _bookmarks = <String>{};
 
   @override
   void initState() {
     super.initState();
-    _fetchIssues();
-  }
-
-  Future<void> _fetchIssues() async {
-    try {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
-
-      final response = await ApiClient.get('/api/v1/media/magazine/issues/');
-      if (response != null && response['results'] != null) {
-        final list = (response['results'] as List)
-            .map((e) => DigitalMagazineIssue.fromJson(e))
-            .toList();
-        setState(() {
-          _issues = list;
-          if (_issues.isNotEmpty) {
-            _selectedIssue = _issues.first;
-          }
-          _isLoading = false;
-        });
-      } else {
-        _loadMockData();
-      }
-    } catch (e) {
-      _loadMockData();
-    }
-  }
-
-  void _loadMockData() {
-    setState(() {
-      _issues = [
-        DigitalMagazineIssue(
-          id: 1,
-          title: 'شماره ویژه دی ماه ۱۴۰۵ - نشریه هاتف',
-          publishDate: 'دی ۱۴۰۵',
-          coverImageUrl: '',
-          pageImages: [
-            'https://via.placeholder.com/600x800/2196F3/FFFFFF?text=Page+1',
-            'https://via.placeholder.com/600x800/4CAF50/FFFFFF?text=Page+2',
-            'https://via.placeholder.com/600x800/FF9800/FFFFFF?text=Page+3',
-          ],
-          tableOfContents: [
-            'سخن مدیر مدرسه - صفحه ۱',
-            'گزارش فعالیت‌های علمی - صفحه ۲',
-            'مقالات دانش‌آموزی - صفحه ۳',
-          ],
-        ),
-      ];
-      _selectedIssue = _issues.first;
-      _isLoading = false;
-    });
-  }
-
-  void _nextPage() {
-    if (_selectedIssue != null && _currentPageIndex < _selectedIssue!.pageImages.length - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    }
-  }
-
-  void _prevPage() {
-    if (_selectedIssue != null && _currentPageIndex > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    }
-  }
-
-  void _showTableOfContents() {
-    if (_selectedIssue == null) return;
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'فهرست مطالب نشریه',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'Vazir'),
-              ),
-              const Divider(),
-              Expanded(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _selectedIssue!.tableOfContents.length,
-                  itemBuilder: (context, index) {
-                    return ListTile(
-                      leading: const Icon(Icons.menu_book, color: Colors.indigo),
-                      title: Text(
-                        _selectedIssue!.tableOfContents[index],
-                        style: const TextStyle(fontFamily: 'Vazir'),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _pageController.jumpToPage(index);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    _loadBookmarks();
+    _fetchMagazines();
+    _fetchArchiveBanner();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      body: Column(
-        children: [
-          const SchoolHeader(title: 'نشریه دیجیتال هاتف'),
-          const Ticker(text: 'اطلاعیه مهم: انتشار نسخه جدید نشریه دیجیتال هاتف || نظرات و پیشنهادات خود را از طریق بخش پشتیبانی ارسال کنید.'),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _selectedIssue == null
-                    ? const Center(child: Text('نشریه‌ای یافت نشد', style: TextStyle(fontFamily: 'Vazir')))
-                    : Column(
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  PageView.builder(
-                                    controller: _pageController,
-                                    itemCount: _selectedIssue!.pageImages.length,
-                                    onPageChanged: (index) {
-                                      setState(() {
-                                        _currentPageIndex = index;
-                                      });
-                                    },
-                                    itemBuilder: (context, index) {
-                                      return Container(
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withOpacity(0.08),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                        ),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: Image.network(
-                                          _selectedIssue!.pageImages[index],
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (context, error, stackTrace) => Center(
-                                            child: Column(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                const Icon(Icons.broken_image, size: 64, color: Colors.grey),
-                                                const SizedBox(height: 8),
-                                                Text(
-                                                  'صفحه ${index + 1} نشریه',
-                                                  style: const TextStyle(fontFamily: 'Vazir', color: Colors.grey),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  if (_currentPageIndex > 0)
-                                    Positioned(
-                                      right: 8,
-                                      child: CircleAvatar(
-                                        backgroundColor: Colors.black45,
-                                        child: IconButton(
-                                          icon: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 18),
-                                          onPressed: _prevPage,
-                                        ),
-                                      ),
-                                    ),
-                                  if (_currentPageIndex < _selectedIssue!.pageImages.length - 1)
-                                    Positioned(
-                                      left: 8,
-                                      child: CircleAvatar(
-                                        backgroundColor: Colors.black45,
-                                        child: IconButton(
-                                          icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 18),
-                                          onPressed: _nextPage,
-                                        ),
-                                      ),
-                                    ),
-                                  Positioned(
-                                    bottom: 12,
-                                    left: 16,
-                                    right: 16,
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        FloatingActionButton.small(
-                                          heroTag: 'bookmark_btn',
-                                          backgroundColor: Colors.white,
-                                          foregroundColor: _isBookmarked ? Colors.amber : Colors.grey,
-                                          onPressed: () {
-                                            setState(() {
-                                              _isBookmarked = !_isBookmarked;
-                                            });
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  _isBookmarked ? 'صفحه به بوکمارک‌ها افزوده شد' : 'از بوکمارک‌ها حذف شد',
-                                                  style: const TextStyle(fontFamily: 'Vazir'),
-                                                ),
-                                                duration: const Duration(seconds: 1),
-                                              ),
-                                            );
-                                          },
-                                          child: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black54,
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Text(
-                                            'صفحه ${_currentPageIndex + 1} از ${_selectedIssue!.pageImages.length}',
-                                            style: const TextStyle(color: Colors.white, fontFamily: 'Vazir', fontSize: 12),
-                                          ),
-                                        ),
-                                        FloatingActionButton.small(
-                                          heroTag: 'toc_btn',
-                                          backgroundColor: Colors.indigo,
-                                          foregroundColor: Colors.white,
-                                          onPressed: _showTableOfContents,
-                                          child: const Icon(Icons.list_alt),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  // ------------------------------------------------------------------
+  // داده‌ها
+  // ------------------------------------------------------------------
+  Future<void> _fetchMagazines() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
+      if (!mounted) return;
+
+      List dataList = [];
+      if (response is List) {
+        dataList = response;
+      } else if (response is Map && response['results'] is List) {
+        dataList = response['results'];
+      }
+
+      final issues = dataList.map((item) {
+        final rawPages = item['pages'] ?? item['image_pages'];
+        final List<String> pagesList = [];
+        if (rawPages is List) {
+          for (final p in rawPages) {
+            String url = '';
+            if (p is Map) {
+              url = (p['image_url'] ?? p['image'] ?? p['url'] ?? '').toString();
+            } else {
+              url = p.toString();
+            }
+            if (url.trim().isNotEmpty) pagesList.add(url.trim());
+          }
+        }
+        return DigitalMagazineIssue(
+          id: item['id']?.toString() ?? '1',
+          title: item['title']?.toString() ?? 'نشریه دیجیتال',
+          issueNumber: item['issue_no']?.toString(),
+          coverUrl: item['cover']?.toString(),
+          editorialStaff: item['editorial_staff']?.toString(),
+          pages: pagesList,
+        );
+      }).toList();
+
+      setState(() {
+        _issues = issues;
+        _selectedIssue = issues.isNotEmpty ? issues.first : null;
+        _currentPageIndex = 0;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'خطا در دریافت نشریات. لطفاً مجدداً تلاش کنید.';
+      });
+    }
+  }
+
+  Future<void> _fetchArchiveBanner() async {
+    try {
+      final data = await ApiClient.get('/api/v1/banners/grouped/', auth: false);
+      if (!mounted || data is! Map) return;
+      final slides = data['circle_1'];
+      if (slides is List && slides.isNotEmpty) {
+        int count = 0;
+        final first = slides.first;
+        if (first is Map) {
+          final raw = first['view_count'];
+          count = raw is int ? raw : int.tryParse('${raw ?? ''}') ?? 0;
+        }
+        setState(() {
+          _archiveSlides = slides;
+          _archiveViewCount = count;
+        });
+      }
+    } catch (_) {
+      // دایرهٔ آرشیو با تصویر پیش‌فرض نمایش داده می‌شود.
+    }
+  }
+
+  Future<void> _loadBookmarks() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList('magazine_bookmarks') ?? <String>[];
+      if (!mounted) return;
+      setState(() => _bookmarks.addAll(saved));
+    } catch (_) {}
+  }
+
+  Future<void> _toggleBookmark() async {
+    final issue = _selectedIssue;
+    if (issue == null) return;
+    final key = '${issue.id}:$_currentPageIndex';
+    setState(() {
+      if (!_bookmarks.remove(key)) _bookmarks.add(key);
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList('magazine_bookmarks', _bookmarks.toList());
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(_bookmarks.contains(key) ? 'این صفحه ذخیره شد' : 'ذخیره برداشته شد'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // ورق‌زدن
+  // ------------------------------------------------------------------
+  void _goToPage(int index) {
+    final issue = _selectedIssue;
+    if (issue == null || issue.pages.isEmpty) return;
+    if (index < 0 || index >= issue.pages.length) return;
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // شیت‌ها
+  // ------------------------------------------------------------------
+  void _openArchive() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(16),
+        constraints: const BoxConstraints(maxHeight: 400),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'آرشیو نشریات پیشین',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            const Divider(),
+            Expanded(
+              child: _issues.isEmpty
+                  ? const Center(child: Text('آرشیوی موجود نیست'))
+                  : ListView.builder(
+                      itemCount: _issues.length,
+                      itemBuilder: (context, index) {
+                        final issue = _issues[index];
+                        return ListTile(
+                          leading: const Icon(Icons.menu_book_outlined, color: Color(0xFF2F6FED)),
+                          title: Text(issue.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: issue.issueNumber != null
+                              ? Text('شماره ${issue.issueNumber}')
+                              : null,
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            setState(() {
+                              _selectedIssue = issue;
+                              _currentPageIndex = 0;
+                            });
+                            if (_pageController.hasClients) _pageController.jumpToPage(0);
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openTableOfContents(DigitalMagazineIssue issue) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(16),
+        constraints: const BoxConstraints(maxHeight: 350),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'فهرست مطالب',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const Divider(),
+            Expanded(
+              child: issue.pages.isEmpty
+                  ? const Center(child: Text('هنوز صفحه‌ای برای این نشریه بارگذاری نشده است'))
+                  : ListView.builder(
+                      itemCount: issue.pages.length,
+                      itemBuilder: (context, index) {
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: const Color(0xFF2F6FED).withOpacity(0.1),
+                            child: Text('${index + 1}',
+                                style: const TextStyle(color: Color(0xFF2F6FED))),
                           ),
-                        ],
-                      ),
+                          title: Text('صفحه ${index + 1}'),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _goToPage(index);
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // ردیف بالا: دایرهٔ آرشیو + کارت عنوان و عوامل تهیه
+  // ------------------------------------------------------------------
+  Widget _archiveCircle() {
+    String? imageUrl;
+    if (_archiveSlides.isNotEmpty && _archiveSlides.first is Map) {
+      final first = _archiveSlides.first as Map;
+      final raw = (first['image_url'] ?? first['image'] ?? '').toString().trim();
+      if (raw.isNotEmpty) imageUrl = raw;
+    }
+    return GestureDetector(
+      onTap: _openArchive,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFE8EEF9),
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: imageUrl == null
+                ? const Icon(Icons.photo_library_outlined, color: Color(0xFF2F6FED), size: 36)
+                : CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => const Center(
+                      child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+                    errorWidget: (_, __, ___) =>
+                        const Icon(Icons.photo_library_outlined, color: Color(0xFF2F6FED), size: 36),
+                  ),
           ),
-          AppBottomNav(
-            currentIndex: _currentIndex,
-            onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
+          const SizedBox(height: 6),
+          Text(
+            '$_archiveViewCount شماره',
+            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
           ),
         ],
       ),
     );
   }
+
+  Widget _infoCard() {
+    final issue = _selectedIssue;
+    final title = issue?.title ?? 'نشریه دیجیتال';
+    final staff = (issue?.editorialStaff ?? '').trim().isNotEmpty
+        ? issue!.editorialStaff!.trim()
+        : 'عوامل تهیه و تنظیم: واحد رسانه مدرسه';
+    final issueNo = issue?.issueNumber;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.menu_book_rounded, size: 20, color: Color(0xFF2F6FED)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+              if (issueNo != null && issueNo.trim().isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2F6FED).withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'شماره $issueNo',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF2F6FED), fontWeight: FontWeight.w600),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.edit_note_rounded, size: 18, color: Color(0xFF64748B)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  staff,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _topRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _archiveCircle(),
+          const SizedBox(width: 10),
+          Expanded(child: _infoCard()),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // فریم کتابچه
+  // ------------------------------------------------------------------
+  Widget _pageImage(String? url) {
+    if (url == null || url.trim().isEmpty) {
+      return Image.asset(_placeholderAsset, fit: BoxFit.contain);
+    }
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.contain,
+      placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
+      errorWidget: (_, __, ___) => Image.asset(_placeholderAsset, fit: BoxFit.contain),
+    );
+  }
+
+  Widget _reader(DigitalMagazineIssue issue) {
+    final bool hasPages = issue.pages.isNotEmpty;
+    final int pageCount = hasPages ? issue.pages.length : 1;
+
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 44),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.10),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        PageView.builder(
+                          controller: _pageController,
+                          itemCount: pageCount,
+                          onPageChanged: (i) => setState(() => _currentPageIndex = i),
+                          itemBuilder: (context, index) {
+                            return _pageImage(hasPages ? issue.pages[index] : null);
+                          },
+                        ),
+                        if (hasPages)
+                          Positioned(
+                            bottom: 12,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E3A5F).withOpacity(0.85),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'صفحه ${_currentPageIndex + 1} از ${issue.pages.length}',
+                                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (hasPages) ...[
+                  Positioned(
+                    left: 4,
+                    child: _arrowButton(
+                      icon: Icons.chevron_right,
+                      enabled: _currentPageIndex > 0,
+                      onTap: () => _goToPage(_currentPageIndex - 1),
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    child: _arrowButton(
+                      icon: Icons.chevron_left,
+                      enabled: _currentPageIndex < issue.pages.length - 1,
+                      onTap: () => _goToPage(_currentPageIndex + 1),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        // نقطه‌های نشانگر صفحه
+        if (hasPages)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(issue.pages.length, (index) {
+                final bool active = _currentPageIndex == index;
+                return GestureDetector(
+                  onTap: () => _goToPage(index),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: active ? 18 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: active ? const Color(0xFF2F6FED) : const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        // دکمه‌های ذخیره (چپ) و فهرست مطالب (راست)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: _actionButton(
+                  icon: _bookmarks.contains('${issue.id}:$_currentPageIndex')
+                      ? Icons.bookmark
+                      : Icons.bookmark_border,
+                  label: 'ذخیره',
+                  active: _bookmarks.contains('${issue.id}:$_currentPageIndex'),
+                  onTap: _toggleBookmark,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _actionButton(
+                  icon: Icons.format_list_bulleted,
+                  label: 'فهرست مطالب',
+                  onTap: () => _openTableOfContents(issue),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _arrowButton({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(enabled ? 0.14 : 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Icon(
+          icon,
+          size: 24,
+          color: enabled ? const Color(0xFF1E3A5F) : const Color(0xFFCBD5E1),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 46,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: active ? const Color(0xFF2F6FED) : const Color(0xFF1E3A5F)),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: active ? const Color(0xFF2F6FED) : const Color(0xFF1E3A5F),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // بدنه
+  // ------------------------------------------------------------------
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
+      appBar: const SchoolHeader(),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: _fetchMagazines, child: const Text('تلاش مجدد')),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final issue = _selectedIssue;
+    return Column(
+      children: [
+        _topRow(),
+        Expanded(
+          child: issue == null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(_placeholderAsset, height: 220, fit: BoxFit.contain),
+                        const SizedBox(height: 12),
+                        const Text('در حال حاضر نشریه‌ای برای نمایش وجود ندارد.'),
+                      ],
+                    ),
+                  ),
+                )
+              : _reader(issue),
+        ),
+      ],
+    );
+  }
+}
+
+class DigitalMagazineIssue {
+  const DigitalMagazineIssue({
+    required this.id,
+    required this.title,
+    this.issueNumber,
+    this.coverUrl,
+    this.editorialStaff,
+    required this.pages,
+  });
+
+  final String id;
+  final String title;
+  final String? issueNumber;
+  final String? coverUrl;
+  final String? editorialStaff;
+  final List<String> pages;
 }
