@@ -16,11 +16,44 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
     this.hasUnreadNotifications = false,
   }) : super(key: key);
 
+  static double get totalHeight => kToolbarHeight;
+
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
+  const HeaderTickerBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+
+  @override
+  Size get preferredSize => Size.zero;
+}
+
+// Alias for backward compatibility in older modules
+class AppHeader extends SchoolHeader {
+  const AppHeader({
+    Key? key,
+    String? title,
+    VoidCallback? onMenuTap,
+    VoidCallback? onSupportTap,
+    VoidCallback? onNotificationTap,
+    bool hasUnreadNotifications = false,
+  }) : super(
+          key: key,
+          title: title,
+          onMenuTap: onMenuTap,
+          onSupportTap: onSupportTap,
+          onNotificationTap: onNotificationTap,
+          hasUnreadNotifications: hasUnreadNotifications,
+        );
 }
 
 class _SchoolHeaderState extends State<SchoolHeader> {
@@ -39,9 +72,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       titleSpacing: 8,
       automaticallyImplyLeading: false,
       leadingWidth: 60,
-      // منو در سمت راست (leading در RTL)
       leading: _menuButton(fg),
-      // لوگو در سمت چپ (actions در RTL)
       actions: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 8),
