@@ -102,48 +102,12 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       decoration: const BoxDecoration(
         image: DecorationImage(
           image: AssetImage('assets/images/header_chalkboard.jpg'),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
+          fit: BoxFit.fill,
+          alignment: Alignment.center,
         ),
       ),
       child: Stack(
         children: [
-          // نام پویای مدرسه روی تخته (وسط) — رنگ و فونت بدون تغییر
-          Positioned(
-            left: 0,
-            right: 0,
-            top: topInset + 2,
-            height: 48,
-            child: Center(
-              child: Container(
-                width: w * 0.56,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0x002D3D38),
-                      Color(0xFF2D3D38),
-                      Color(0xFF2D3D38),
-                      Color(0x002D3D38),
-                    ],
-                    stops: [0.0, 0.18, 0.82, 1.0],
-                  ),
-                ),
-                child: Text(
-                  _schoolName.isNotEmpty ? _schoolName : (widget.title ?? 'مدرسه هاتـف'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontFamily: 'serif',
-                  ),
-                ),
-              ),
-            ),
-          ),
           // دکمه منوی همبرگر (راست) روی آیکون خود عکس
           Positioned(
             top: 0,
