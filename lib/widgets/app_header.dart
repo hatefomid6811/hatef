@@ -35,9 +35,9 @@ class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
     return Ticker(
       text: 'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
       height: 54,
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: const Color(0xFFD32F2F),
       foregroundColor: Colors.white,
-      fontSize: 12,
+      fontSize: 18,
     );
   }
 
