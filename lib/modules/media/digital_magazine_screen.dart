@@ -82,7 +82,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
             } else {
               url = p.toString();
             }
-            if (url.trim().isNotEmpty) pagesList.add(url.trim());
+            if (url.trim().isNotEmpty) pagesList.add(_resolveUrl(url.trim()));
           }
         }
         return DigitalMagazineIssue(
@@ -94,6 +94,40 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
           pages: pagesList,
         );
       }).toList();
+
+      // لیست نشریات تصاویر صفحات را برنمی‌گرداند؛ هر نشریه‌ای که صفحاتش
+      // در پاسخ نبود از اکشن اختصاصی /magazines/<id>/pages/ گرفته می‌شود.
+      for (final issue in issues) {
+        if (issue.pages.isNotEmpty) continue;
+        try {
+          final pagesResp = await ApiClient.get(
+            '/api/v1/magazines/${issue.id}/pages/',
+            auth: true,
+          );
+          if (!mounted) return;
+          List pageItems = [];
+          if (pagesResp is List) {
+            pageItems = pagesResp;
+          } else if (pagesResp is Map && pagesResp['results'] is List) {
+            pageItems = pagesResp['results'];
+          }
+          final List<String> loaded = [];
+          for (final p in pageItems) {
+            String url = '';
+            if (p is Map) {
+              url = (p['image_url'] ?? p['image'] ?? p['url'] ?? '').toString();
+            } else {
+              url = p.toString();
+            }
+            if (url.trim().isNotEmpty) loaded.add(_resolveUrl(url.trim()));
+          }
+          if (loaded.isNotEmpty) {
+            issue.pages.addAll(loaded);
+          }
+        } catch (_) {
+          // اگر صفحات در دسترس نبود، همان تصویر پیش‌فرض نمایش داده می‌شود.
+        }
+      }
 
       setState(() {
         _issues = issues;
@@ -108,6 +142,13 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
         _errorMessage = 'خطا در دریافت نشریات. لطفاً مجدداً تلاش کنید.';
       });
     }
+  }
+
+  static String _resolveUrl(String url) {
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    final base = ApiClient.baseUrl;
+    if (url.startsWith('/')) return '$base$url';
+    return '$base/$url';
   }
 
   Future<void> _fetchArchiveBanner() async {
