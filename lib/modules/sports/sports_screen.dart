@@ -122,6 +122,14 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                       ),
                     ),
                   ),
+                          ),
+                          border: const Border(
+                            bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                     children: List.generate(3, (i) {
                       return Expanded(
                         child: GestureDetector(
