@@ -31,36 +31,6 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
   }
 
 
-  // نمایش پنجره شناور پاپ‌آپ (Overlay) برای معرفی سازمان انجمن اسلامی (مورد ۱)
-  void _showOrganizationIntroDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: const [
-              Icon(Icons.info_outline, color: Colors.indigo),
-              SizedBox(width: 8),
-              Text('معرفی سازمان انجمن اسلامی', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: const SingleChildScrollView(
-            child: Text(
-              "سازمان دانش‌آموزی انجمن اسلامی به عنوان تشکل رسمی دانش‌آموزی، با هدف رشد فکری، دینی و انقلابی نسل جوان در مدارس سراسر کشور فعالیت می‌کند.\n\nاین بخش به صورت متمرکز و استانی توسط ادمین والد به‌روزرسانی می‌گردد.",
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('متوجه شدم', style: TextStyle(color: Colors.indigo)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +50,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                   title: 'معرفی سازمان',
                   iconData: Icons.assured_workload,
                   color: Colors.amber.shade700,
-                  onTap: () => _showOrganizationIntroDialog(context),
+                  onTap: () => _showBasijIntroDialog(context),
                 ),
                 // آیکون دوم: رسانه (صفحه اختصاصی)
                 _buildTopTile(
@@ -143,6 +113,92 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
     );
   }
 
+
+  // پنجره شناور «معرفی سازمان» بسیج دانش‌آموزی
+  void _showBasijIntroDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 40),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF0B3D2E), Color(0xFF14532D), Color(0xFF1F6B45)],
+              ),
+              border: Border.all(color: const Color(0xFFD4AF37), width: 1.4),
+              boxShadow: const [
+                BoxShadow(color: Colors.black38, blurRadius: 18, offset: Offset(0, 8)),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
+                    gradient: LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFFB8860B)]),
+                  ),
+                  child: Row(
+                    children: const [
+                      Icon(Icons.star_rounded, color: Color(0xFF0B3D2E), size: 22),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'معرفی سازمان بسیج دانش‌آموزی',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0B3D2E),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    child: Text(
+                      '''پیشینه شکل‌گیری بسیج دانش‌آموزی به سال ۱۳۵۸ و تشکیل بسیج مستضعفین بازمی‌گردد؛ با صدور فرمان امام خمینی در پنجم آذر ۱۳۵۸، پایگاه‌های مقاومت در مساجد، ادارات، کارخانه‌ها و مدارس به صورت مردمی شکل گرفت و با شروع جنگ تحمیلی، پایگاه‌های مقاومت در مدارس برای جذب، آموزش و اعزام دانش‌آموزان واجد شرایط به جبهه‌ها فعال شدند. در دوران هشت‌ساله دفاع مقدس بیش از ۵۵۰ هزار دانش‌آموز به جبهه‌ها اعزام شدند که بیش از ۳۶ هزار نفر شهید و مفقودالاثر و ۲۸۵۳ نفر جانباز و ۲۴۳۳ نفر آزاده بودند.
+
+با انسجام ساختار بسیج مستضعفین، دفتر بسیج دانش‌آموزی به عنوان رده‌ای مستقل شکل گرفت و در سال ۱۳۶۳ با تصویب تبصره ۲ ماده یک قانون نظام وظیفه، آموزش آمادگی دفاعی برای دانش‌آموزان در دستور کار قرار گرفت. در سال ۱۳۷۱ توافق‌نامه‌ای میان نیروی مقاومت بسیج و وزارت آموزش و پرورش امضا شد و در پایان سال تحصیلی ۷۴-۷۳ بیش از ۱۲ هزار دفتر بسیج دانش‌آموزی با نزدیک به ۱.۵ میلیون عضو تشکیل شد. مجلس شورای اسلامی نیز در سال ۱۳۷۵ ماده‌واحده‌ای برای حمایت و گسترش بسیج دانش‌آموزی تصویب کرد و در سال ۱۳۷۷ این نهاد به عنوان سازمان بسیج دانش‌آموزی به فعالیت خود ادامه داد. بر اساس منابع، فرم کنونی این سازمان در سال ۱۳۶۹ تأسیس شد و امروزه به عنوان گسترده‌ترین تشکل دانش‌آموزی کشور شناخته می‌شود.''',
+                      textAlign: TextAlign.justify,
+                      style: const TextStyle(fontSize: 13.5, height: 1.9, color: Colors.white),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFD4AF37),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text(
+                        'بستن',
+                        style: TextStyle(color: Color(0xFF0B3D2E), fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   Widget _buildTopTile({required String title, required IconData iconData, required Color color, required VoidCallback onTap}) {
     return GestureDetector(
