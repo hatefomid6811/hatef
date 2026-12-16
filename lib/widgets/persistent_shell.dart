@@ -303,10 +303,7 @@ class _PersistentShellState extends State<PersistentShell>
                   extendBodyBehindAppBar: false,
                   drawer: AppDrawer(userRole: _userRole),
                   body: Padding(
-                    padding: EdgeInsets.only(
-                      top: MediaQuery.of(context).padding.top +
-                          SchoolHeader.totalHeight,
-                    ),
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         const HeaderTickerBar(),
