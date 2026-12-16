@@ -96,8 +96,8 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                     child: Image.asset('assets/images/sports_tabs.jpg', fit: BoxFit.fill),
                   ),
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
                     top: 0,
                     bottom: 0,
                     right: w / 3 * _tabController.index,
@@ -105,7 +105,16 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                     child: IgnorePointer(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2E7BD6).withOpacity(0.18),
+                          gradient: RadialGradient(
+                            center: const Alignment(0, -0.10),
+                            radius: 0.90,
+                            colors: [
+                              Color(0xFFFFFBE8).withOpacity(0.80),
+                              Color(0xFFFFE9A8).withOpacity(0.38),
+                              Color(0xFFFFE9A8).withOpacity(0.0),
+                            ],
+                            stops: const [0.0, 0.45, 1.0],
+                          ),
                           border: const Border(
                             bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
                           ),
@@ -113,7 +122,6 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                       ),
                     ),
                   ),
-                  Row(
                     children: List.generate(3, (i) {
                       return Expanded(
                         child: GestureDetector(
