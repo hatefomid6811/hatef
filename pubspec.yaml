@@ -40,7 +40,7 @@ flutter:
   assets:
     - assets/images/tiles/
     - assets/images/logo.webp
-    - assets/images/header_chalkboard.webp
+    - assets/images/header_chalkboard.jpg
     - assets/images/photo_1792589527432.webp
     - assets/images/photo_1794342306279.webp
     - assets/images/urgent_news.webp
