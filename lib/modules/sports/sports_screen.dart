@@ -25,7 +25,8 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   String _bmiStatus = '';
 
   @override
-  void initState() { super.initState(); _tabController = TabController(length: 3, vsync: this); _fetchSportsData(); }
+  @override
+  void initState() { super.initState(); _tabController = TabController(length: 3, vsync: this); _tabController.addListener(() { if (mounted) setState(() {}); }); _fetchSportsData(); }
 
   Future<void> _fetchSportsData() async {
     setState(() => _isLoading = true);
@@ -67,7 +68,70 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) => Scaffold(backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)), floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')), body: SafeArea(child: Column(children: [
-    if (!ShellRouter.insideShell(context)) const AppHeader(), Container(color: Colors.white, child: TabBar(controller: _tabController, labelColor: Colors.indigo, unselectedLabelColor: Colors.grey, indicatorColor: Colors.indigo, tabs: const [Tab(text:'رویدادها و اخبار'),Tab(text:'مسابقات ورزشی'),Tab(text:'تناسب اندام')])),
+      Container(
+        width: double.infinity,
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Icon(Icons.sports_soccer, color: Color(0xFF17325C), size: 20),
+            SizedBox(width: 8),
+            Text('ورزش', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF17325C))),
+          ],
+        ),
+      ),
+      Container(
+        color: Colors.white,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = w * 137 / 700;
+            return SizedBox(
+              width: w,
+              height: h,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Image.asset('assets/images/sports_tabs.jpg', fit: BoxFit.fill),
+                  ),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    top: 0,
+                    bottom: 0,
+                    right: w / 3 * _tabController.index,
+                    width: w / 3,
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2E7BD6).withOpacity(0.18),
+                          border: const Border(
+                            bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: List.generate(3, (i) {
+                      return Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            setState(() => _tabController.animateTo(i));
+                          },
+                          child: const SizedBox.expand(),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems),_buildListView(_matchesItems),_buildFitnessPanelTab()])),
     const BannerSlotWidget(slot:'rectangle_2', slides: const <dynamic>[]),
   ])));
