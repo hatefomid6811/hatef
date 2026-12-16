@@ -23,8 +23,6 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   bool _hasAnalyzed = false;
   double _calculatedBmi = 0.0, _idealWeight = 0.0;
   String _bmiStatus = '';
-
-  @override
   @override
   void initState() { super.initState(); _tabController = TabController(length: 3, vsync: this); _tabController.addListener(() { if (mounted) setState(() {}); }); _fetchSportsData(); }
 
@@ -63,6 +61,7 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
       _bmiStatus = bmi < 18.5 ? 'کمبود وزن (لاغر)' : bmi < 25 ? 'وزن طبیعی و ایده‌آل' : bmi < 30 ? 'دارای اضافه وزن' : 'نیازمند توجه جدی و برنامه ورزشی'; });
   }
 
+  
   @override
   void dispose() { _tabController.dispose(); _heightController.dispose(); _weightController.dispose(); _ageController.dispose(); super.dispose(); }
 
