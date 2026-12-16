@@ -31,36 +31,6 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
   }
 
 
-  // نمایش پنجره شناور پاپ‌آپ (Overlay) برای معرفی سازمان انجمن اسلامی (مورد ۱)
-  void _showOrganizationIntroDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: const [
-              Icon(Icons.info_outline, color: Colors.indigo),
-              SizedBox(width: 8),
-              Text('معرفی سازمان انجمن اسلامی', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: const SingleChildScrollView(
-            child: Text(
-              "سازمان دانش‌آموزی انجمن اسلامی به عنوان تشکل رسمی دانش‌آموزی، با هدف رشد فکری، دینی و انقلابی نسل جوان در مدارس سراسر کشور فعالیت می‌کند.\n\nاین بخش به صورت متمرکز و استانی توسط ادمین والد به‌روزرسانی می‌گردد.",
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('متوجه شدم', style: TextStyle(color: Colors.indigo)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +50,7 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
                   title: 'معرفی سازمان',
                   iconData: Icons.assured_workload,
                   color: Colors.amber.shade700,
-                  onTap: () => _showOrganizationIntroDialog(context),
+                  onTap: () => _showAnjomanIntroDialog(context),
                 ),
                 // آیکون دوم: رسانه (صفحه اختصاصی)
                 _buildTopTile(
@@ -143,6 +113,103 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
     );
   }
 
+
+  // پنجره شناور «معرفی سازمان» اتحادیه انجمن‌های اسلامی دانش‌آموزان (طرح روشن و شاد)
+  void _showAnjomanIntroDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black45,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 40),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE6F7F1), Color(0xFFF4FBFF), Color(0xFFEAF6FF)],
+              ),
+              border: Border.all(color: const Color(0xFF7FD1B9), width: 1.6),
+              boxShadow: const [
+                BoxShadow(color: Color(0x33007A5F), blurRadius: 20, offset: Offset(0, 10)),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                    gradient: LinearGradient(colors: [Color(0xFF2BB673), Color(0xFF1E9E8F)]),
+                  ),
+                  child: Row(
+                    children: const [
+                      CircleAvatar(
+                        radius: 17,
+                        backgroundColor: Colors.white,
+                        child: Icon(Icons.groups_rounded, color: Color(0xFF1E9E8F), size: 20),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'اتحادیه انجمن‌های اسلامی دانش‌آموزان',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    child: Text(
+                      '''اتحادیه انجمن‌های اسلامی دانش‌آموزان، تشکلی دانش‌آموزی است که ریشه آن به انجمن‌های اسلامی مدارس پیش از پیروزی انقلاب اسلامی برمی‌گردد؛ این انجمن‌ها در جریان مبارزه علیه رژیم پیشین فعال بودند و پس از پیروزی انقلاب، در ۱۳ آبان ۱۳۵۸ با حمایت و عنایت امام خمینی (ره) در قالب اتحادیه شکل گرفتند.
+
+اساسنامه این اتحادیه در سال ۱۳۷۴ به تصویب شورای عالی انقلاب فرهنگی رسید و این نهاد به عنوان سازمانی غیردولتی با شخصیت حقوقی مستقل، تحت نظارت عالیه مقام معظم رهبری و نماینده منصوب از سوی ایشان فعالیت می‌کند.
+
+با آغاز جنگ تحمیلی، این تشکل به کانون جذب و اعزام دانش‌آموزان به جبهه تبدیل شد و در دوران دفاع مقدس نقش‌آفرینی کرد. در ساختار فعلی، شورای مرکزی عالی‌ترین مرجع سیاست‌گذاری است و دو نفر از اعضای آن از میان خود دانش‌آموزان انتخاب می‌شوند.''',
+                      textAlign: TextAlign.justify,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.95,
+                        color: Color(0xFF1F3B36),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E9E8F),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text(
+                        'متوجه شدم',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   Widget _buildTopTile({required String title, required IconData iconData, required Color color, required VoidCallback onTap}) {
     return GestureDetector(

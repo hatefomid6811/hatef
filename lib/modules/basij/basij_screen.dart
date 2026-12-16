@@ -129,9 +129,9 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
               gradient: const LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [Color(0xFF0B3D2E), Color(0xFF14532D), Color(0xFF1F6B45)],
+                colors: [Color(0xFFFFFDF7), Color(0xFFFFF3DC), Color(0xFFFFE7B8)],
               ),
-              border: Border.all(color: const Color(0xFFD4AF37), width: 1.4),
+              border: Border.all(color: const Color(0xFFE9A93B), width: 1.4),
               boxShadow: const [
                 BoxShadow(color: Colors.black38, blurRadius: 18, offset: Offset(0, 8)),
               ],
@@ -143,7 +143,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   decoration: const BoxDecoration(
                     borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
-                    gradient: LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFFB8860B)]),
+                    gradient: LinearGradient(colors: [Color(0xFFF9D976), Color(0xFFE9A93B)]),
                   ),
                   child: Row(
                     children: const [
@@ -170,7 +170,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
 
 با انسجام ساختار بسیج مستضعفین، دفتر بسیج دانش‌آموزی به عنوان رده‌ای مستقل شکل گرفت و در سال ۱۳۶۳ با تصویب تبصره ۲ ماده یک قانون نظام وظیفه، آموزش آمادگی دفاعی برای دانش‌آموزان در دستور کار قرار گرفت. در سال ۱۳۷۱ توافق‌نامه‌ای میان نیروی مقاومت بسیج و وزارت آموزش و پرورش امضا شد و در پایان سال تحصیلی ۷۴-۷۳ بیش از ۱۲ هزار دفتر بسیج دانش‌آموزی با نزدیک به ۱.۵ میلیون عضو تشکیل شد. مجلس شورای اسلامی نیز در سال ۱۳۷۵ ماده‌واحده‌ای برای حمایت و گسترش بسیج دانش‌آموزی تصویب کرد و در سال ۱۳۷۷ این نهاد به عنوان سازمان بسیج دانش‌آموزی به فعالیت خود ادامه داد. بر اساس منابع، فرم کنونی این سازمان در سال ۱۳۶۹ تأسیس شد و امروزه به عنوان گسترده‌ترین تشکل دانش‌آموزی کشور شناخته می‌شود.''',
                       textAlign: TextAlign.justify,
-                      style: const TextStyle(fontSize: 13.5, height: 1.9, color: Colors.white),
+                      style: const TextStyle(fontSize: 13.5, height: 1.9, color: Color(0xFF3A2A0A)),
                     ),
                   ),
                 ),
