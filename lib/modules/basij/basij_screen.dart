@@ -1,7 +1,6 @@
 // hatef_mobile/lib/modules/basij/basij_screen.dart
 import 'package:flutter/material.dart';
 import '../../widgets/app_header.dart';
-import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/shell_router.dart';
 
 
@@ -141,7 +140,6 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomNav(currentIndex: 0, onTap: (index) {}),
     );
   }
 
