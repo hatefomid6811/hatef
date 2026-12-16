@@ -101,7 +101,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
       width: double.infinity,
       decoration: const BoxDecoration(
         image: DecorationImage(
-          image: AssetImage('assets/images/header_chalkboard.webp'),
+          image: AssetImage('assets/images/header_chalkboard.jpg'),
           fit: BoxFit.cover,
           alignment: Alignment.topCenter,
         ),
