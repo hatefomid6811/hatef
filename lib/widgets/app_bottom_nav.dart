@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// پس‌زمینهٔ نوار تصویر `assets/images/gold_navbar.jpg` است و پنج ناحیهٔ
 /// لمسی دقیقاً روی پنج بخش تصویر قرار می‌گیرد:
-/// 0=پروفایل، 1=داشبورد، 2=هاتف، 3=خبر فوری، 4=خانه.
+/// از راست به چپ: 0=خانه، 1=خبر فوری، 2=هاتف، 3=داشبورد، 4=پروفایل.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -14,7 +14,7 @@ class AppBottomNav extends StatelessWidget {
   });
 
   static const int itemCount = 5;
-  static const int urgentNewsIndex = 3;
+  static const int urgentNewsIndex = 1; // خبر فوری در ایندکس ۱ (دومین از راست)
 
   /// نسبت ارتفاع نوار به عرض صفحه (تصویر خط‌کش پهن و کم‌ارتفاع است).
   static const double _aspectRatio = 5.577;
@@ -24,11 +24,11 @@ class AppBottomNav extends StatelessWidget {
   final int unreadUrgentCount;
 
   static const List<String> _labels = [
-    'پروفایل',
-    'داشبورد',
-    'هاتف',
-    'خبر فوری',
     'خانه',
+    'خبر فوری',
+    'هاتف',
+    'داشبورد',
+    'پروفایل',
   ];
 
   int get _safeIndex {
