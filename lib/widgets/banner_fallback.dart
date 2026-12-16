@@ -9,8 +9,8 @@ class BannerFallback extends StatelessWidget {
 
   static const Map<String, String> _assets = <String, String>{
     'circle_1': 'assets/images/banners/circle_1.jpg',
-    'circle_2': 'assets/images/banners/circle_2.webp',
-    'circle_3': 'assets/images/banners/circle_3.webp',
+    'circle_2': 'assets/images/banners/circle_2.jpg',
+    'circle_3': 'assets/images/banners/circle_3.jpg',
     'rectangle_1': 'assets/images/banners/circle_4.jpg',
     'rectangle_2': 'assets/images/banners/circle_5.jpg',
   };

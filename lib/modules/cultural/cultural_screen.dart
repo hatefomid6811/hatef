@@ -107,7 +107,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                       Expanded(
                         child: _buildOrgCard(
                           title: 'بسیج دانش‌آموزی',
-                          image: 'assets/images/banners/circle_2.jpg',
+                          image: 'assets/images/banners/circle_2.webp',
                           onTap: () =>
                               ShellRouter.push(context, const BasijScreen()),
                         ),
@@ -116,7 +116,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                       Expanded(
                         child: _buildOrgCard(
                           title: 'انجمن اسلامی دانش‌آموزان',
-                          image: 'assets/images/banners/circle_1.jpg',
+                          image: 'assets/images/banners/circle_3.webp',
                           onTap: () =>
                               ShellRouter.push(context, const AnjomanEslamiScreen()),
                         ),
