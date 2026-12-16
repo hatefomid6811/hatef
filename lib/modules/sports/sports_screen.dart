@@ -121,25 +121,20 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                       ),
                     ),
                   ),
+                  Positioned.fill(
+                    child: Row(
+                      children: List.generate(3, (i) {
+                        return Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              setState(() => _tabController.animateTo(i));
+                            },
+                            child: const SizedBox.expand(),
                           ),
-                          border: const Border(
-                            bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
-                          ),
-                        ),
-                      ),
+                        );
+                      }),
                     ),
-                  ),
-                    children: List.generate(3, (i) {
-                      return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            setState(() => _tabController.animateTo(i));
-                          },
-                          child: const SizedBox.expand(),
-                        ),
-                      );
-                    }),
                   ),
                 ],
               ),
@@ -161,6 +156,7 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
     const Text('تناسب اندام و پایش سلامت',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.white)),const SizedBox(height:16),
     Row(children:[Expanded(child:_field('سن','سال',_ageController,Icons.cake)),const SizedBox(width:8),Expanded(child:_field('وزن','کیلوگرم',_weightController,Icons.monitor_weight)),const SizedBox(width:8),Expanded(child:_field('قد','سانتی‌متر',_heightController,Icons.height))]),
     const SizedBox(height:12),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:_calculateFitness,child:const Text('تایید و محاسبه آنالیز'))),const SizedBox(height:16),
+    Text(_hasAnalyzed?'شاخص BMI: ${_calculatedBmi.toStringAsFixed(1)}\nوضعیت: $_bmiStatus\nوزن ایده‌آل: ${_idealWeight.toStringAsFixed(1)} کیلوگرم':'لطفاً مشخصات خود را وارد کرده و دکمه محاسبه را لمس کنید.',style:const TextStyle(color:Colors.white70,fontSize:12,height:1.6),textAlign:TextAlign.right),
   ])));
 
   Widget _field(String label,String unit,TextEditingController controller,IconData icon) => TextField(controller:controller,keyboardType:TextInputType.number,style:const TextStyle(color:Colors.white,fontSize:12),textAlign:TextAlign.center,decoration:InputDecoration(labelText:label,hintText:unit,prefixIcon:Icon(icon),filled:true,fillColor:const Color(0xFF1E293B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(8),borderSide:BorderSide.none)));
