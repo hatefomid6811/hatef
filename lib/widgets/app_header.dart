@@ -18,13 +18,13 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
     this.hasUnreadNotifications = false,
   }) : super(key: key);
 
-  static double get totalHeight => 90 + 54; // ارتفاع هدر تصویری تخته سیاه + نوار متحرک
+  static double get totalHeight => 130 + 54; // ارتفاع هدر تصویری تخته سیاه + نوار متحرک
 
   @override
   State<SchoolHeader> createState() => _SchoolHeaderState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(90);
+  Size get preferredSize => const Size.fromHeight(130);
 }
 
 class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
@@ -34,7 +34,7 @@ class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return Ticker(
       text: 'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
-      height: 36,
+      height: 54,
       backgroundColor: const Color(0xFF1E293B),
       foregroundColor: Colors.white,
       fontSize: 12,
@@ -97,7 +97,7 @@ class _SchoolHeaderState extends State<SchoolHeader> {
     final double w = MediaQuery.of(context).size.width;
 
     return Container(
-      height: 90,
+      height: 130,
       width: double.infinity,
       decoration: const BoxDecoration(
         image: DecorationImage(
