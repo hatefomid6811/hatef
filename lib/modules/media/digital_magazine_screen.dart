@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_client.dart';
-import '../../widgets/app_header.dart';
 
 /// صفحهٔ «نشریه دیجیتال».
 ///
@@ -298,6 +297,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     return GestureDetector(
       onTap: _openArchive,
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -362,6 +362,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
@@ -422,13 +423,15 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   Widget _topRow() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _archiveCircle(),
-          const SizedBox(width: 10),
-          Expanded(child: _infoCard()),
-        ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _archiveCircle(),
+            const SizedBox(width: 10),
+            Expanded(child: _infoCard()),
+          ],
+        ),
       ),
     );
   }
@@ -486,7 +489,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
                             return _pageImage(hasPages ? issue.pages[index] : null);
                           },
                         ),
-                        if (hasPages)
+                        if (pageCount > 0)
                           Positioned(
                             bottom: 12,
                             left: 0,
@@ -499,7 +502,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  'صفحه ${_currentPageIndex + 1} از ${issue.pages.length}',
+                                  'صفحه ${_currentPageIndex + 1} از $pageCount',
                                   style: const TextStyle(color: Colors.white, fontSize: 12),
                                 ),
                               ),
@@ -509,7 +512,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
                     ),
                   ),
                 ),
-                if (hasPages) ...[
+                if (pageCount > 0) ...[
                   Positioned(
                     left: 4,
                     child: _arrowButton(
@@ -532,12 +535,12 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
           ),
         ),
         // نقطه‌های نشانگر صفحه
-        if (hasPages)
+        if (pageCount > 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(issue.pages.length, (index) {
+              children: List.generate(pageCount, (index) {
                 final bool active = _currentPageIndex == index;
                 return GestureDetector(
                   onTap: () => _goToPage(index),
@@ -662,7 +665,6 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: const SchoolHeader(),
       body: _buildBody(),
     );
   }
@@ -687,27 +689,18 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
       );
     }
 
-    final issue = _selectedIssue;
+    // وقتی نشریه‌ای از سرور نیامده هم قاب کتابچه با فلش‌های ورق‌زدن،
+    // شماره صفحه، نشانک و فهرست مطالب نمایش داده می‌شود (با یک صفحهٔ پیش‌فرض).
+    final issue = _selectedIssue ??
+        const DigitalMagazineIssue(
+          id: 'placeholder',
+          title: 'نشریه دیجیتال',
+          pages: <String>[],
+        );
     return Column(
       children: [
         _topRow(),
-        Expanded(
-          child: issue == null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(_placeholderAsset, height: 220, fit: BoxFit.contain),
-                        const SizedBox(height: 12),
-                        const Text('در حال حاضر نشریه‌ای برای نمایش وجود ندارد.'),
-                      ],
-                    ),
-                  ),
-                )
-              : _reader(issue),
-        ),
+        Expanded(child: _reader(issue)),
       ],
     );
   }
