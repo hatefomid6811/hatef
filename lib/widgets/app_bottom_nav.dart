@@ -14,9 +14,8 @@ class AppBottomNav extends StatelessWidget {
   });
 
   static const int itemCount = 5;
-  static const int urgentNewsIndex = 1; // خبر فوری در ایندکس ۱ (دومین از راست)
+  static const int urgentNewsIndex = 1;
 
-  /// نسبت ارتفاع نوار به عرض صفحه (تصویر خط‌کش پهن و کم‌ارتفاع است).
   static const double _aspectRatio = 5.577;
 
   final int currentIndex;
@@ -58,47 +57,50 @@ class AppBottomNav extends StatelessWidget {
                 color: Color(0xFF17325C),
               ),
             ),
-            Row(
-              children: List.generate(itemCount, (i) {
-                final selected = i == _safeIndex;
-                return Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: selected,
-                    label: _labels[i],
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTap(i),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (selected)
-                            IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.white.withOpacity(0.0),
-                                      Colors.white.withOpacity(0.10),
-                                    ],
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Row(
+                children: List.generate(itemCount, (i) {
+                  final selected = i == _safeIndex;
+                  return Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: _labels[i],
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onTap(i),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (selected)
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.white.withOpacity(0.0),
+                                        Colors.white.withOpacity(0.10),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          if (i == urgentNewsIndex && unreadUrgentCount > 0)
-                            Positioned(
-                              top: 6,
-                              right: 8,
-                              child: _badge(context),
-                            ),
-                        ],
+                            if (i == urgentNewsIndex && unreadUrgentCount > 0)
+                              Positioned(
+                                top: 6,
+                                right: 8,
+                                child: _badge(context),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
           ],
         ),
