@@ -42,7 +42,11 @@ class _PersistentShellState extends State<PersistentShell>
   static const Duration _refreshInterval = Duration(minutes: 3);
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  int _currentIndex = 4; // خانه
+  int _currentIndex = 4; // خانه (اندیس صفحه)
+
+  /// تبدیل اندیس بصری نوار (۰=خانه از راست) به اندیس صفحه در _pages
+  static const List<int> _visualToPage = [4, 3, 2, 1, 0];
+  static const List<int> _pageToVisual = [4, 3, 2, 1, 0];
   int _unreadUrgentCount = 0;
   bool _refreshing = false;
   Timer? _refreshTimer;
@@ -139,14 +143,15 @@ class _PersistentShellState extends State<PersistentShell>
       unawaited(HatefInfoDialog.show(context));
       return;
     }
+    final pageIndex = _visualToPage[(index < 0 || index > 4) ? 0 : index];
     if (index == AppBottomNav.urgentNewsIndex) {
       unawaited(_showUrgentPopup());
       return;
     }
     // انتخاب هر تب، پشتهٔ صفحه‌های فرعی را می‌بندد.
     ShellRouter.clear();
-    if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
+    if (pageIndex == _currentIndex) return;
+    setState(() => _currentIndex = pageIndex);
   }
 
   Future<void> _showUrgentPopup() async {
@@ -314,7 +319,7 @@ class _PersistentShellState extends State<PersistentShell>
                     ),
                   ),
                   bottomNavigationBar: AppBottomNav(
-                    currentIndex: safeIndex,
+                    currentIndex: _pageToVisual[safeIndex],
                     onTap: _onItemTapped,
                     unreadUrgentCount: _unreadUrgentCount,
                   ),
