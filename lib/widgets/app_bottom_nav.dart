@@ -16,7 +16,7 @@ class AppBottomNav extends StatelessWidget {
   static const int itemCount = 5;
   static const int urgentNewsIndex = 1;
 
-  static const double _aspectRatio = 5.577;
+  static const double _aspectRatio = 6.140;
 
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -39,7 +39,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final height = (width / _aspectRatio).clamp(56.0, 80.0);
+    final height = (width / _aspectRatio).clamp(60.0, 84.0);
 
     return Semantics(
       container: true,
