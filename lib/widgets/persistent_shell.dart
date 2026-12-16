@@ -295,7 +295,7 @@ class _PersistentShellState extends State<PersistentShell>
                 Scaffold(
                   backgroundColor: Colors.transparent,
                   appBar: const SchoolHeader(),
-                  extendBodyBehindAppBar: true,
+                  extendBodyBehindAppBar: false,
                   drawer: AppDrawer(userRole: _userRole),
                   body: Padding(
                     padding: EdgeInsets.only(
