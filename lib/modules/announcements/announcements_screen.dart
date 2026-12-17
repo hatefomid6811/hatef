@@ -774,7 +774,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       textDirection: TextDirection.rtl,
       child: SubpageLayout(
         title: 'اعلانات و اخبار',
-        useAnnouncementsTabArtwork: true,
+        useAnnouncementsTabArtwork: false,
         showAppBar: !insideShell,
         showBackButton: false,
         header: insideShell ? _buildPageTitle(theme) : null,
