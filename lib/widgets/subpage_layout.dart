@@ -47,6 +47,7 @@ class SubpageLayout extends StatefulWidget {
     this.subtitle,
     this.body,
     this.tabs = const <SubpageTab>[],
+    this.useAnnouncementsTabArtwork = false,
     this.initialTabIndex = 0,
     this.paletteOffset = 0,
     this.onTabChanged,
@@ -120,6 +121,9 @@ class SubpageLayout extends StatefulWidget {
 
   /// تب‌های صفحه.
   final List<SubpageTab> tabs;
+
+  /// نوار تصویری پنج‌تبی مخصوص صفحهٔ اعلانات و اخبار.
+  final bool useAnnouncementsTabArtwork;
 
   /// شمارهٔ تب اولیه.
   final int initialTabIndex;
@@ -359,14 +363,15 @@ class _SubpageLayoutState extends State<SubpageLayout> {
       icon: const Icon(Icons.arrow_forward_rounded),
     );
   }
+
   Widget _buildGraphicTabs(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color backgroundColor = widget.appBarBackgroundColor ??
-        theme.appBarTheme.backgroundColor ??
-        theme.scaffoldBackgroundColor;
+    // Horizontal coordinates in the cropped artwork, right to left.
+    const tabEdges = <double>[1428, 1124, 856, 583, 308, 0];
+    const tabCenters = <double>[1261, 989, 721, 443, 165];
+    final bool reduce = _shouldReduceMotion(context);
 
     return Material(
-      color: backgroundColor,
+      color: Colors.white,
       child: Padding(
         padding: const EdgeInsetsDirectional.only(
           start: AppUiStandards.pageHorizontalPadding,
@@ -374,90 +379,92 @@ class _SubpageLayoutState extends State<SubpageLayout> {
           top: AppUiStandards.space8,
           bottom: AppUiStandards.space12,
         ),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final double w = constraints.maxWidth;
-              final double h = w * 318 / 1519;
-              final int count = widget.tabs.length;
-              final double zone = w / count;
-              final bool reduce = _shouldReduceMotion(context);
-              final Color accent = AppTabPalettes.of(
-                widget.paletteOffset + _selectedTabIndex,
-              ).accent;
-
-              return SizedBox(
-                height: h,
-                child: Stack(
-                  children: <Widget>[
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/images/news_tabbar.jpg',
-                        fit: BoxFit.fill,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double scale = constraints.maxWidth / 1428;
+            return SizedBox(
+              height: 313 * scale,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Image.asset(
+                    'assets/images/news_tabbar.jpg',
+                    fit: BoxFit.fill,
+                    excludeFromSemantics: true,
+                  ),
+                  AnimatedPositioned(
+                    duration: reduce
+                        ? Duration.zero
+                        : const Duration(milliseconds: 270),
+                    curve: Curves.easeOutCubic,
+                    left: (tabCenters[_selectedTabIndex] - 121) * scale,
+                    top: 29 * scale,
+                    width: 242 * scale,
+                    height: 161 * scale,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(72 * scale),
+                          border: Border.all(color: const Color(0xDDFFFFFF)),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              Color(0x40FFFFFF),
+                              Color(0x109FF7FA),
+                              Color(0x38785BFF),
+                            ],
+                            stops: <double>[0, 0.58, 1],
+                          ),
+                          boxShadow: const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0x8093FDFF),
+                              blurRadius: 9,
+                              spreadRadius: 1,
+                            ),
+                            BoxShadow(
+                              color: Color(0x405E44BF),
+                              offset: Offset(0, 3),
+                              blurRadius: 7,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    AnimatedPositioned(
-                      duration: reduce
-                          ? Duration.zero
-                          : const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      top: h * 0.10,
-                      bottom: h * 0.16,
-                      right: zone * _selectedTabIndex,
-                      width: zone,
-                      child: IgnorePointer(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(h * 0.22),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[
-                                const Color(0x33FFFFFF),
-                                accent.withOpacity(0.10),
-                              ],
-                            ),
-                            border: Border(
-                              bottom: BorderSide(
-                                color: accent,
-                                width: 3,
-                              ),
-                            ),
+                  ),
+                  for (int index = 0; index < widget.tabs.length; index++)
+                    Positioned(
+                      left: tabEdges[index + 1] * scale,
+                      width: (tabEdges[index] - tabEdges[index + 1]) * scale,
+                      top: 0,
+                      bottom: 0,
+                      child: Semantics(
+                        button: true,
+                        selected: index == _selectedTabIndex,
+                        label: widget.tabs[index].semanticLabel ??
+                            widget.tabs[index].title,
+                        onTap: () => _selectTab(index),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            excludeFromSemantics: true,
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => _selectTab(index),
                           ),
                         ),
                       ),
                     ),
-                    Positioned.fill(
-                      child: Row(
-                        children: List<Widget>.generate(count, (int index) {
-                          return Expanded(
-                            child: Semantics(
-                              button: true,
-                              selected: index == _selectedTabIndex,
-                              label: widget.tabs[index].title,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _selectTab(index),
-                                child: const SizedBox.expand(),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
   Widget _buildTabs(BuildContext context) {
-    if (widget.tabs.length == 5) {
+    if (widget.useAnnouncementsTabArtwork && widget.tabs.length == 5) {
       return _buildGraphicTabs(context);
     }
     final ThemeData theme = Theme.of(context);
