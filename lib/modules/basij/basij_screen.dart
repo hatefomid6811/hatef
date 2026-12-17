@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
+import 'basij_artwork_tabs.dart';
+
 
 class BasijScreen extends StatefulWidget {
   const BasijScreen({Key? key}) : super(key: key);
@@ -80,18 +82,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
           ),
 
 
-          // سه تب مصوب: رویداد و خبرها، گزارش تصویری، فراخوان‌ها
-          TabBar(
-            controller: _tabController,
-            labelColor: Colors.indigo.shade800,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.indigo.shade800,
-            tabs: const [
-              Tab(text: 'رویداد و خبرها'),
-              Tab(text: 'گزارش تصویری'),
-              Tab(text: 'فراخوان‌ها'),
-            ],
-          ),
+          BasijArtworkTabs(controller: _tabController),
 
 
           // محتوای تب‌ها
