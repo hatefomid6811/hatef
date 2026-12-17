@@ -13,6 +13,8 @@ import '../services/banner_service.dart';
 import 'app_bottom_nav.dart';
 import 'app_drawer.dart';
 import 'app_header.dart';
+import 'hatef_motion.dart';
+import 'hatef_popup.dart';
 import 'banner_slot_widget.dart';
 import 'principal_dashboard_shell.dart';
 import 'shell_router.dart';
@@ -177,7 +179,7 @@ class _PersistentShellState extends State<PersistentShell>
         return;
       }
       unawaited(_markUrgentAsRead(force: true));
-      await showDialog<void>(
+      await showHatefPopup<void>(
         context: context,
         barrierDismissible: true,
         builder: (dialogContext) => Directionality(
@@ -299,14 +301,17 @@ class _PersistentShellState extends State<PersistentShell>
                 ),
                 Scaffold(
                   backgroundColor: Colors.transparent,
-                  appBar: const SchoolHeader(),
+                  appBar: PreferredSize(
+                    preferredSize: const SchoolHeader().preferredSize,
+                    child: const HomeEntrance(child: SchoolHeader()),
+                  ),
                   extendBodyBehindAppBar: false,
                   drawer: AppDrawer(userRole: _userRole),
                   body: Padding(
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        const HeaderTickerBar(),
+                        const HomeEntrance(child: HeaderTickerBar()),
                         Expanded(
                           child: hasSubpage
                               ? stack.last

@@ -677,14 +677,8 @@ class _SubpageLayoutState extends State<SubpageLayout> {
     }
 
     return AnimatedSwitcher(
-      duration: ReducedMotionHelper.getSafeDuration(
-        context,
-        AppUiStandards.normalAnimationDuration,
-      ),
-      reverseDuration: ReducedMotionHelper.getSafeDuration(
-        context,
-        AppUiStandards.fastAnimationDuration,
-      ),
+      duration: const Duration(milliseconds: 200),
+      reverseDuration: const Duration(milliseconds: 200),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (

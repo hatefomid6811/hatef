@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/manager_popup_service.dart';
+import 'hatef_popup.dart';
 import 'rich_message_text.dart';
 
 const _neonGreen = Color(0xFF00FF66);
@@ -27,10 +28,9 @@ class ManagerPopupDialog extends StatelessWidget {
     if (!await service.shouldShow(popup)) return;
     if (!context.mounted) return;
 
-    await showDialog<void>(
+    await showHatefPopup<void>(
       context: context,
       barrierDismissible: false, // بستن با لمس بیرون: ممنوع
-      useSafeArea: true,
       builder: (dialogCtx) => ManagerPopupDialog(
         popup: popup,
         onDismiss: () => Navigator.of(dialogCtx, rootNavigator: true).pop(),

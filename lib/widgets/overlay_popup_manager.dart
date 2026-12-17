@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'hatef_popup.dart';
+
 /// مدیر پاپ‌آپ‌های سادهٔ روی صفحه (تأیید/اطلاع‌رسانی).
 ///
-/// این کلاس فقط یک لایهٔ نازک روی `showDialog` است تا صفحه‌ها بدون
-/// درگیر شدن با جزئیات UI، پاپ‌آپ استاندارد هاتف را صدا بزنند.
+/// این کلاس گذار و ظاهر استاندارد پاپ‌آپ سادهٔ هاتف را فراهم می‌کند.
 class OverlayPopupManager {
   const OverlayPopupManager._();
 
@@ -17,7 +18,7 @@ class OverlayPopupManager {
     Color? confirmColor,
     Future<void> Function()? onConfirm,
   }) async {
-    final bool? result = await showDialog<bool>(
+    final bool? result = await showHatefPopup<bool>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext dialogContext) {
@@ -26,7 +27,7 @@ class OverlayPopupManager {
           textDirection: TextDirection.rtl,
           child: AlertDialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(22),
             ),
             title: Text(
               title,

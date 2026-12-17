@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../utils/app_ui_standards.dart';
+import 'hatef_motion.dart';
+
 /// نوار پایین برنامهٔ هاتف — نسخهٔ گرافیکی (خط‌کش طلایی).
 ///
 /// پس‌زمینهٔ نوار تصویر `assets/images/gold_navbar.jpg` است و پنج ناحیهٔ
@@ -57,6 +60,10 @@ class AppBottomNav extends StatelessWidget {
                 color: Color(0xFF17325C),
               ),
             ),
+            const Align(
+              alignment: Alignment(0, -0.48),
+              child: IgnorePointer(child: _CenterGlow()),
+            ),
             Directionality(
               textDirection: TextDirection.rtl,
               child: Row(
@@ -92,7 +99,10 @@ class AppBottomNav extends StatelessWidget {
                               Positioned(
                                 top: 6,
                                 right: 8,
-                                child: _badge(context),
+                                child: AttentionPulse(
+                                  count: unreadUrgentCount,
+                                  child: _badge(context),
+                                ),
                               ),
                           ],
                         ),
@@ -133,4 +143,57 @@ class AppBottomNav extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CenterGlow extends StatefulWidget {
+  const _CenterGlow();
+
+  @override
+  State<_CenterGlow> createState() => _CenterGlowState();
+}
+
+class _CenterGlowState extends State<_CenterGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _glow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1250),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ReducedMotionHelper.shouldReduceMotion(context)) {
+      _glow.reset();
+    } else if (!_glow.isAnimating) {
+      _glow.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _glow.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _glow,
+        builder: (context, _) {
+          final amount = Curves.easeInOut.transform(_glow.value);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.amber.withOpacity(0.16)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withOpacity(0.12 + 0.16 * amount),
+                  blurRadius: 4 + 6 * amount,
+                  blurStyle: BlurStyle.outer,
+                ),
+              ],
+            ),
+            child: const SizedBox.square(dimension: 36),
+          );
+        },
+      );
 }

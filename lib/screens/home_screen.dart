@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/tile_icon.dart';
+import '../widgets/hatef_motion.dart';
+import '../utils/app_ui_standards.dart';
 import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
@@ -18,12 +20,20 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   List<(IconData, String, Widget)> _sections(ApiClient apiClient) => [
-        (Icons.campaign, 'اعلانات و اخبار', AnnouncementsScreen(apiClient: apiClient)),
+        (
+          Icons.campaign,
+          'اعلانات و اخبار',
+          AnnouncementsScreen(apiClient: apiClient)
+        ),
         (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
         (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
         (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
         (Icons.videocam, 'کلاس آنلاین', const ClassOnlineScreen()),
-        (Icons.sports_soccer, 'فرهنگی و ورزشی', const CulturalSportsLandingScreen()),
+        (
+          Icons.sports_soccer,
+          'فرهنگی و ورزشی',
+          const CulturalSportsLandingScreen()
+        ),
       ];
 
   @override
@@ -32,6 +42,7 @@ class HomeScreen extends StatelessWidget {
     final bannerService = BannerService(apiClient);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final sections = _sections(apiClient);
 
     return CustomScrollView(
       slivers: [
@@ -60,11 +71,17 @@ class HomeScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Expanded(child: BannerSlotWidget(slot: 'circle_1', slides: circle1)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_1', slides: circle1)),
                         const SizedBox(width: 8),
-                        Expanded(child: BannerSlotWidget(slot: 'circle_2', slides: circle2)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_2', slides: circle2)),
                         const SizedBox(width: 8),
-                        Expanded(child: BannerSlotWidget(slot: 'circle_3', slides: circle3)),
+                        Expanded(
+                            child: BannerSlotWidget(
+                                slot: 'circle_3', slides: circle3)),
                       ],
                     ),
                   ],
@@ -73,7 +90,7 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
-        
+
         // بخش پایینی: شبکه کارت‌های ماژول‌ها با استانداردهای بصری یکپارچه و تمیز
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -83,106 +100,125 @@ class HomeScreen extends StatelessWidget {
             mainAxisSpacing: 12.0,
             childAspectRatio: 0.92,
             children: [
-              for (final (icon, title, page) in _sections(apiClient))
-                Builder(
-                  builder: (context) {
-                    final isOnlineClass = (title == 'کلاس آنلاین');
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: isDark ? Colors.white12 : Colors.black12,
-                          width: 1.0,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark ? Colors.black26 : Colors.black.withOpacity(0.05),
-                            blurRadius: 8.0,
-                            offset: const Offset(0, 3),
+              for (var i = 0; i < sections.length; i++)
+                HomeEntrance(
+                  tileIndex: i,
+                  child: _TilePressFeedback(
+                    builder: (context, pressed, onHighlightChanged) {
+                      final (icon, title, page) = sections[i];
+                      final isOnlineClass = (title == 'کلاس آنلاین');
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: theme.cardColor,
+                          borderRadius: BorderRadius.circular(16.0),
+                          border: Border.all(
+                            color: pressed
+                                ? theme.colorScheme.primary.withOpacity(0.35)
+                                : (isDark ? Colors.white12 : Colors.black12),
+                            width: pressed ? 1.2 : 1.0,
                           ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16.0),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              if (isOnlineClass) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
-                                    duration: Duration(seconds: 3),
-                                  ),
-                                );
-                              } else {
-                                ShellRouter.push(context, page);
-                              }
-                            },
-                            child: Stack(
-                              children: [
-                                Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      if (isOnlineClass) const SizedBox(height: 24),
-                                      Flexible(
-                                        child: TileIcon(
-                                          moduleKey: _tileKeyFor(icon),
-                                          fallbackIcon: icon,
-                                          size: 84,
-                                          color: isOnlineClass
-                                              ? theme.colorScheme.primary.withOpacity(0.5)
-                                              : theme.colorScheme.primary,
+                          boxShadow: [
+                            BoxShadow(
+                              color: isDark
+                                  ? Colors.black26
+                                  : Colors.black.withOpacity(0.05),
+                              blurRadius: pressed ? 4.0 : 8.0,
+                              offset: Offset(0, pressed ? 1 : 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16.0),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onHighlightChanged: onHighlightChanged,
+                              onTap: () {
+                                if (isOnlineClass) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                          'ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
+                                      duration: Duration(seconds: 3),
+                                    ),
+                                  );
+                                } else {
+                                  ShellRouter.push(context, page);
+                                }
+                              },
+                              child: Stack(
+                                children: [
+                                  Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        if (isOnlineClass)
+                                          const SizedBox(height: 24),
+                                        Flexible(
+                                          child: TileIcon(
+                                            moduleKey: _tileKeyFor(icon),
+                                            fallbackIcon: icon,
+                                            size: 84,
+                                            color: isOnlineClass
+                                                ? theme.colorScheme.primary
+                                                    .withOpacity(0.5)
+                                                : theme.colorScheme.primary,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        title,
-                                        style: theme.textTheme.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: isOnlineClass
-                                              ? theme.textTheme.titleMedium?.color?.withOpacity(0.6)
-                                              : null,
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          title,
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: isOnlineClass
+                                                ? theme.textTheme.titleMedium
+                                                    ?.color
+                                                    ?.withOpacity(0.6)
+                                                : null,
+                                          ),
+                                          textAlign: TextAlign.center,
                                         ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                if (isOnlineClass)
-                                  Positioned(
-                                    top: 2,
-                                    right: 10,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: theme.colorScheme.secondary.withOpacity(0.85),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Text(
-                                        'به‌زودی',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
+                                  if (isOnlineClass)
+                                    Positioned(
+                                      top: 2,
+                                      right: 10,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme.secondary
+                                              .withOpacity(0.85),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Text(
+                                          'به‌زودی',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
             ],
           ),
         ),
-      
+
         // دو بنر مستطیلی: زیر شبکهٔ شش‌کاشی و بالای نوار ناوبری پایین.
         SliverToBoxAdapter(
           child: FutureBuilder(
@@ -223,7 +259,35 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
-],
+      ],
+    );
+  }
+}
+
+class _TilePressFeedback extends StatefulWidget {
+  const _TilePressFeedback({required this.builder});
+
+  final Widget Function(BuildContext, bool, ValueChanged<bool>) builder;
+
+  @override
+  State<_TilePressFeedback> createState() => _TilePressFeedbackState();
+}
+
+class _TilePressFeedbackState extends State<_TilePressFeedback> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = ReducedMotionHelper.shouldReduceMotion(context);
+    return AnimatedScale(
+      duration: _pressed && !reduceMotion
+          ? const Duration(milliseconds: 100)
+          : Duration.zero,
+      scale: _pressed && !reduceMotion ? 0.97 : 1.0,
+      curve: Curves.easeOut,
+      child: widget.builder(context, _pressed, (pressed) {
+        if (mounted && pressed != _pressed) setState(() => _pressed = pressed);
+      }),
     );
   }
 }

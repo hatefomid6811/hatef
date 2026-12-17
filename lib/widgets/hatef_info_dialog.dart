@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../modules/support/support_screen.dart';
+import 'hatef_popup.dart';
 import 'shell_router.dart';
 
 /// پنجرهٔ شناور «هاتف؛ پل میان مدرسه و خانه» — طرح روشن پاستیلی.
@@ -13,10 +14,9 @@ class HatefInfoDialog extends StatefulWidget {
   const HatefInfoDialog({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
+    return showHatefPopup<void>(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.55),
       builder: (_) => const HatefInfoDialog(),
     );
   }
@@ -117,8 +117,9 @@ class _HatefInfoDialogState extends State<HatefInfoDialog> {
 
   Future<void> _editOwner() async {
     final controller = TextEditingController(text: _ownerText);
-    final result = await showDialog<String>(
+    final result = await showHatefPopup<String>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
@@ -147,8 +148,9 @@ class _HatefInfoDialogState extends State<HatefInfoDialog> {
 
   Future<void> _editPhone() async {
     final controller = TextEditingController(text: _phoneNumber);
-    final result = await showDialog<String>(
+    final result = await showHatefPopup<String>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
