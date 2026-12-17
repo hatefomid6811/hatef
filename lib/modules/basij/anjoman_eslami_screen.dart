@@ -1,6 +1,4 @@
-// hatef_mobile/lib/modules/basij/basij_screen.dart
 import 'package:flutter/material.dart';
-import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
 
@@ -14,7 +12,7 @@ class AnjomanEslamiScreen extends StatefulWidget {
 
 
 class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  late final TabController _tabController;
 
 
   @override
@@ -80,18 +78,7 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
           ),
 
 
-          // سه تب مصوب: رویداد و خبرها، گزارش تصویری، فراخوان‌ها
-          TabBar(
-            controller: _tabController,
-            labelColor: Colors.indigo.shade800,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.indigo.shade800,
-            tabs: const [
-              Tab(text: 'رویداد و خبرها'),
-              Tab(text: 'گزارش تصویری'),
-              Tab(text: 'فراخوان‌ها'),
-            ],
-          ),
+          _AnjomanArtworkTabs(controller: _tabController),
 
 
           // محتوای تب‌ها
@@ -302,4 +289,155 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
       },
     );
   }
+}
+
+class _AnjomanArtworkTabs extends StatelessWidget {
+  const _AnjomanArtworkTabs({required this.controller});
+
+  final TabController controller;
+
+  static const _labels = <String>[
+    'رویداد و خبرها',
+    'گزارش تصویری',
+    'فراخوان‌ها',
+  ];
+  // Edges of the artwork's three touch zones, in right-to-left order.
+  static const _edges = <double>[986, 621, 333, 0];
+  static const _artHeight = 187.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final animation = controller.animation!;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = constraints.maxWidth / _edges.first;
+              return SizedBox(
+                width: constraints.maxWidth,
+                height: _artHeight * scale,
+                child: AnimatedBuilder(
+                  animation: animation,
+                  child: const Image(
+                    image: AssetImage('assets/images/anjoman_tabbar.png'),
+                    fit: BoxFit.fill,
+                    excludeFromSemantics: true,
+                  ),
+                  builder: (context, artwork) {
+                    final selection = reduceMotion
+                        ? controller.index.toDouble()
+                        : animation.value;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        artwork!,
+                        IgnorePointer(
+                          child: CustomPaint(
+                            painter: _AnjomanTabGlow(selection: selection),
+                          ),
+                        ),
+                        for (var index = 0; index < _labels.length; index++)
+                          Positioned(
+                            left: _edges[index + 1] * scale,
+                            width: (_edges[index] - _edges[index + 1]) * scale,
+                            top: 0,
+                            bottom: 0,
+                            child: Semantics(
+                              button: true,
+                              selected: controller.index == index,
+                              inMutuallyExclusiveGroup: true,
+                              label: _labels[index],
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => controller.animateTo(
+                                    index,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 280),
+                                    curve: Curves.easeOutCubic,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnjomanTabGlow extends CustomPainter {
+  const _AnjomanTabGlow({required this.selection});
+
+  final double selection;
+
+  // Inset quadrilaterals follow the sloped top and sides of the reference.
+  static const _outlines = <List<Offset>>[
+    [Offset(627, 57), Offset(927, 78), Offset(970, 168), Offset(627, 168)],
+    [Offset(340, 36), Offset(614, 55), Offset(614, 168), Offset(340, 168)],
+    [Offset(17, 14), Offset(326, 35), Offset(326, 168), Offset(52, 168)],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / _AnjomanArtworkTabs._edges.first,
+        size.height / _AnjomanArtworkTabs._artHeight);
+    for (var index = 0; index < _outlines.length; index++) {
+      final strength = (1 - (selection - index).abs()).clamp(0.0, 1.0);
+      if (strength == 0) continue;
+      final path = Path()..addPolygon(_outlines[index], true);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.fromARGB((78 * strength).round(), 255, 244, 198),
+              Color.fromARGB((12 * strength).round(), 255, 255, 255),
+              Color.fromARGB((42 * strength).round(), 255, 214, 104),
+            ],
+            stops: const [0, 0.55, 1],
+          ).createShader(path.getBounds()),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 10
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7)
+          ..color = Color.fromARGB((220 * strength).round(), 255, 219, 95),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 3.5
+          ..color = Color.fromARGB((240 * strength).round(), 255, 249, 217),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AnjomanTabGlow oldDelegate) =>
+      selection != oldDelegate.selection;
 }
