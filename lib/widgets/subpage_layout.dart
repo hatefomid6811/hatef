@@ -5,6 +5,7 @@ import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../utils/app_ui_standards.dart';
 import 'banner_slot_widget.dart';
+import 'app_tab_chips.dart';
 
 /// مدل یک تب در صفحه‌های فرعی هاتف.
 @immutable
@@ -121,6 +122,9 @@ class SubpageLayout extends StatefulWidget {
 
   /// شمارهٔ تب اولیه.
   final int initialTabIndex;
+
+  /// آفست پالت رنگ تب‌ها تا رنگ تب‌ها در کل برنامه تکرار نشود.
+  final int paletteOffset;
 
   /// رویداد تغییر تب.
   final ValueChanged<int>? onTabChanged;
@@ -351,13 +355,8 @@ class _SubpageLayoutState extends State<SubpageLayout> {
     return IconButton(
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: _handleBack,
-      icon: const Icon(Icons.arrow_forward_rounded),
-    );
-  }
-
   Widget _buildTabs(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
     final Color backgroundColor = widget.appBarBackgroundColor ??
         theme.appBarTheme.backgroundColor ??
         theme.scaffoldBackgroundColor;
@@ -391,6 +390,7 @@ class _SubpageLayoutState extends State<SubpageLayout> {
                       widget.tabs[index],
                       index == _selectedTabIndex,
                       () => _selectTab(index),
+                      index: index,
                     ),
                   ),
               ],
@@ -405,13 +405,14 @@ class _SubpageLayoutState extends State<SubpageLayout> {
     BuildContext context,
     SubpageTab tab,
     bool selected,
-    VoidCallback onPressed,
-  ) {
+    VoidCallback onPressed, {
+    int index = 0,
+  }) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-    final Color accent = colors.primary;
-    final Color accentLight = Color.lerp(accent, Colors.white, 0.28)!;
-    final Color textColor = selected ? Colors.white : colors.onSurfaceVariant;
+    final AppTabPalette palette =
+        AppTabPalettes.of(widget.paletteOffset + index);
+    final Color accent = palette.accent;
+    final Color textColor = selected ? Colors.white : palette.textStrong;
 
     return Material(
       color: Colors.transparent,
@@ -432,15 +433,16 @@ class _SubpageLayoutState extends State<SubpageLayout> {
                 ? LinearGradient(
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
-                    colors: <Color>[accentLight, accent],
+                    colors: <Color>[palette.gradStart, palette.gradEnd],
                   )
-                : null,
-            color: selected ? null : colors.surface,
+                : LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: <Color>[palette.softStart, palette.softEnd],
+                  ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected
-                  ? accent.withOpacity(0.85)
-                  : colors.outlineVariant.withOpacity(0.55),
+              color: selected ? accent.withOpacity(0.85) : palette.border,
               width: selected ? 1.2 : 1,
             ),
             boxShadow: selected
@@ -502,6 +504,10 @@ class _SubpageLayoutState extends State<SubpageLayout> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
         ),
       ),
     );

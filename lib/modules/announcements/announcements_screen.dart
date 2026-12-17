@@ -780,6 +780,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         showBottomBanner: !insideShell,
         bottomBannerSlot: 'rectangle_2',
         initialTabIndex: _selectedTabIndex,
+        paletteOffset: 0,
         onTabChanged: (int index) {
           setState(() => _selectedTabIndex = index);
         },
