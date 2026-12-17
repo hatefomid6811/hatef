@@ -48,20 +48,19 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),
             child: Row(
+              textDirection: TextDirection.rtl,
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 // آیکون اول: معرفی سازمان (پنجره شناور)
                 _buildTopTile(
                   title: 'معرفی سازمان',
-                  iconData: Icons.assured_workload,
-                  color: Colors.amber.shade700,
+                  asset: 'assets/images/basij_intro_icon.webp',
                   onTap: () => _showBasijIntroDialog(context),
                 ),
                 // آیکون دوم: رسانه (صفحه اختصاصی)
                 _buildTopTile(
                   title: 'رسانه',
-                  iconData: Icons.perm_media,
-                  color: Colors.blue.shade700,
+                  asset: 'assets/images/basij_media_icon.webp',
                   onTap: () => ShellRouter.push(
                     context,
                     const WallNewspaperScreen.basij(),
@@ -70,8 +69,7 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                 // آیکون سوم: نشریه دیجیتال
                 _buildTopTile(
                   title: 'نشریه دیجیتال',
-                  iconData: Icons.menu_book,
-                  color: Colors.teal.shade700,
+                  asset: 'assets/images/basij_magazine_icon.webp',
                   onTap: () => ShellRouter.push(
                     context,
                     const DigitalMagazineScreen.basij(),
@@ -191,15 +189,21 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _buildTopTile({required String title, required IconData iconData, required Color color, required VoidCallback onTap}) {
+  Widget _buildTopTile({
+    required String title,
+    required String asset,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: color.withOpacity(0.15),
-            child: Icon(iconData, size: 30, color: color),
+          Image.asset(
+            asset,
+            width: 64,
+            height: 64,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
           ),
           const SizedBox(height: 8),
           Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

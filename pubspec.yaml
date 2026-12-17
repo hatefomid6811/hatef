@@ -67,6 +67,9 @@ flutter:
     - assets/images/anjoman_media_icon.webp
     - assets/images/anjoman_magazine_icon.webp
     - assets/images/basij_tabbar.png
+    - assets/images/basij_intro_icon.webp
+    - assets/images/basij_media_icon.webp
+    - assets/images/basij_magazine_icon.webp
     - assets/images/banners/
     - assets/images/photo_1797189787450.webp
 
