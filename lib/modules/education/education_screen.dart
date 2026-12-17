@@ -333,95 +333,121 @@ class _AssignmentsTabState extends State<_AssignmentsTab> {
     final String course = item['course']?.toString() ?? 'نامشخص';
     final String due = item['due_at']?.toString() ?? 'تعیین نشده';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: soft,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: accent.withOpacity(0.35)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () {
-            if (isPlaceholder) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content:
-                      Text('این مورد نمونه است و پس از ثبت محتوا جایگزین می‌شود.'),
-                ),
-              );
-              return;
-            }
-            showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) =>
-                  _AssignmentDetailSheet(item: item, onSubmitted: _load),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                Container(
-                  width: 74,
-                  height: 74,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: accent.withOpacity(0.3)),
-                  ),
-                  child: Icon(icon, color: accent, size: 32),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: _navy,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          height: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'درس: $course',
-                        style: TextStyle(
-                          color: _navy.withOpacity(0.7),
-                          fontSize: 12,
-                          height: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(Icons.calendar_today_rounded,
-                              size: 13, color: accent),
-                          const SizedBox(width: 5),
-                          Text(
-                            due,
-                            style: TextStyle(
-                              color: accent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+    final borderColor = accent.withOpacity(0.26);
+    final radius = BorderRadius.circular(20);
+    final shape = RoundedRectangleBorder(borderRadius: radius);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: accent.withOpacity(0.10),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.white,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  Color.lerp(Colors.white, soft, 0.60)!,
+                  Color.lerp(Colors.white, soft, 0.23)!,
+                ],
+              ),
+              borderRadius: radius,
+              border: Border.all(color: borderColor, width: 1.2),
+            ),
+            child: InkWell(
+              customBorder: shape,
+              onTap: () {
+                if (isPlaceholder) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content:
+                          Text('این مورد نمونه است و پس از ثبت محتوا جایگزین می‌شود.'),
+                    ),
+                  );
+                  return;
+                }
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) =>
+                      _AssignmentDetailSheet(item: item, onSubmitted: _load),
+                );
+              },
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 78,
+                          height: 78,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: borderColor),
                           ),
-                          const Spacer(),
-                          if (!isPlaceholder)
-                            Icon(Icons.arrow_back_ios_new,
-                                size: 13, color: accent),
-                        ],
-                      ),
-                    ],
+                          child: Icon(icon, color: accent, size: 34),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: const TextStyle(
+                                color: _navy, fontSize: 15.5,
+                                fontWeight: FontWeight.w800, height: 1.5,
+                              )),
+                              const SizedBox(height: 4),
+                              Text('درس: $course', style: TextStyle(
+                                color: _navy.withOpacity(0.75),
+                                fontSize: 12.5, height: 1.65,
+                              )),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Icon(Icons.calendar_today_rounded,
+                                      size: 13, color: accent),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(due, style: const TextStyle(
+                                      color: _navy, fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    )),
+                                  ),
+                                  if (!isPlaceholder)
+                                    Icon(Icons.chevron_left_rounded,
+                                        size: 18, color: accent),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    top: 0, bottom: 0, right: 0,
+                    child: IgnorePointer(
+                      child: Container(width: 5, color: accent),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

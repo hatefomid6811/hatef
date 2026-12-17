@@ -149,6 +149,7 @@ class AppTabCard extends StatelessWidget {
   final String? date;
   final String? badge;
   final String? imageUrl;
+  final String? imageAsset;
   final IconData icon;
   final AppTabPalette palette;
   final VoidCallback? onTap;
@@ -159,6 +160,7 @@ class AppTabCard extends StatelessWidget {
     this.date,
     this.badge,
     this.imageUrl,
+    this.imageAsset,
     this.icon = Icons.image_outlined,
     required this.palette,
     this.onTap,
@@ -196,7 +198,14 @@ class AppTabCard extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: (imageUrl != null && imageUrl!.isNotEmpty)
                           ? Image.network(imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(icon, color: palette.accent, size: 34))
-                          : Icon(icon, color: palette.accent, size: 34),
+                          : (imageAsset != null && imageAsset!.isNotEmpty)
+                              ? Image.asset(
+                                  imageAsset!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      Icon(icon, color: palette.accent, size: 34),
+                                )
+                              : Icon(icon, color: palette.accent, size: 34),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

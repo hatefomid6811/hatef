@@ -1,5 +1,6 @@
 import '../messages/live_event_dialog.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/app_tab_chips.dart';
 import '../../services/api_client.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/banner_slot_widget.dart';
@@ -142,14 +143,40 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
           },
         ),
       ),
-    Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems),_buildListView(_matchesItems),_buildFitnessPanelTab()])),
+    Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems, paletteIndex: 11),_buildListView(_matchesItems, paletteIndex: 12),_buildFitnessPanelTab()])),
     const BannerSlotWidget(slot:'rectangle_2', slides: const <dynamic>[]),
   ])));
 
-  Widget _buildListView(List<Map<String,dynamic>> items) {
+  Widget _buildListView(
+    List<Map<String, dynamic>> items, {
+    required int paletteIndex,
+  }) {
     if(items.isEmpty) return const Center(child:Text('موردی برای نمایش وجود ندارد',style:TextStyle(color:Colors.grey,fontSize:13)));
-    const colors=[Color(0xFFE3F2FD),Color(0xFFE8F5E9),Color(0xFFFFF3E0),Color(0xFFF3E5F5)];
-    return ListView.builder(padding:const EdgeInsets.all(12),itemCount:items.length,itemBuilder:(context,index){final item=items[index];return Container(margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:colors[index%4],borderRadius:BorderRadius.circular(16)),child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>_showDetailModal(context,item['title']??'',item['date']??'',item['desc']??''),child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[Text(item['title']??'',textAlign:TextAlign.right,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(item['date']??'',style:const TextStyle(fontSize:11,color:Colors.grey))])),const SizedBox(width:12),ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.asset(item['image']??'assets/images/logo.webp',width:75,height:75,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.sports_soccer,color:Colors.indigo,size:32)))]))));});
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        final title = item['title']?.toString() ?? '';
+        final date = item['date']?.toString() ?? '';
+        final description = item['desc']?.toString() ?? '';
+        final image = item['image']?.toString().trim() ?? '';
+        final scheme = Uri.tryParse(image)?.scheme;
+        final isNetworkImage = scheme == 'https' || scheme == 'http';
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppTabCard(
+            palette: AppTabPalettes.of(paletteIndex),
+            title: title,
+            date: date.isEmpty ? null : date,
+            icon: Icons.sports_soccer,
+            imageUrl: isNetworkImage ? image : null,
+            imageAsset: image.startsWith('assets/') ? image : 'assets/images/logo.webp',
+            onTap: () => _showDetailModal(context, title, date, description),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildFitnessPanelTab() => SingleChildScrollView(padding:const EdgeInsets.all(16),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFF0F172A),borderRadius:BorderRadius.circular(20)),child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[

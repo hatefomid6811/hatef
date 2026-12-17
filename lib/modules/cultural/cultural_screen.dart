@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/app_tab_chips.dart';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import '../../services/tile_skin_store.dart';
 import '../basij/basij_screen.dart';
@@ -160,10 +161,10 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
 
                 Expanded(
                   child: TabBarView(controller: _tabController, children: [
-                    _buildListView(_newsItems, 'اخبار و رویدادها'),
-                    _buildListView(_artGroupsItems, 'گروه‌های هنری'),
-                    _buildListView(_competitionsItems, 'مسابقات'),
-                    _buildListView(_callsItems, 'فراخوان‌ها'),
+                    _buildListView(_newsItems, 'اخبار و رویدادها', paletteIndex: 7),
+                    _buildListView(_artGroupsItems, 'گروه‌های هنری', paletteIndex: 8),
+                    _buildListView(_competitionsItems, 'مسابقات', paletteIndex: 9),
+                    _buildListView(_callsItems, 'فراخوان‌ها', paletteIndex: 10),
                   ]),
                 ),
               ],
@@ -338,47 +339,35 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildListView(List<Map<String, String>> items, String categoryName) {
+  Widget _buildListView(
+    List<Map<String, String>> items,
+    String categoryName, {
+    required int paletteIndex,
+  }) {
     if (items.isEmpty) {
       return Center(child: Text('مطلبی در بخش "$categoryName" ثبت نشده است.\nمستأجر می‌تواند از پنل مدیریت مطالب خود را اضافه کند.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 13, height: 1.5)));
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2))]),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _showDetailModal(context, item['title']!, item['date']!, item['desc']!),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(item['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)), textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 8),
-                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [Text(item['date']!, style: const TextStyle(fontSize: 11, color: Colors.grey)), const SizedBox(width: 4), const Icon(Icons.calendar_today_outlined, size: 11, color: Colors.grey)]),
-                    ]),
-                  ),
-                  const SizedBox(width: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: 70,
-                      height: 70,
-                      color: Colors.grey.shade100,
-                      child: Image.asset(item['image'] ?? 'assets/images/logo.webp', fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const Icon(Icons.image_outlined, color: Colors.grey, size: 28)),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
+        final title = item['title']?.toString() ?? '';
+        final date = item['date']?.toString() ?? '';
+        final description = item['desc']?.toString() ?? '';
+        final image = item['image']?.toString().trim() ?? '';
+        final scheme = Uri.tryParse(image)?.scheme;
+        final isNetworkImage = scheme == 'https' || scheme == 'http';
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppTabCard(
+            palette: AppTabPalettes.of(paletteIndex),
+            title: title,
+            date: date.isEmpty ? null : date,
+            icon: Icons.image_outlined,
+            imageUrl: isNetworkImage ? image : null,
+            imageAsset: image.startsWith('assets/') ? image : 'assets/images/logo.webp',
+            onTap: () => _showDetailModal(context, title, date, description),
           ),
         );
       },
