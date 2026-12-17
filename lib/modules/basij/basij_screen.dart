@@ -1,5 +1,6 @@
 // hatef_mobile/lib/modules/basij/basij_screen.dart
 import 'package:flutter/material.dart';
+import '../../widgets/app_tab_chips.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
@@ -91,11 +92,11 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
               controller: _tabController,
               children: [
                 // تب اول: رویداد و خبرها
-                _buildPlaceholderListView('رویداد و خبرها'),
+                _buildPlaceholderListView('رویداد و خبرها', paletteIndex: 13),
                 // تب دوم: گزارش تصویری
                 _buildPlaceholderGalleryView(),
                 // تب سوم: فراخوان‌ها
-                _buildPlaceholderListView('فراخوان‌ها'),
+                _buildPlaceholderListView('فراخوان‌ها', paletteIndex: 14),
               ],
             ),
           ),
@@ -209,36 +210,27 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
   }
 
 
-  Widget _buildPlaceholderListView(String categoryName) {
+  Widget _buildPlaceholderListView(String categoryName, {required int paletteIndex}) {
     return ListView.builder(
       itemCount: 5,
       itemBuilder: (context, index) {
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: ListTile(
-            leading: Container(
-              width: 50,
-              height: 50,
-              color: Colors.grey.shade300,
-              child: const Icon(Icons.image, color: Colors.grey),
-            ),
-            title: Text('$categoryName شماره ${index + 1}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text('موضوع فرهنگی و پرورشی - توضیحات نمونه جهت بارگذاری ادمین'),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              // باز شدن پنجره جزئیات پاپ‌آپ
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text('جزئیات $categoryName'),
-                  content: Text('متن کامل و محتوای مربوط به آیتم شماره ${index + 1} که توسط ادمین بارگذاری شده است.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))
-                  ],
-                ),
-              );
-            },
-          ),
+        return AppTabCard(
+          palette: AppTabPalettes.of(paletteIndex),
+          title: '$categoryName شماره ${index + 1}',
+          subtitle: 'موضوع فرهنگی و پرورشی - توضیحات نمونه جهت بارگذاری ادمین',
+          onTap: () {
+            // باز شدن پنجره جزئیات پاپ‌آپ
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text('جزئیات $categoryName'),
+                content: Text('متن کامل و محتوای مربوط به آیتم شماره ${index + 1} که توسط ادمین بارگذاری شده است.'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))
+                ],
+              ),
+            );
+          },
         );
       },
     );
