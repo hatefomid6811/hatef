@@ -258,13 +258,9 @@ class _SectionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: <Widget>[
-              Container(
+              SizedBox(
                 width: 92,
                 height: 92,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(14),
-                ),
                 child: TileIcon(
                   moduleKey: tileKey,
                   fallbackIcon: icon,
