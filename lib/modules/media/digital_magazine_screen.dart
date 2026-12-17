@@ -13,7 +13,10 @@ import '../../services/api_client.dart';
 /// تا زمانی که مدیر/مستأجر تصویر صفحات را بارگذاری نکند، تصویر پیش‌فرض
 /// کتابچه نمایش داده می‌شود و با رسیدن تصاویر واقعی خودکار جایگزین می‌شود.
 class DigitalMagazineScreen extends StatefulWidget {
-  const DigitalMagazineScreen({super.key});
+  const DigitalMagazineScreen({super.key}) : _isBasij = false;
+  const DigitalMagazineScreen.basij({super.key}) : _isBasij = true;
+
+  final bool _isBasij;
 
   @override
   State<DigitalMagazineScreen> createState() => _DigitalMagazineScreenState();
@@ -36,6 +39,13 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
 
   // ذخیره‌ها: کلید = "<issueId>:<pageIndex>"
   final Set<String> _bookmarks = <String>{};
+
+  String get _magazinesPath => widget._isBasij
+      ? '/api/v1/basij/magazines/'
+      : '/api/v1/magazines/';
+
+  String get _bookmarkKey =>
+      widget._isBasij ? 'basij_magazine_bookmarks' : 'magazine_bookmarks';
 
   @override
   void initState() {
@@ -61,7 +71,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     });
 
     try {
-      final response = await ApiClient.get('/api/v1/magazines/', auth: true);
+      final response = await ApiClient.get(_magazinesPath, auth: true);
       if (!mounted) return;
 
       List dataList = [];
@@ -101,7 +111,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
         if (issue.pages.isNotEmpty) continue;
         try {
           final pagesResp = await ApiClient.get(
-            '/api/v1/magazines/${issue.id}/pages/',
+            '$_magazinesPath${issue.id}/pages/',
             auth: true,
           );
           if (!mounted) return;
@@ -153,9 +163,14 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
 
   Future<void> _fetchArchiveBanner() async {
     try {
-      final data = await ApiClient.get('/api/v1/banners/grouped/', auth: false);
+      final data = await ApiClient.get(
+        widget._isBasij
+            ? '/api/v1/basij/archive-banners/grouped/'
+            : '/api/v1/banners/grouped/',
+        auth: widget._isBasij,
+      );
       if (!mounted || data is! Map) return;
-      final slides = data['circle_1'];
+      final slides = data[widget._isBasij ? 'basij_magazine_circle_1' : 'circle_1'];
       if (slides is List && slides.isNotEmpty) {
         int count = 0;
         final first = slides.first;
@@ -176,7 +191,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   Future<void> _loadBookmarks() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getStringList('magazine_bookmarks') ?? <String>[];
+      final saved = prefs.getStringList(_bookmarkKey) ?? <String>[];
       if (!mounted) return;
       setState(() => _bookmarks.addAll(saved));
     } catch (_) {}
@@ -191,7 +206,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList('magazine_bookmarks', _bookmarks.toList());
+      await prefs.setStringList(_bookmarkKey, _bookmarks.toList());
     } catch (_) {}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -384,7 +399,9 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     final title = issue?.title ?? 'نشریه دیجیتال';
     final staff = (issue?.editorialStaff ?? '').trim().isNotEmpty
         ? issue!.editorialStaff!.trim()
-        : 'عوامل تهیه و تنظیم: واحد رسانه مدرسه';
+        : (widget._isBasij
+            ? 'عوامل تهیه و تنظیم: بسیج دانش‌آموزی'
+            : 'عوامل تهیه و تنظیم: واحد رسانه مدرسه');
     final issueNo = issue?.issueNumber;
 
     return Container(

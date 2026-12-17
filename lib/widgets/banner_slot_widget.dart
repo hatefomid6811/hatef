@@ -19,6 +19,7 @@ class BannerSlotWidget extends StatefulWidget {
     super.key,
     required this.slot,
     required this.slides,
+    this.viewEndpointBase = '/api/v1/banners',
   });
 
   /// شناسه جایگاه: circle_1 | circle_2 | circle_3 | rectangle_1 | rectangle_2
@@ -26,6 +27,7 @@ class BannerSlotWidget extends StatefulWidget {
 
   /// لیست اسلایدهای همان جایگاه، به همان شکل خام پاسخ API گروه‌بندی‌شده.
   final List<dynamic> slides;
+  final String viewEndpointBase;
 
   @override
   State<BannerSlotWidget> createState() => _BannerSlotWidgetState();
@@ -56,7 +58,8 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   @override
   void didUpdateWidget(covariant BannerSlotWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final bool slotChanged = oldWidget.slot != widget.slot;
+    final bool slotChanged = oldWidget.slot != widget.slot ||
+        oldWidget.viewEndpointBase != widget.viewEndpointBase;
     final bool contentChanged = oldWidget.slides.length != widget.slides.length;
     if (slotChanged || contentChanged) {
       _currentIndex = 0;
@@ -154,14 +157,14 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
       return;
     }
 
-    final String key = '${widget.slot}#$referenceId';
+    final String key = '${widget.viewEndpointBase}/${widget.slot}#$referenceId';
     if (!_registeredSlots.add(key)) {
       return;
     }
 
     try {
       final dynamic response = await ApiClient.post(
-        '/api/v1/banners/$referenceId/view/',
+        '${widget.viewEndpointBase}/$referenceId/view/',
         const <String, dynamic>{},
       );
 

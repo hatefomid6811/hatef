@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_tab_chips.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
+import '../media/digital_magazine_screen.dart';
+import '../media/wall_newspaper_screen.dart';
 
 import 'basij_artwork_tabs.dart';
 
@@ -60,23 +62,20 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
                   title: 'رسانه',
                   iconData: Icons.perm_media,
                   color: Colors.blue.shade700,
-                  onTap: () {
-                    // ناوبری به صفحه رسانه
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ورود به بخش رسانه و گالری')),
-                    );
-                  },
+                  onTap: () => ShellRouter.push(
+                    context,
+                    const WallNewspaperScreen.basij(),
+                  ),
                 ),
                 // آیکون سوم: نشریه دیجیتال
                 _buildTopTile(
                   title: 'نشریه دیجیتال',
                   iconData: Icons.menu_book,
                   color: Colors.teal.shade700,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ورود به بخش نشریه دیجیتال')),
-                    );
-                  },
+                  onTap: () => ShellRouter.push(
+                    context,
+                    const DigitalMagazineScreen.basij(),
+                  ),
                 ),
               ],
             ),

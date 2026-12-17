@@ -15,7 +15,10 @@ import '../../widgets/shell_router.dart';
 ///    بارگذاری، قاب پیش‌فرض طرح‌دار نمایش داده می‌شود و به‌محض دریافت
 ///    تصویر از API خودکار جایگزین می‌شود.
 class WallNewspaperScreen extends StatefulWidget {
-  const WallNewspaperScreen({super.key});
+  const WallNewspaperScreen({super.key}) : _isBasij = false;
+  const WallNewspaperScreen.basij({super.key}) : _isBasij = true;
+
+  final bool _isBasij;
 
   @override
   State<WallNewspaperScreen> createState() => _WallNewspaperScreenState();
@@ -31,6 +34,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Map<String, dynamic> _banners = <String, dynamic>{};
   bool _showArchive = false;
 
+  String get _pageTitle => widget._isBasij ? 'رسانه' : 'روزنامه دیواری';
+
   @override
   void initState() {
     super.initState();
@@ -40,7 +45,12 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
 
   Future<void> _loadBanners() async {
     try {
-      final Map<String, dynamic> data = await _bannerService.groupedBanners();
+      final dynamic response = widget._isBasij
+          ? await ApiClient.get('/api/v1/basij/archive-banners/grouped/')
+          : await _bannerService.groupedBanners();
+      final data = response is Map
+          ? Map<String, dynamic>.from(response)
+          : <String, dynamic>{};
       if (!mounted) return;
       setState(() {
         _banners = data;
@@ -60,7 +70,9 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Future<void> _load() async {
     if (mounted) setState(() => _isLoading = true);
     try {
-      final dynamic response = await ApiClient.get('/api/v1/magazines/');
+      final dynamic response = widget._isBasij
+          ? await ApiClient.get('/api/v1/basij/wall-newspapers/', auth: true)
+          : await ApiClient.get('/api/v1/magazines/');
       final List<dynamic> raw;
       if (response is List) {
         raw = response;
@@ -113,7 +125,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: ShellRouter.subpageAppBar(context, 'روزنامه دیواری'),
+      appBar: ShellRouter.subpageAppBar(context, _pageTitle),
       backgroundColor: ShellRouter.pageBackground(context, theme),
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -122,6 +134,13 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
           children: <Widget>[
             _topRow(theme),
             const SizedBox(height: 12),
+            if (widget._isBasij && _error != null)
+              Center(
+                child: TextButton(
+                  onPressed: _refresh,
+                  child: const Text('دریافت مطالب انجام نشد. تلاش مجدد'),
+                ),
+              ),
             _newspaperPage(theme),
             if (_showArchive) ...<Widget>[
               const SizedBox(height: 16),
@@ -166,7 +185,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   }
 
   Widget _archiveCircle(ThemeData theme) {
-    final List<dynamic> slides = _slot('circle_1');
+    final List<dynamic> slides =
+        _slot(widget._isBasij ? 'basij_wall_circle_1' : 'circle_1');
     final int count = _items.length;
     return GestureDetector(
       onTap: () => setState(() => _showArchive = !_showArchive),
@@ -192,7 +212,13 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
             ),
             child: ClipOval(
               child: slides.isNotEmpty && !_loadingBanners
-                  ? BannerSlotWidget(slot: 'circle_1', slides: slides)
+                  ? BannerSlotWidget(
+                      slot: 'circle_1',
+                      slides: slides,
+                      viewEndpointBase: widget._isBasij
+                          ? '/api/v1/basij/archive-banners'
+                          : '/api/v1/banners',
+                    )
                   : const Center(
                       child: Icon(
                         Icons.inventory_2_outlined,
@@ -269,7 +295,9 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
               Expanded(
                 child: Text(
                   staff.isEmpty
-                      ? 'عوامل تهیه: شورای دانش‌آموزی واحد رسانه'
+                      ? (widget._isBasij
+                          ? 'عوامل تهیه: بسیج دانش‌آموزی'
+                          : 'عوامل تهیه: شورای دانش‌آموزی واحد رسانه')
                       : 'عوامل تهیه: $staff',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
