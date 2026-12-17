@@ -6,6 +6,7 @@ import '../../widgets/app_header.dart';
 import '../../widgets/banner_slot_widget.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
 import '../../widgets/shell_router.dart';
+import 'fitness_dialog.dart';
 
 class SportsScreen extends StatefulWidget {
   const SportsScreen({Key? key}) : super(key: key);
@@ -18,14 +19,17 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
   bool _isLoading = false;
   List<Map<String, dynamic>> _newsItems = [];
   List<Map<String, dynamic>> _matchesItems = [];
-  final TextEditingController _heightController = TextEditingController();
-  final TextEditingController _weightController = TextEditingController();
-  final TextEditingController _ageController = TextEditingController();
-  bool _hasAnalyzed = false;
-  double _calculatedBmi = 0.0, _idealWeight = 0.0;
-  String _bmiStatus = '';
+  bool _fitnessDialogOpen = false;
+
   @override
-  void initState() { super.initState(); _tabController = TabController(length: 3, vsync: this); _tabController.addListener(() { if (mounted) setState(() {}); }); _fetchSportsData(); }
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(() {
+        if (mounted) setState(() {});
+      });
+    _fetchSportsData();
+  }
 
   Future<void> _fetchSportsData() async {
     setState(() => _isLoading = true);
@@ -51,20 +55,25 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
     finally { if (mounted) setState(() => _isLoading = false); }
   }
 
-  void _calculateFitness() {
-    final heightCm = double.tryParse(_heightController.text), weightKg = double.tryParse(_weightController.text);
-    final age = int.tryParse(_ageController.text);
-    if (heightCm == null || heightCm <= 0 || weightKg == null || weightKg <= 0 || age == null || age <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لطفاً مقادیر معتبر و صحیح برای قد، وزن و سن وارد کنید'))); return;
+  Future<void> _openFitnessDialog() async {
+    if (_fitnessDialogOpen) return;
+    _fitnessDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierColor: const Color(0x99030B1C),
+        builder: (_) => const FitnessDialog(),
+      );
+    } finally {
+      _fitnessDialogOpen = false;
     }
-    final bmi = weightKg / ((heightCm / 100) * (heightCm / 100));
-    setState(() { _calculatedBmi = bmi; _idealWeight = (heightCm - 100) * .9; _hasAnalyzed = true;
-      _bmiStatus = bmi < 18.5 ? 'کمبود وزن (لاغر)' : bmi < 25 ? 'وزن طبیعی و ایده‌آل' : bmi < 30 ? 'دارای اضافه وزن' : 'نیازمند توجه جدی و برنامه ورزشی'; });
   }
 
-  
   @override
-  void dispose() { _tabController.dispose(); _heightController.dispose(); _weightController.dispose(); _ageController.dispose(); super.dispose(); }
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)), floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')), body: SafeArea(child: Column(children: [
@@ -124,14 +133,23 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                   ),
                   Positioned.fill(
                     child: Row(
+                      textDirection: TextDirection.rtl,
                       children: List.generate(3, (i) {
+                        const labels = ['رویدادها و اخبار', 'مسابقات ورزشی', 'تناسب اندام'];
+                        void select() {
+                          _tabController.animateTo(i);
+                          if (i == 2) _openFitnessDialog();
+                        }
                         return Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              setState(() => _tabController.animateTo(i));
-                            },
-                            child: const SizedBox.expand(),
+                          child: Semantics(
+                            button: true,
+                            selected: _tabController.index == i,
+                            label: labels[i],
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: select,
+                              child: const SizedBox.expand(),
+                            ),
                           ),
                         );
                       }),
@@ -179,14 +197,19 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildFitnessPanelTab() => SingleChildScrollView(padding:const EdgeInsets.all(16),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFF0F172A),borderRadius:BorderRadius.circular(20)),child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
-    const Text('تناسب اندام و پایش سلامت',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.white)),const SizedBox(height:16),
-    Row(children:[Expanded(child:_field('سن','سال',_ageController,Icons.cake)),const SizedBox(width:8),Expanded(child:_field('وزن','کیلوگرم',_weightController,Icons.monitor_weight)),const SizedBox(width:8),Expanded(child:_field('قد','سانتی‌متر',_heightController,Icons.height))]),
-    const SizedBox(height:12),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:_calculateFitness,child:const Text('تایید و محاسبه آنالیز'))),const SizedBox(height:16),
-    Text(_hasAnalyzed?'شاخص BMI: ${_calculatedBmi.toStringAsFixed(1)}\nوضعیت: $_bmiStatus\nوزن ایده‌آل: ${_idealWeight.toStringAsFixed(1)} کیلوگرم':'لطفاً مشخصات خود را وارد کرده و دکمه محاسبه را لمس کنید.',style:const TextStyle(color:Colors.white70,fontSize:12,height:1.6),textAlign:TextAlign.right),
-  ])));
-
-  Widget _field(String label,String unit,TextEditingController controller,IconData icon) => TextField(controller:controller,keyboardType:TextInputType.number,style:const TextStyle(color:Colors.white,fontSize:12),textAlign:TextAlign.center,decoration:InputDecoration(labelText:label,hintText:unit,prefixIcon:Icon(icon),filled:true,fillColor:const Color(0xFF1E293B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(8),borderSide:BorderSide.none)));
+  Widget _buildFitnessPanelTab() => SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppTabCard(
+            palette: AppTabPalettes.of(11),
+            title: 'تناسب اندام و پایش سلامت',
+            subtitle: 'ثبت مشخصات و مشاهدهٔ روند ماهانه',
+            icon: Icons.monitor_heart_outlined,
+            onTap: _openFitnessDialog,
+          ),
+        ),
+      );
 
   void _showDetailModal(BuildContext context,String title,String date,String description) => showModalBottomSheet(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(context)=>Container(padding:const EdgeInsets.all(20),decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(20))),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold),textAlign:TextAlign.right),const SizedBox(height:8),Text(date,textAlign:TextAlign.right),const Divider(height:24),Text(description,textAlign:TextAlign.right,style:const TextStyle(fontSize:14,height:1.6)),const SizedBox(height:24),ElevatedButton(onPressed:()=>Navigator.pop(context),child:const Text('متوجه شدم'))])));
 }
