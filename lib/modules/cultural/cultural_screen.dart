@@ -154,40 +154,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                   ),
                 ),
 
-                // ۳) چهار چیپ قرصی، از راست: اخبار ← گروه‌های هنری ← مسابقات ← فراخوان‌ها
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: TabBar(
-                    controller: _tabController,
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
-                    dividerColor: Colors.transparent,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicator: BoxDecoration(
-                      color: Colors.indigo,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    labelColor: Colors.white,
-                    unselectedLabelColor: const Color(0xFF475569),
-                    labelStyle: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.bold),
-                    unselectedLabelStyle: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w500),
-                    labelPadding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                    tabs: const [
-                      Tab(text: 'اخبار و رویدادها'),
-                      Tab(text: 'گروه‌های هنری'),
-                      Tab(text: 'مسابقات'),
-                      Tab(text: 'فراخوان‌ها'),
-                    ],
-                  ),
-                ),
+                _buildGraphicTabs(),
                 const SizedBox(height: 8),
 
                 Expanded(
@@ -200,6 +167,112 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                 ),
               ],
             ),
+    );
+  }
+
+  Widget _buildGraphicTabs() {
+    const labels = [
+      'اخبار و رویدادها',
+      'گروه‌های هنری',
+      'مسابقات',
+      'فراخوان‌ها',
+    ];
+    // Coordinates in the 1488 × 295 artwork, in reading order (right to left).
+    const tabEdges = [1488.0, 1092.0, 743.0, 406.0, 0.0];
+    const tabCenters = [1250.0, 914.0, 573.0, 251.0];
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final animation = _tabController.animation!;
+
+    void selectTab(int index) {
+      _tabController.animateTo(
+        index,
+        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: AspectRatio(
+        aspectRatio: 1488 / 295,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = constraints.maxWidth / 1488;
+            return AnimatedBuilder(
+              animation: animation,
+              child: Image.asset(
+                'assets/images/cultural_tabbar.jpg',
+                fit: BoxFit.fill,
+                excludeFromSemantics: true,
+              ),
+              builder: (context, image) {
+                final position = reduceMotion
+                    ? _tabController.index.toDouble()
+                    : animation.value.clamp(0.0, 3.0).toDouble();
+                final from = position.floor();
+                final to = position.ceil();
+                final center = tabCenters[from] +
+                    (tabCenters[to] - tabCenters[from]) * (position - from);
+
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    image!,
+                    Positioned(
+                      left: (center - 144) * scale,
+                      top: 63 * scale,
+                      width: 288 * scale,
+                      height: 150 * scale,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(43 * scale),
+                            border: Border.all(color: const Color(0xCCFFF7DF)),
+                            gradient: const RadialGradient(
+                              radius: 0.8,
+                              colors: [Color(0x45FFF2CB), Color(0x08FFFFFF)],
+                            ),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x80FFE8AA), blurRadius: 9),
+                              BoxShadow(
+                                color: Color(0x40801840),
+                                blurRadius: 6,
+                                offset: Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (var i = 0; i < labels.length; i++)
+                      Positioned(
+                        left: tabEdges[i + 1] * scale,
+                        width: (tabEdges[i] - tabEdges[i + 1]) * scale,
+                        top: 0,
+                        bottom: 0,
+                        child: Semantics(
+                          sortKey: OrdinalSortKey(i.toDouble()),
+                          button: true,
+                          selected: _tabController.index == i,
+                          label: labels[i],
+                          onTap: () => selectTab(i),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              excludeFromSemantics: true,
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => selectTab(i),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
     );
   }
 
