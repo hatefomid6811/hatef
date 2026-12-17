@@ -8,7 +8,7 @@ import 'hatef_motion.dart';
 /// پس‌زمینهٔ نوار تصویر `assets/images/gold_navbar.jpg` است و پنج ناحیهٔ
 /// لمسی دقیقاً روی پنج بخش تصویر قرار می‌گیرد:
 /// از راست به چپ: 0=خانه، 1=خبر فوری، 2=هاتف، 3=داشبورد، 4=پروفایل.
-class AppBottomNav extends StatelessWidget {
+class AppBottomNav extends StatefulWidget {
   const AppBottomNav({
     super.key,
     required this.currentIndex,
@@ -25,6 +25,13 @@ class AppBottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
   final int unreadUrgentCount;
 
+  @override
+  State<AppBottomNav> createState() => _AppBottomNavState();
+}
+
+class _AppBottomNavState extends State<AppBottomNav> {
+  int _centerTap = 0;
+
   static const List<String> _labels = [
     'خانه',
     'خبر فوری',
@@ -34,15 +41,16 @@ class AppBottomNav extends StatelessWidget {
   ];
 
   int get _safeIndex {
-    final raw = currentIndex;
-    if (raw < 0 || raw >= itemCount) return 0;
+    final raw = widget.currentIndex;
+    if (raw < 0 || raw >= AppBottomNav.itemCount) return 0;
     return raw;
   }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final height = (width / _aspectRatio).clamp(60.0, 84.0);
+    final height = (width / AppBottomNav._aspectRatio).clamp(60.0, 84.0);
+    final reduceMotion = ReducedMotionHelper.shouldReduceMotion(context);
 
     return Semantics(
       container: true,
@@ -64,10 +72,36 @@ class AppBottomNav extends StatelessWidget {
               alignment: Alignment(0, -0.48),
               child: IgnorePointer(child: _CenterGlow()),
             ),
+            if (_centerTap > 0 && !reduceMotion)
+              Align(
+                alignment: const Alignment(0, -0.48),
+                child: IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(_centerTap),
+                    tween: Tween(begin: 0.7, end: 0.0),
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOut,
+                    child: const SizedBox(width: 38, height: 38),
+                    builder: (context, brightness, child) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFFD66B).withOpacity(brightness),
+                            blurRadius: 16,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
             Directionality(
               textDirection: TextDirection.rtl,
               child: Row(
-                children: List.generate(itemCount, (i) {
+                children: List.generate(AppBottomNav.itemCount, (i) {
                   final selected = i == _safeIndex;
                   return Expanded(
                     child: Semantics(
@@ -76,7 +110,12 @@ class AppBottomNav extends StatelessWidget {
                       label: _labels[i],
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => onTap(i),
+                        onTap: () {
+                          if (i == 2 && !reduceMotion) {
+                            setState(() => _centerTap++);
+                          }
+                          widget.onTap(i);
+                        },
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -95,12 +134,13 @@ class AppBottomNav extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (i == urgentNewsIndex && unreadUrgentCount > 0)
+                            if (i == AppBottomNav.urgentNewsIndex &&
+                                widget.unreadUrgentCount > 0)
                               Positioned(
                                 top: 6,
                                 right: 8,
                                 child: AttentionPulse(
-                                  count: unreadUrgentCount,
+                                  count: widget.unreadUrgentCount,
                                   child: _badge(context),
                                 ),
                               ),
@@ -120,7 +160,7 @@ class AppBottomNav extends StatelessWidget {
 
   Widget _badge(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final count = unreadUrgentCount;
+    final count = widget.unreadUrgentCount;
     final text = count > 99 ? '99+' : '$count';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),

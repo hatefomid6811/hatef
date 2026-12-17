@@ -57,11 +57,18 @@ class _PersistentShellState extends State<PersistentShell>
   String _userRole = 'student';
   List<dynamic> _bottomBannerSlides = const [];
 
+  bool _returningHome = false;
+
+  void _markHomeVisitedWhenOpeningSection() {
+    if (_currentIndex == 4 && ShellRouter.canPop) _returningHome = true;
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ShellRouter.clear();
+    ShellRouter.stack.addListener(_markHomeVisitedWhenOpeningSection);
     _refreshUnreadState();
     _loadUserRole();
     _loadBottomBanner();
@@ -72,6 +79,7 @@ class _PersistentShellState extends State<PersistentShell>
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    ShellRouter.stack.removeListener(_markHomeVisitedWhenOpeningSection);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -153,7 +161,10 @@ class _PersistentShellState extends State<PersistentShell>
     // انتخاب هر تب، پشتهٔ صفحه‌های فرعی را می‌بندد.
     ShellRouter.clear();
     if (pageIndex == _currentIndex) return;
-    setState(() => _currentIndex = pageIndex);
+    setState(() {
+      if (_currentIndex == 4) _returningHome = true;
+      _currentIndex = pageIndex;
+    });
   }
 
   Future<void> _showUrgentPopup() async {
@@ -252,6 +263,7 @@ class _PersistentShellState extends State<PersistentShell>
         AnnouncementsTabScreen(apiClient: widget.apiClient),
         HomeTileVisibility(
           visible: _currentIndex == 4,
+          quickEntrance: _returningHome,
           child: const HomeScreen(),
         ),
       ];
@@ -316,9 +328,18 @@ class _PersistentShellState extends State<PersistentShell>
                       children: [
                         const HomeEntrance(child: HeaderTickerBar()),
                         Expanded(
-                          child: hasSubpage
-                              ? stack.last
-                              : IndexedStack(index: safeIndex, children: pages),
+                          child: ShellBodyTransition(
+                            child: hasSubpage
+                                ? KeyedSubtree(
+                                    key: ValueKey((stack.length, stack.last)),
+                                    child: stack.last,
+                                  )
+                                : IndexedStack(
+                                    key: const ValueKey('shell-tabs'),
+                                    index: safeIndex,
+                                    children: pages,
+                                  ),
+                          ),
                         ),
                       ],
                     ),

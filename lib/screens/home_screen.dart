@@ -107,17 +107,26 @@ class HomeScreen extends StatelessWidget {
                     builder: (context, pressed, onHighlightChanged, onActivate) {
                       final (icon, title, page) = sections[i];
                       final isOnlineClass = (title == 'کلاس آنلاین');
-                      return Container(
+                      return AnimatedContainer(
+                        duration: ReducedMotionHelper.shouldReduceMotion(context)
+                            ? Duration.zero
+                            : Duration(milliseconds: pressed ? 65 : 150),
+                        curve: Curves.easeOut,
                         decoration: BoxDecoration(
                           color: theme.cardColor,
                           borderRadius: BorderRadius.circular(16.0),
                           border: Border.all(
                             color: pressed
-                                ? theme.colorScheme.primary.withOpacity(0.35)
+                                ? theme.colorScheme.primary.withOpacity(0.88)
                                 : (isDark ? Colors.white12 : Colors.black12),
                             width: pressed ? 1.2 : 1.0,
                           ),
                           boxShadow: [
+                            BoxShadow(
+                              color: theme.colorScheme.primary
+                                  .withOpacity(pressed ? 0.32 : 0.0),
+                              blurRadius: 10,
+                            ),
                             BoxShadow(
                               color: isDark
                                   ? Colors.black26
@@ -284,15 +293,20 @@ class _TilePressFeedbackState extends State<_TilePressFeedback> {
 
   Future<void> _activate(VoidCallback action) async {
     if (_activating) return;
-    if (!ReducedMotionHelper.shouldReduceMotion(context)) {
-      setState(() => _activating = true);
-      await Future<void>.delayed(const Duration(milliseconds: 110));
-      if (!mounted) return;
-      setState(() => _activating = false);
-      if (context.getInheritedWidgetOfExactType<HomeTileVisibility>()?.visible ==
-          false) return;
+    final visible =
+        context.getInheritedWidgetOfExactType<HomeTileVisibility>()?.visible;
+    if (visible == false) return;
+    if (ReducedMotionHelper.shouldReduceMotion(context)) {
+      action();
+      return;
     }
+
+    // The outgoing home remains visible during the shell transition, so
+    // feedback can finish there without delaying navigation.
+    setState(() => _activating = true);
     action();
+    await Future<void>.delayed(const Duration(milliseconds: 110));
+    if (mounted) setState(() => _activating = false);
   }
 
   @override

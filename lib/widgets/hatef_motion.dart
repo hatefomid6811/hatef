@@ -4,14 +4,19 @@ import '../utils/app_ui_standards.dart';
 
 /// Tells the home tiles when their tab is actually on screen.
 class HomeTileVisibility extends InheritedWidget {
-  const HomeTileVisibility(
-      {super.key, required this.visible, required super.child});
+  const HomeTileVisibility({
+    super.key,
+    required this.visible,
+    this.quickEntrance = false,
+    required super.child,
+  });
 
   final bool visible;
+  final bool quickEntrance;
 
   @override
   bool updateShouldNotify(HomeTileVisibility oldWidget) =>
-      visible != oldWidget.visible;
+      visible != oldWidget.visible || quickEntrance != oldWidget.quickEntrance;
 }
 
 class HomeEntrance extends StatefulWidget {
@@ -29,24 +34,30 @@ class _HomeEntranceState extends State<HomeEntrance>
   late final AnimationController _entrance = AnimationController(vsync: this);
   bool? _wasVisible;
   bool _reduceMotion = false;
+  bool _quickEntrance = false;
 
-  int get _delay => widget.tileIndex == null ? 0 : 150 + widget.tileIndex! * 65;
-  int get _duration => widget.tileIndex == null ? 250 : 360;
+  int get _delay => widget.tileIndex == null
+      ? 0
+      : (_quickEntrance
+          ? 20 + widget.tileIndex! * 30
+          : 150 + widget.tileIndex! * 65);
+  int get _duration =>
+      widget.tileIndex == null ? 250 : (_quickEntrance ? 210 : 360);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final visible = widget.tileIndex == null ||
-        (context
-                .dependOnInheritedWidgetOfExactType<HomeTileVisibility>()
-                ?.visible ??
-            true);
+    final scope = widget.tileIndex == null
+        ? null
+        : context.dependOnInheritedWidgetOfExactType<HomeTileVisibility>();
+    final visible = scope?.visible ?? true;
     _reduceMotion = ReducedMotionHelper.shouldReduceMotion(context);
     final justAppeared = visible && _wasVisible != true;
     _wasVisible = visible;
     if (_reduceMotion || !visible) {
       _entrance.value = 1;
     } else if (justAppeared) {
+      _quickEntrance = scope?.quickEntrance ?? false;
       _entrance.duration = Duration(milliseconds: _delay + _duration);
       _entrance.forward(from: 0);
     }
@@ -76,6 +87,66 @@ class _HomeEntranceState extends State<HomeEntrance>
           ),
         );
       },
+    );
+  }
+}
+
+/// Animates only the content beneath the fixed shell chrome.
+class ShellBodyTransition extends StatelessWidget {
+  const ShellBodyTransition({super.key, required this.child});
+
+  final Widget child;
+
+  static Widget _transition(Widget child, Animation<double> animation) {
+    return FadeTransition(
+      opacity: animation,
+      child: child is IndexedStack
+          ? child
+          : SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.035),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+    );
+  }
+
+  static Widget _fade(Widget child, Animation<double> animation) =>
+      FadeTransition(opacity: animation, child: child);
+
+  static Widget _interaction(Widget child, {required bool outgoing}) {
+    return ExcludeFocus(
+      key: child.key,
+      excluding: outgoing,
+      child: ExcludeSemantics(
+        excluding: outgoing,
+        child: IgnorePointer(ignoring: outgoing, child: child),
+      ),
+    );
+  }
+
+  static Widget _layout(Widget? current, List<Widget> outgoing) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (outgoing.isNotEmpty) _interaction(outgoing.last, outgoing: true),
+        if (current != null) _interaction(current, outgoing: false),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = ReducedMotionHelper.shouldReduceMotion(context);
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: reduce ? 120 : 240),
+      reverseDuration: Duration(milliseconds: reduce ? 100 : 210),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      transitionBuilder: reduce ? _fade : _transition,
+      layoutBuilder: _layout,
+      child: child,
     );
   }
 }
@@ -135,7 +206,26 @@ class _AttentionPulseState extends State<AttentionPulse>
       builder: (context, child) {
         final phase = (_controller.value * 2) % 1.0;
         final peak = Curves.easeInOut.transform(1 - (2 * phase - 1).abs());
-        return Transform.scale(scale: 1 + 0.13 * peak, child: child);
+        final firstBeat = _controller.value < 0.5 ? peak : 0.0;
+        return Transform.scale(
+          scale: 1 + 0.13 * peak,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .error
+                      .withOpacity(0.42 * firstBeat),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        );
       },
     );
   }
