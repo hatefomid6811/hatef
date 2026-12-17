@@ -383,6 +383,9 @@ class _SubpageLayoutState extends State<SubpageLayout> {
               final int count = widget.tabs.length;
               final double zone = w / count;
               final bool reduce = _shouldReduceMotion(context);
+              final Color accent = AppTabPalettes.of(
+                widget.paletteOffset + _selectedTabIndex,
+              ).accent;
 
               return SizedBox(
                 height: h,
@@ -407,17 +410,17 @@ class _SubpageLayoutState extends State<SubpageLayout> {
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(h * 0.22),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: <Color>[
-                                Color(0x33FFFFFF),
-                                Color(0x1A2E7BD6),
+                                const Color(0x33FFFFFF),
+                                accent.withOpacity(0.10),
                               ],
                             ),
-                            border: const Border(
+                            border: Border(
                               bottom: BorderSide(
-                                color: Color(0xFF2E7BD6),
+                                color: accent,
                                 width: 3,
                               ),
                             ),
