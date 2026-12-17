@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../services/tile_skin_store.dart';
+import '../../widgets/tile_icon.dart';
 
 import '../../services/api_client.dart';
 import '../../services/banner_service.dart';
@@ -164,7 +166,7 @@ class _MediaScreenState extends State<MediaScreen> {
                   child: _MediaTile(
                     title: 'گالری تصاویر',
                     subtitle: 'تصاویر رویدادها و فعالیت‌های مدرسه',
-                    asset: 'assets/images/tiles/gallery.png',
+                    asset: TileSkinStore.asset('gallery'),
                     icon: Icons.photo_library_outlined,
                     gradient: const <Color>[
                       Color(0xFF7C3AED),
@@ -195,7 +197,7 @@ class _MediaScreenState extends State<MediaScreen> {
                 Expanded(
                   child: _MediaTile(
                     title: 'نشریه دیجیتال',
-                    asset: 'assets/images/tiles/magazine.png',
+                    asset: TileSkinStore.asset('magazine'),
                     icon: Icons.menu_book_outlined,
                     gradient: const <Color>[
                       Color(0xFF1D4ED8),
@@ -209,7 +211,7 @@ class _MediaScreenState extends State<MediaScreen> {
                 Expanded(
                   child: _MediaTile(
                     title: 'پادکست',
-                    asset: 'assets/images/tiles/podcast.png',
+                    asset: TileSkinStore.asset('podcast'),
                     icon: Icons.podcasts_outlined,
                     gradient: const <Color>[
                       Color(0xFFB45309),
@@ -223,7 +225,7 @@ class _MediaScreenState extends State<MediaScreen> {
                 Expanded(
                   child: _MediaTile(
                     title: 'روزنامه دیواری',
-                    asset: 'assets/images/tiles/newspaper.png',
+                    asset: TileSkinStore.asset('newspaper'),
                     icon: Icons.article_outlined,
                     gradient: const <Color>[
                       Color(0xFF047857),

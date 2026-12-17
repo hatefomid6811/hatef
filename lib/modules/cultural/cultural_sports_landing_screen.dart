@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../../widgets/tile_icon.dart';
 
 import '../../services/api_client.dart';
 import '../../services/banner_service.dart';
@@ -166,6 +167,7 @@ class _CulturalSportsLandingScreenState
                       title: 'فرهنگی و پرورشی',
                       subtitle: 'اخبار، گروه‌های هنری، مسابقات و فراخوان‌ها',
                       icon: Icons.theater_comedy_outlined,
+                      tileKey: 'parvareshi',
                       gradient: const <Color>[
                         Color(0xFF4F46E5),
                         Color(0xFF7C3AED),
@@ -183,6 +185,7 @@ class _CulturalSportsLandingScreenState
                       title: 'ورزشی',
                       subtitle: 'رویدادها، مسابقات و سنجش تناسب اندام',
                       icon: Icons.sports_soccer_outlined,
+                      tileKey: 'sports',
                       gradient: const <Color>[
                         Color(0xFF0E7490),
                         Color(0xFF059669),
@@ -223,6 +226,7 @@ class _SectionTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
+    required this.tileKey,
     required this.gradient,
     required this.onTap,
   });
@@ -230,6 +234,7 @@ class _SectionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
+  final String tileKey;
   final List<Color> gradient;
   final VoidCallback onTap;
 
@@ -260,7 +265,7 @@ class _SectionTile extends StatelessWidget {
                   color: Colors.white.withOpacity(0.18),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: Colors.white, size: 26),
+                child: TileIcon(moduleKey: tileKey, fallbackIcon: icon, color: Colors.white, size: 26),
               ),
               const SizedBox(width: 12),
               Expanded(

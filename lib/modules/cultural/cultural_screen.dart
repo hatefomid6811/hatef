@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/tile_skin_store.dart';
 import '../basij/basij_screen.dart';
 import '../basij/anjoman_eslami_screen.dart';
 import '../../widgets/app_header.dart';
@@ -96,7 +97,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
                       Expanded(
                         child: _buildOrgCard(
                           title: 'تشکل‌ها',
-                          image: 'assets/images/banners/circle_3.jpg',
+                          image: TileSkinStore.asset('anjoman'),
                           onTap: () => _showAssociationDialog(
                               context,
                               'تشکل‌ها',

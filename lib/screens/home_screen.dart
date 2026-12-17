@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tile_icon.dart';
 import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
@@ -125,9 +126,7 @@ class HomeScreen extends StatelessWidget {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        icon,
-                                        size: 42,
+                                      TileIcon(moduleKey: _tileKeyFor(icon), fallbackIcon: icon, size: 42,
                                         color: isOnlineClass 
                                             ? theme.colorScheme.primary.withOpacity(0.5) 
                                             : theme.colorScheme.primary,
@@ -221,4 +220,13 @@ class HomeScreen extends StatelessWidget {
 ],
     );
   }
+}
+
+String _tileKeyFor(IconData icon) {
+  if (icon == Icons.campaign) return 'announcements';
+  if (icon == Icons.chat_bubble_outline) return 'messages';
+  if (icon == Icons.menu_book) return 'education';
+  if (icon == Icons.photo_library_outlined) return 'media';
+  if (icon == Icons.videocam) return 'online';
+  return 'cultural';
 }
