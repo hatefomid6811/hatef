@@ -1,0 +1,94 @@
+  Widget _buildGraphicTabs(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color backgroundColor = widget.appBarBackgroundColor ??
+        theme.appBarTheme.backgroundColor ??
+        theme.scaffoldBackgroundColor;
+
+    return Material(
+      color: backgroundColor,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: AppUiStandards.pageHorizontalPadding,
+          end: AppUiStandards.pageHorizontalPadding,
+          top: AppUiStandards.space8,
+          bottom: AppUiStandards.space12,
+        ),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double w = constraints.maxWidth;
+              final double h = w * 318 / 1519;
+              final int count = widget.tabs.length;
+              final double zone = w / count;
+              final bool reduce = _shouldReduceMotion(context);
+
+              return SizedBox(
+                height: h,
+                child: Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/images/news_tabbar.jpg',
+                        fit: BoxFit.fill,
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      duration: reduce
+                          ? Duration.zero
+                          : const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      top: h * 0.10,
+                      bottom: h * 0.16,
+                      right: zone * _selectedTabIndex,
+                      width: zone,
+                      child: IgnorePointer(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(h * 0.22),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                Color(0x33FFFFFF),
+                                Color(0x1A2E7BD6),
+                              ],
+                            ),
+                            border: const Border(
+                              bottom: BorderSide(
+                                color: Color(0xFF2E7BD6),
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Row(
+                        children: List<Widget>.generate(count, (int index) {
+                          return Expanded(
+                            child: Semantics(
+                              button: true,
+                              selected: index == _selectedTabIndex,
+                              label: widget.tabs[index].title,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _selectTab(index),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+

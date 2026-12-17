@@ -1,0 +1,39 @@
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _heightController.dispose();
+    _weightController.dispose();
+    _ageController.dispose();
+    super.dispose();
+  }
+
+  void _calculateFitness() {
+    final h = double.tryParse(_heightController.text.trim()) ?? 0;
+    final w = double.tryParse(_weightController.text.trim()) ?? 0;
+    if (h <= 0 || w <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لطفاً قد و وزن را درست وارد کنید')),
+      );
+      return;
+    }
+    final m = h / 100;
+    final bmi = w / (m * m);
+    String status;
+    if (bmi < 18.5) {
+      status = 'کمبود وزن';
+    } else if (bmi < 25) {
+      status = 'وزن نرمال';
+    } else if (bmi < 30) {
+      status = 'اضافه وزن';
+    } else {
+      status = 'چاقی';
+    }
+    final ideal = 22 * m * m;
+    setState(() {
+      _calculatedBmi = bmi;
+      _bmiStatus = status;
+      _idealWeight = ideal;
+      _hasAnalyzed = true;
+    });
+  }

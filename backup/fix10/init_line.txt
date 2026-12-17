@@ -1,0 +1,2 @@
+  @override
+  void initState() { super.initState(); _tabController = TabController(length: 3, vsync: this); _tabController.addListener(() { if (mounted) setState(() {}); }); _fetchSportsData(); }

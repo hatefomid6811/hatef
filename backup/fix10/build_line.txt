@@ -1,0 +1,1 @@
+  Widget build(BuildContext context) => Scaffold(backgroundColor: ShellRouter.pageBackground(context, Theme.of(context)), floatingActionButton: FloatingActionButton.extended(onPressed: () { LiveEventDialog.show(context); }, icon: const Icon(Icons.campaign), label: const Text('ثبت گزارش زنده اردو / مسابقه')), body: SafeArea(child: Column(children: [

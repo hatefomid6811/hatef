@@ -1,0 +1,27 @@
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    top: 0,
+                    bottom: 0,
+                    right: w / 3 * _tabController.index,
+                    width: w / 3,
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0, -0.10),
+                            radius: 0.90,
+                            colors: [
+                              Color(0xFFFFFBE8).withOpacity(0.80),
+                              Color(0xFFFFE9A8).withOpacity(0.38),
+                              Color(0xFFFFE9A8).withOpacity(0.0),
+                            ],
+                            stops: const [0.0, 0.45, 1.0],
+                          ),
+                          border: const Border(
+                            bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
