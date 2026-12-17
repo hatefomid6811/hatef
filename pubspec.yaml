@@ -57,6 +57,9 @@ flutter:
     - assets/images/sports_tabs.jpg
     - assets/images/edu_tabbar.jpg
     - assets/images/edu_tabs_glow.png
+    - assets/images/chat_group.webp
+    - assets/images/chat_channel.webp
+    - assets/images/chat_private.webp
     - assets/images/news_tabbar.jpg
     - assets/images/cultural_tabbar.jpg
     - assets/images/anjoman_tabbar.png

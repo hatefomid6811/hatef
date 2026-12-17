@@ -25,6 +25,55 @@ Widget buildChatBackground(BuildContext context, Widget child) {
   );
 }
 
+enum ChatWallpaper {
+  group('assets/images/chat_group.webp'),
+  channel('assets/images/chat_channel.webp'),
+  privateChat('assets/images/chat_private.webp'),
+  unknown(null);
+
+  const ChatWallpaper(this.asset);
+
+  final String? asset;
+
+  static ChatWallpaper fromThread(Map<dynamic, dynamic> thread) {
+    for (final value in [thread['kind'], thread['thread_type'], thread['type']]) {
+      if (value is! String) continue;
+      switch (value.trim().toLowerCase()) {
+        case 'group':
+          return group;
+        case 'channel':
+          return channel;
+        case 'private':
+        case 'direct':
+        case 'dm':
+          return privateChat;
+      }
+    }
+    if (thread['is_channel'] == true) return channel;
+    if (thread['is_group'] == true) return group;
+    if (thread['is_private'] == true || thread['is_direct'] == true) {
+      return privateChat;
+    }
+
+    // The school announcements channel may not expose a kind in older data.
+    final title = thread['title'] ?? thread['subject'];
+    if (title is String &&
+        title.trim().replaceAll('\u200c', ' ') == 'کانال اطلاعیه های مدرسه') {
+      return channel;
+    }
+    return unknown;
+  }
+
+  BoxDecoration get decoration {
+    final path = asset;
+    return BoxDecoration(
+      image: path == null
+          ? null
+          : DecorationImage(image: AssetImage(path), fit: BoxFit.cover),
+    );
+  }
+}
+
 /// میانبر ساخت گروه یا کانال ورزشی؛ در سربرگ صفحه پیام‌ها قرار می‌گیرد.
 Widget buildSportsTeacherGroupActionCard(BuildContext context) {
   return Container(
@@ -206,6 +255,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                   ChatDetailScreen(
                                     threadId: threadId,
                                     threadTitle: title,
+                                    wallpaper: ChatWallpaper.fromThread(thread),
                                   ),
                                 );
                                 _fetchThreads();
@@ -223,12 +273,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
 class ChatDetailScreen extends StatefulWidget {
   final dynamic threadId;
   final String threadTitle;
+  final ChatWallpaper wallpaper;
 
 
   const ChatDetailScreen({
     super.key,
     required this.threadId,
     required this.threadTitle,
+    this.wallpaper = ChatWallpaper.unknown,
   });
 
 
@@ -349,6 +401,65 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     super.dispose();
   }
 
+  Widget _buildMessageArea() {
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_errorMessage != null) {
+      return Center(
+        child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+      );
+    }
+    if (_messages.isEmpty) {
+      return const Center(
+        child: Text(
+          'هنوز پیامی در این گفتگو ثبت نشده است.',
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+    return ListView.builder(
+      reverse: true,
+      itemCount: _messages.length,
+      itemBuilder: (context, index) {
+        final msg = _messages[_messages.length - 1 - index];
+        final body = msg['body'] ?? msg['content'] ?? '';
+        final senderName =
+            msg['sender_name'] ?? msg['sender']?.toString() ?? 'کاربر';
+        final createdAt = msg['created_at'] ?? '';
+
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  senderName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(body),
+                const SizedBox(height: 4),
+                Text(
+                  createdAt,
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -372,70 +483,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _errorMessage != null
-                    ? Center(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      )
-                    : _messages.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'هنوز پیامی در این گفتگو ثبت نشده است.',
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                          )
-                        : ListView.builder(
-                            reverse: true,
-                            itemCount: _messages.length,
-                            itemBuilder: (context, index) {
-                              final msg = _messages[_messages.length - 1 - index];
-                              final body = msg['body'] ?? msg['content'] ?? '';
-                              final senderName = msg['sender_name'] ?? msg['sender']?.toString() ?? 'کاربر';
-                              final createdAt = msg['created_at'] ?? '';
-
-
-                              return Align(
-                                alignment: Alignment.centerRight,
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 4),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.shade50,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        senderName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                          color: Colors.blue,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(body),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        createdAt,
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+            child: DecoratedBox(
+              decoration: widget.wallpaper.decoration,
+              child: _buildMessageArea(),
+            ),
           ),
           Container(
             padding: const EdgeInsets.all(8.0),
