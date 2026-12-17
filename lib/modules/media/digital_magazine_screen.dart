@@ -731,14 +731,15 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_errorMessage != null) {
+    final errorMessage = _errorMessage;
+    if (errorMessage != null && !widget._isBasij) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+              Text(errorMessage, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
               const SizedBox(height: 12),
               ElevatedButton(onPressed: _fetchMagazines, child: const Text('تلاش مجدد')),
             ],
@@ -758,6 +759,14 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     return Column(
       children: [
         _topRow(),
+        if (errorMessage != null)
+          TextButton(
+            onPressed: _fetchMagazines,
+            child: const Text(
+              'دریافت نشریات بسیج انجام نشد. تلاش مجدد',
+              textAlign: TextAlign.center,
+            ),
+          ),
         Expanded(child: _reader(issue)),
       ],
     );
