@@ -126,17 +126,23 @@ class HomeScreen extends StatelessWidget {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      TileIcon(moduleKey: _tileKeyFor(icon), fallbackIcon: icon, size: 42,
-                                        color: isOnlineClass 
-                                            ? theme.colorScheme.primary.withOpacity(0.5) 
-                                            : theme.colorScheme.primary,
+                                      if (isOnlineClass) const SizedBox(height: 24),
+                                      Flexible(
+                                        child: TileIcon(
+                                          moduleKey: _tileKeyFor(icon),
+                                          fallbackIcon: icon,
+                                          size: 84,
+                                          color: isOnlineClass
+                                              ? theme.colorScheme.primary.withOpacity(0.5)
+                                              : theme.colorScheme.primary,
+                                        ),
                                       ),
                                       const SizedBox(height: 10),
                                       Text(
                                         title,
                                         style: theme.textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: isOnlineClass 
+                                          color: isOnlineClass
                                               ? theme.textTheme.titleMedium?.color?.withOpacity(0.6)
                                               : null,
                                         ),
@@ -147,7 +153,7 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 if (isOnlineClass)
                                   Positioned(
-                                    top: 10,
+                                    top: 2,
                                     right: 10,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
