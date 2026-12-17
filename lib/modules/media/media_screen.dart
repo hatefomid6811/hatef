@@ -290,19 +290,24 @@ class _MediaTile extends StatelessWidget {
               end: Alignment.bottomLeft,
             ),
           ),
-          padding: EdgeInsets.all(compact ? 10 : 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 14,
+            vertical: compact ? 10 : 6,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              SizedBox(
-                width: compact ? 38 : 46,
-                height: compact ? 38 : 46,
-                child: Image.asset(
-                  asset,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) =>
-                      Icon(icon, color: Colors.white, size: compact ? 26 : 32),
+              Flexible(
+                child: SizedBox(
+                  width: compact ? 76 : 92,
+                  height: compact ? 76 : 92,
+                  child: Image.asset(
+                    asset,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        Icon(icon, color: Colors.white, size: compact ? 26 : 32),
+                  ),
                 ),
               ),
               SizedBox(height: compact ? 8 : 10),

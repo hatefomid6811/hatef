@@ -294,20 +294,29 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ClipOval(
-                child: Image.asset(
-                  image,
-                  width: 72,
-                  height: 72,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    width: 72,
-                    height: 72,
-                    color: const Color(0xFFEEF2FF),
-                    child: const Icon(Icons.groups_outlined,
-                        color: Colors.indigo, size: 30),
-                  ),
-                ),
+              Builder(
+                builder: (context) {
+                  final picture = ClipOval(
+                    child: Image.asset(
+                      image,
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 72,
+                        height: 72,
+                        color: const Color(0xFFEEF2FF),
+                        child: const Icon(Icons.groups_outlined,
+                            color: Colors.indigo, size: 30),
+                      ),
+                    ),
+                  );
+                  if (!image.endsWith('/anjoman.png')) return picture;
+                  return SizedBox(
+                    width: 144,
+                    child: AspectRatio(aspectRatio: 1, child: picture),
+                  );
+                },
               ),
               const SizedBox(height: 8),
               Text(
