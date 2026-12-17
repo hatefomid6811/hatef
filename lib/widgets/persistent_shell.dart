@@ -250,7 +250,10 @@ class _PersistentShellState extends State<PersistentShell>
         const PrincipalDashboardShell(),
         const HatefAboutScreen(),
         AnnouncementsTabScreen(apiClient: widget.apiClient),
-        const HomeScreen(),
+        HomeTileVisibility(
+          visible: _currentIndex == 4,
+          child: const HomeScreen(),
+        ),
       ];
 
   Widget _bottomBanner() {

@@ -104,7 +104,7 @@ class HomeScreen extends StatelessWidget {
                 HomeEntrance(
                   tileIndex: i,
                   child: _TilePressFeedback(
-                    builder: (context, pressed, onHighlightChanged) {
+                    builder: (context, pressed, onHighlightChanged, onActivate) {
                       final (icon, title, page) = sections[i];
                       final isOnlineClass = (title == 'کلاس آنلاین');
                       return Container(
@@ -133,7 +133,7 @@ class HomeScreen extends StatelessWidget {
                             color: Colors.transparent,
                             child: InkWell(
                               onHighlightChanged: onHighlightChanged,
-                              onTap: () {
+                              onTap: () => onActivate(() {
                                 if (isOnlineClass) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
@@ -145,7 +145,7 @@ class HomeScreen extends StatelessWidget {
                                 } else {
                                   ShellRouter.push(context, page);
                                 }
-                              },
+                              }),
                               child: Stack(
                                 children: [
                                   Center(
@@ -267,27 +267,49 @@ class HomeScreen extends StatelessWidget {
 class _TilePressFeedback extends StatefulWidget {
   const _TilePressFeedback({required this.builder});
 
-  final Widget Function(BuildContext, bool, ValueChanged<bool>) builder;
+  final Widget Function(
+    BuildContext,
+    bool,
+    ValueChanged<bool>,
+    ValueChanged<VoidCallback>,
+  ) builder;
 
   @override
   State<_TilePressFeedback> createState() => _TilePressFeedbackState();
 }
 
 class _TilePressFeedbackState extends State<_TilePressFeedback> {
-  bool _pressed = false;
+  bool _highlighted = false;
+  bool _activating = false;
+
+  Future<void> _activate(VoidCallback action) async {
+    if (_activating) return;
+    if (!ReducedMotionHelper.shouldReduceMotion(context)) {
+      setState(() => _activating = true);
+      await Future<void>.delayed(const Duration(milliseconds: 110));
+      if (!mounted) return;
+      setState(() => _activating = false);
+      if (context.getInheritedWidgetOfExactType<HomeTileVisibility>()?.visible ==
+          false) return;
+    }
+    action();
+  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = ReducedMotionHelper.shouldReduceMotion(context);
+    final pressed = _highlighted || _activating;
     return AnimatedScale(
-      duration: _pressed && !reduceMotion
-          ? const Duration(milliseconds: 100)
-          : Duration.zero,
-      scale: _pressed && !reduceMotion ? 0.97 : 1.0,
+      duration: reduceMotion
+          ? Duration.zero
+          : Duration(milliseconds: pressed ? 70 : 140),
+      scale: pressed && !reduceMotion ? 0.92 : 1.0,
       curve: Curves.easeOut,
-      child: widget.builder(context, _pressed, (pressed) {
-        if (mounted && pressed != _pressed) setState(() => _pressed = pressed);
-      }),
+      child: widget.builder(context, pressed, (highlighted) {
+        if (mounted && highlighted != _highlighted) {
+          setState(() => _highlighted = highlighted);
+        }
+      }, _activate),
     );
   }
 }
