@@ -63,6 +63,9 @@ flutter:
     - assets/images/news_tabbar.jpg
     - assets/images/cultural_tabbar.jpg
     - assets/images/anjoman_tabbar.png
+    - assets/images/anjoman_intro_icon.webp
+    - assets/images/anjoman_media_icon.webp
+    - assets/images/anjoman_magazine_icon.webp
     - assets/images/basij_tabbar.png
     - assets/images/banners/
     - assets/images/photo_1797189787450.webp

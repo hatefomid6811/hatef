@@ -42,20 +42,19 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),
             child: Row(
+              textDirection: TextDirection.rtl,
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 // آیکون اول: معرفی سازمان (پنجره شناور)
                 _buildTopTile(
                   title: 'معرفی سازمان',
-                  iconData: Icons.assured_workload,
-                  color: Colors.amber.shade700,
+                  asset: 'assets/images/anjoman_intro_icon.webp',
                   onTap: () => _showAnjomanIntroDialog(context),
                 ),
                 // آیکون دوم: رسانه (صفحه اختصاصی)
                 _buildTopTile(
                   title: 'رسانه',
-                  iconData: Icons.perm_media,
-                  color: Colors.blue.shade700,
+                  asset: 'assets/images/anjoman_media_icon.webp',
                   onTap: () {
                     // ناوبری به صفحه رسانه
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -66,8 +65,7 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
                 // آیکون سوم: نشریه دیجیتال
                 _buildTopTile(
                   title: 'نشریه دیجیتال',
-                  iconData: Icons.menu_book,
-                  color: Colors.teal.shade700,
+                  asset: 'assets/images/anjoman_magazine_icon.webp',
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('ورود به بخش نشریه دیجیتال')),
@@ -199,15 +197,22 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
     );
   }
 
-  Widget _buildTopTile({required String title, required IconData iconData, required Color color, required VoidCallback onTap}) {
+  Widget _buildTopTile({
+    required String title,
+    required String asset,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: color.withOpacity(0.15),
-            child: Icon(iconData, size: 30, color: color),
+          Image.asset(
+            asset,
+            width: 64,
+            height: 64,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
           ),
           const SizedBox(height: 8),
           Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
