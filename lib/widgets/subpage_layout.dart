@@ -356,6 +356,9 @@ class _SubpageLayoutState extends State<SubpageLayout> {
     return IconButton(
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: _handleBack,
+      icon: const Icon(Icons.arrow_forward_rounded),
+    );
+  }
   Widget _buildGraphicTabs(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color backgroundColor = widget.appBarBackgroundColor ??
