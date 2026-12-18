@@ -52,6 +52,9 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cp ci/gradle-mirror.init.gradle ~/.gradle/init.d/mirror.gradle
 
+      - name: Test home banner carousel
+        run: flutter test test/banner_slot_widget_test.dart
+
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001
 

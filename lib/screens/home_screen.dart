@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
 import '../widgets/banner_slot_widget.dart';
-import '../widgets/banner_fallback.dart';
 import '../widgets/shell_router.dart';
 import '../modules/announcements/announcements_screen.dart';
 import '../modules/messages/messages_screen.dart';
@@ -16,8 +15,43 @@ import '../modules/skyroom/skyroom_screen.dart';
 import '../modules/cultural/cultural_sports_landing_screen.dart';
 
 /// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  static const _rectangleSlideDuration = Duration(milliseconds: 1100);
+  late Future<Map<String, dynamic>> _banners;
+
+  Future<Map<String, dynamic>> _loadBanners() =>
+      BannerService(context.read<ApiClient>()).groupedBanners();
+
+  @override
+  void initState() {
+    super.initState();
+    _banners = _loadBanners();
+    ApiClient.tenantChanges.addListener(_reloadBanners);
+  }
+
+  void _reloadBanners() {
+    setState(() {
+      _banners = _loadBanners();
+    });
+  }
+
+  @override
+  void dispose() {
+    ApiClient.tenantChanges.removeListener(_reloadBanners);
+    super.dispose();
+  }
+
+  List<dynamic> _slot(Map<String, dynamic>? data, String name) {
+    final slides = data?[name];
+    return slides is List ? slides : const <dynamic>[];
+  }
 
   List<(IconData, String, Widget)> _sections(ApiClient apiClient) => [
         (
@@ -39,7 +73,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final apiClient = context.read<ApiClient>();
-    final bannerService = BannerService(apiClient);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final sections = _sections(apiClient);
@@ -48,21 +81,16 @@ class HomeScreen extends StatelessWidget {
       slivers: [
         // بخش بالایی: جایگاه‌های بنر و اسلایدرها
         SliverToBoxAdapter(
-          child: FutureBuilder<dynamic>(
-            future: bannerService.groupedBanners(),
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _banners,
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
                 return const SizedBox(
                   height: 160,
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              final data = snapshot.data as Map<String, dynamic>? ?? {};
-              final circle1 = data['circle_1'] ?? [];
-              final circle2 = data['circle_2'] ?? [];
-              final circle3 = data['circle_3'] ?? [];
-              final rect1 = data['rectangle_1'] ?? [];
-              final rect2 = data['rectangle_2'] ?? [];
+              final data = snapshot.data;
 
               return Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -72,16 +100,28 @@ class HomeScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         Expanded(
-                            child: BannerSlotWidget(
-                                slot: 'circle_1', slides: circle1)),
+                          child: BannerSlotWidget(
+                            slot: 'circle_1',
+                            slides: _slot(data, 'circle_1'),
+                            slideEntry: BannerSlideEntry.fromRight,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
-                            child: BannerSlotWidget(
-                                slot: 'circle_2', slides: circle2)),
+                          child: BannerSlotWidget(
+                            slot: 'circle_2',
+                            slides: _slot(data, 'circle_2'),
+                            slideEntry: BannerSlideEntry.fromTop,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
-                            child: BannerSlotWidget(
-                                slot: 'circle_3', slides: circle3)),
+                          child: BannerSlotWidget(
+                            slot: 'circle_3',
+                            slides: _slot(data, 'circle_3'),
+                            slideEntry: BannerSlideEntry.fromLeft,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -230,38 +270,29 @@ class HomeScreen extends StatelessWidget {
 
         // دو بنر مستطیلی: زیر شبکهٔ شش‌کاشی و بالای نوار ناوبری پایین.
         SliverToBoxAdapter(
-          child: FutureBuilder(
-            future: BannerService(apiClient).groupedBanners(),
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _banners,
             builder: (context, snapshot) {
-              final dynamic data = snapshot.data ?? const <String, dynamic>{};
-              final List rect1 = (data['rectangle_1'] as List?) ?? const [];
-              final List rect2 = (data['rectangle_2'] as List?) ?? const [];
+              final data = snapshot.connectionState == ConnectionState.waiting
+                  ? null
+                  : snapshot.data;
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Column(
                   children: [
-                    if (rect1.isNotEmpty)
-                      BannerSlotWidget(slot: 'rectangle_1', slides: rect1)
-                    else
-                      const BannerFallback(slot: 'rectangle_1'),
+                    BannerSlotWidget(
+                      slot: 'rectangle_1',
+                      slides: _slot(data, 'rectangle_1'),
+                      slideEntry: BannerSlideEntry.fromRight,
+                      slideDuration: _rectangleSlideDuration,
+                    ),
                     const SizedBox(height: 8),
-                    if (rect2.isNotEmpty)
-                      BannerSlotWidget(slot: 'rectangle_2', slides: rect2)
-                    else
-                      const BannerFallback(slot: 'rectangle_2'),
-                  ],
-                ),
-              );
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: Column(
-                  children: [
-                    if (rect1.isNotEmpty)
-                      BannerSlotWidget(slot: 'rectangle_1', slides: rect1),
-                    if (rect1.isNotEmpty && rect2.isNotEmpty)
-                      const SizedBox(height: 8),
-                    if (rect2.isNotEmpty)
-                      BannerSlotWidget(slot: 'rectangle_2', slides: rect2),
+                    BannerSlotWidget(
+                      slot: 'rectangle_2',
+                      slides: _slot(data, 'rectangle_2'),
+                      slideEntry: BannerSlideEntry.fromLeft,
+                      slideDuration: _rectangleSlideDuration,
+                    ),
                   ],
                 ),
               );

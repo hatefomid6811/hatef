@@ -8,6 +8,8 @@ import '../services/api_client.dart';
 import '../utils/app_ui_standards.dart';
 import 'banner_fallback.dart';
 
+enum BannerSlideEntry { fromRight, fromTop, fromLeft }
+
 /// ویجت نمایش یک جایگاه بنر (Slot) مطابق طرح تأییدشدهٔ کاربر.
 ///
 /// - جایگاه‌های `circle_*` دایره‌ای و `rectangle_*` مستطیل گوشه‌گرد هستند.
@@ -20,6 +22,8 @@ class BannerSlotWidget extends StatefulWidget {
     required this.slot,
     required this.slides,
     this.viewEndpointBase = '/api/v1/banners',
+    this.slideEntry,
+    this.slideDuration = const Duration(milliseconds: 800),
   });
 
   /// شناسه جایگاه: circle_1 | circle_2 | circle_3 | rectangle_1 | rectangle_2
@@ -29,13 +33,17 @@ class BannerSlotWidget extends StatefulWidget {
   final List<dynamic> slides;
   final String viewEndpointBase;
 
+  /// لبهٔ فیزیکی ورود اسلاید بعدی، مستقل از زبان برنامه.
+  final BannerSlideEntry? slideEntry;
+  final Duration slideDuration;
+
   @override
   State<BannerSlotWidget> createState() => _BannerSlotWidgetState();
 }
 
 class _BannerSlotWidgetState extends State<BannerSlotWidget> {
-  /// جلوگیری از ثبت چندباره بازدید یک جایگاه در طول یک اجرای برنامه.
-  static final Set<String> _registeredSlots = <String>{};
+  /// نتیجهٔ ثبت بازدید را بین نمونه‌های هم‌زمان و بازسازی‌های ویجت نگه می‌دارد.
+  static final _viewRequests = <String, Future<int?>>{};
 
   // مضرب ۲ و ۳: اسلاید اول در شروع، با امکان ورق زدن دستی به هر دو سمت.
   static const int _initialPage = 6000;
@@ -63,8 +71,10 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _autoPlayEnabled = TickerMode.of(context) &&
+    final enabled = TickerMode.of(context) &&
         !ReducedMotionHelper.shouldReduceMotion(context);
+    if (enabled == _autoPlayEnabled) return;
+    _autoPlayEnabled = enabled;
     _scheduleAutoPlay();
   }
 
@@ -125,7 +135,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     // شمارهٔ صفحه همیشه یکی جلو می‌رود؛ فقط برای انتخاب عکس از % استفاده می‌شود.
     unawaited(_controller.animateToPage(
       page.round() + 1,
-      duration: const Duration(milliseconds: 800),
+      duration: widget.slideDuration,
       curve: Curves.easeInOutCubic,
     ));
   }
@@ -188,34 +198,38 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     return '$value';
   }
 
+  String? get _viewRequestKey {
+    final id = _referenceId;
+    return id == null
+        ? null
+        : '${ApiClient.tenantId}:${widget.viewEndpointBase}/${widget.slot}#$id';
+  }
+
   Future<void> _recordSlotView() async {
-    final int? referenceId = _referenceId;
-    if (referenceId == null) {
+    final id = _referenceId;
+    final key = _viewRequestKey;
+    if (id == null || key == null) return;
+
+    final count = await _viewRequests.putIfAbsent(key, () async {
+      try {
+        final response = await ApiClient.post(
+          '${widget.viewEndpointBase}/$id/view/',
+          const <String, dynamic>{},
+          auth: widget.viewEndpointBase != '/api/v1/banners',
+        );
+        return _extractViewCount(response);
+      } catch (_) {
+        _viewRequests.remove(key);
+        return null;
+      }
+    });
+    if (!mounted ||
+        key != _viewRequestKey ||
+        count == null ||
+        count == _slotViewCount) {
       return;
     }
-
-    final String key = '${widget.viewEndpointBase}/${widget.slot}#$referenceId';
-    if (!_registeredSlots.add(key)) {
-      return;
-    }
-
-    try {
-      final dynamic response = await ApiClient.post(
-        '${widget.viewEndpointBase}/$referenceId/view/',
-        const <String, dynamic>{},
-      );
-
-      final int? serverCount = _extractViewCount(response);
-      if (!mounted ||
-          key != '${widget.viewEndpointBase}/${widget.slot}#$_referenceId') {
-        return;
-      }
-      if (serverCount != null) {
-        setState(() => _slotViewCount = serverCount);
-      }
-    } catch (_) {
-      _registeredSlots.remove(key);
-    }
+    setState(() => _slotViewCount = count);
   }
 
   int? _extractViewCount(dynamic response) {
@@ -303,7 +317,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   // ------------------------------------------------------------------
   // ساخت رابط کاربری
   // ------------------------------------------------------------------
-  Widget _slideImage(dynamic slide) {
+  Widget _slideImage(dynamic slide, {int page = 0, int index = 0}) {
     final String? imageUrl = _imageOf(slide);
     final String? link = _linkOf(slide);
 
@@ -335,6 +349,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
           );
 
     return GestureDetector(
+      key: ValueKey(('banner-slide', page, index)),
       behavior: HitTestBehavior.opaque,
       onTap: link == null ? null : () => _openLink(link),
       child: imageChild,
@@ -369,6 +384,17 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   Widget _carousel(int count) {
     if (count == 1) return _slideImage(widget.slides.first);
 
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final axis = widget.slideEntry == BannerSlideEntry.fromTop
+        ? Axis.vertical
+        : Axis.horizontal;
+    final reverse = switch (widget.slideEntry) {
+      BannerSlideEntry.fromTop => true,
+      BannerSlideEntry.fromRight => rtl,
+      BannerSlideEntry.fromLeft => !rtl,
+      null => false,
+    };
+
     return Listener(
       onPointerDown: (event) {
         _activePointers.add(event.pointer);
@@ -385,9 +411,13 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
           key: ValueKey(
               (widget.slot, widget.viewEndpointBase, _referenceId, count)),
           controller: _controller,
+          scrollDirection: axis,
+          reverse: reverse,
           onPageChanged: (_) => _recordSlotView(),
-          itemBuilder: (context, page) =>
-              _slideImage(widget.slides[page % count]),
+          itemBuilder: (context, page) {
+            final index = page % count;
+            return _slideImage(widget.slides[index], page: page, index: index);
+          },
         ),
       ),
     );
@@ -398,49 +428,45 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     final count = _slideCount;
     if (count == 0) return BannerFallback(slot: widget.slot);
 
-    final pill = IgnorePointer(
-      child: FittedBox(fit: BoxFit.scaleDown, child: _viewPill()),
-    );
-    final pages = _carousel(count);
-
-    if (_isCircle) {
-      return AspectRatio(
-        aspectRatio: 1,
-        child: ClipOval(
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: pages,
-              ),
-              // مربعِ داخل دایره، نشان را پایین‌چپ و دور از لبهٔ برش نگه می‌دارد.
-              FractionallySizedBox(
-                widthFactor: 0.70,
-                heightFactor: 0.70,
-                child: Align(alignment: Alignment.bottomLeft, child: pill),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return AspectRatio(
-      aspectRatio: 2.55,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Stack(
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        // The badge stays fixed while the images move. For the circle, inset
+        // it just enough to keep the badge wholly inside the oval clip.
+        final inset = _isCircle ? constraints.maxWidth * 0.16 : 8.0;
+        return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            pages,
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Align(alignment: Alignment.bottomLeft, child: pill),
+            ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: _carousel(count),
+            ),
+            Positioned(
+              left: inset,
+              bottom: inset,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (constraints.maxWidth - 2 * inset)
+                      .clamp(0.0, constraints.maxWidth)
+                      .toDouble(),
+                ),
+                child: IgnorePointer(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: _viewPill()),
+                ),
+              ),
             ),
           ],
-        ),
-      ),
+        );
+      },
+    );
+
+    return AspectRatio(
+      aspectRatio: _isCircle ? 1 : 2.55,
+      child: _isCircle
+          ? ClipOval(child: content)
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: content,
+            ),
     );
   }
 }
