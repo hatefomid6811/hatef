@@ -73,6 +73,7 @@ flutter:
     - assets/images/basij_intro_icon.webp
     - assets/images/basij_media_icon.webp
     - assets/images/basij_magazine_icon.webp
+    - assets/images/basij_dialogs/
     - assets/images/banners/
     - assets/images/photo_1797189787450.webp
 

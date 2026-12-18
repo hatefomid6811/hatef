@@ -7,6 +7,7 @@ import '../media/digital_magazine_screen.dart';
 import '../media/wall_newspaper_screen.dart';
 
 import 'basij_artwork_tabs.dart';
+import 'basij_item_dialog.dart';
 
 
 class BasijScreen extends StatefulWidget {
@@ -89,11 +90,19 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
               controller: _tabController,
               children: [
                 // تب اول: رویداد و خبرها
-                _buildPlaceholderListView('رویداد و خبرها', paletteIndex: 13),
+                _buildPlaceholderListView(
+                  'رویداد و خبرها',
+                  paletteIndex: 13,
+                  artwork: BasijItemArtwork.news,
+                ),
                 // تب دوم: گزارش تصویری
                 _buildPlaceholderGalleryView(),
                 // تب سوم: فراخوان‌ها
-                _buildPlaceholderListView('فراخوان‌ها', paletteIndex: 14),
+                _buildPlaceholderListView(
+                  'فراخوان‌ها',
+                  paletteIndex: 14,
+                  artwork: BasijItemArtwork.calls,
+                ),
               ],
             ),
           ),
@@ -213,27 +222,29 @@ class _BasijScreenState extends State<BasijScreen> with SingleTickerProviderStat
   }
 
 
-  Widget _buildPlaceholderListView(String categoryName, {required int paletteIndex}) {
+  Widget _buildPlaceholderListView(
+    String categoryName, {
+    required int paletteIndex,
+    required BasijItemArtwork artwork,
+  }) {
     return ListView.builder(
       itemCount: 5,
       itemBuilder: (context, index) {
+        final title = '$categoryName شماره ${index + 1}';
         return AppTabCard(
           palette: AppTabPalettes.of(paletteIndex),
-          title: '$categoryName شماره ${index + 1}',
+          title: title,
           subtitle: 'موضوع فرهنگی و پرورشی - توضیحات نمونه جهت بارگذاری ادمین',
-          onTap: () {
-            // باز شدن پنجره جزئیات پاپ‌آپ
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text('جزئیات $categoryName'),
-                content: Text('متن کامل و محتوای مربوط به آیتم شماره ${index + 1} که توسط ادمین بارگذاری شده است.'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))
-                ],
-              ),
-            );
-          },
+          onTap: () => showDialog<void>(
+            context: context,
+            barrierColor: Colors.black54,
+            builder: (_) => BasijItemDialog(
+              artwork: artwork,
+              title: title,
+              description:
+                  'متن کامل و محتوای مربوط به آیتم شماره ${index + 1} که توسط ادمین بارگذاری شده است.',
+            ),
+          ),
         );
       },
     );
