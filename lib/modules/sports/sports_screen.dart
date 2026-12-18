@@ -86,38 +86,37 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
         child: LayoutBuilder(
           builder: (context, constraints) {
             final w = constraints.maxWidth;
-            final h = w * 137 / 700;
+            final artworkHeight = w * 272 / 1479;
             return SizedBox(
               width: w,
-              height: h,
+              height: artworkHeight + 5,
               child: Stack(
                 children: [
-                  Positioned.fill(
-                    child: Image.asset('assets/images/sports_tabs.jpg', fit: BoxFit.fill),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: artworkHeight,
+                    child: Image.asset(
+                      'assets/images/sports_tabs_neon.webp',
+                      fit: BoxFit.fill,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                   AnimatedPositioned(
                     duration: const Duration(milliseconds: 260),
                     curve: Curves.easeOutCubic,
-                    top: 0,
                     bottom: 0,
                     right: w / 3 * _tabController.index,
                     width: w / 3,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(0, -0.10),
-                            radius: 0.90,
-                            colors: [
-                              Color(0xFFFFFBE8).withOpacity(0.80),
-                              Color(0xFFFFE9A8).withOpacity(0.38),
-                              Color(0xFFFFE9A8).withOpacity(0.0),
-                            ],
-                            stops: const [0.0, 0.45, 1.0],
+                    child: const IgnorePointer(
+                      child: Center(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Color(0xFF4B7200),
+                            borderRadius: BorderRadius.all(Radius.circular(2)),
                           ),
-                          border: const Border(
-                            bottom: BorderSide(color: Color(0xFFE3C27A), width: 3),
-                          ),
+                          child: SizedBox(width: 28, height: 3),
                         ),
                       ),
                     ),

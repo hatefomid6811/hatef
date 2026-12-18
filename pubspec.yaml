@@ -55,6 +55,7 @@ flutter:
     - assets/images/hatef_logo_cloud.png
     - assets/images/gold_navbar.jpg
     - assets/images/sports_tabs.jpg
+    - assets/images/sports_tabs_neon.webp
     - assets/images/edu_tabbar.jpg
     - assets/images/edu_tabs_glow.png
     - assets/images/chat_group.webp
