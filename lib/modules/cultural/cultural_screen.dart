@@ -6,6 +6,7 @@ import '../basij/basij_screen.dart';
 import '../basij/anjoman_eslami_screen.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
+import 'cultural_item_dialog.dart';
 
 class CulturalScreen extends StatefulWidget {
   const CulturalScreen({Key? key}) : super(key: key);
@@ -161,10 +162,14 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
 
                 Expanded(
                   child: TabBarView(controller: _tabController, children: [
-                    _buildListView(_newsItems, 'اخبار و رویدادها', paletteIndex: 7),
-                    _buildListView(_artGroupsItems, 'گروه‌های هنری', paletteIndex: 8),
-                    _buildListView(_competitionsItems, 'مسابقات', paletteIndex: 9),
-                    _buildListView(_callsItems, 'فراخوان‌ها', paletteIndex: 10),
+                    _buildListView(_newsItems, 'اخبار و رویدادها',
+                        paletteIndex: 7, design: CulturalDialogDesign.news),
+                    _buildListView(_artGroupsItems, 'گروه‌های هنری',
+                        paletteIndex: 8, design: CulturalDialogDesign.art),
+                    _buildListView(_competitionsItems, 'مسابقات',
+                        paletteIndex: 9, design: CulturalDialogDesign.competitions),
+                    _buildListView(_callsItems, 'فراخوان‌ها',
+                        paletteIndex: 10, design: CulturalDialogDesign.calls),
                   ]),
                 ),
               ],
@@ -343,6 +348,7 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
     List<Map<String, String>> items,
     String categoryName, {
     required int paletteIndex,
+    required CulturalDialogDesign design,
   }) {
     if (items.isEmpty) {
       return Center(child: Text('مطلبی در بخش "$categoryName" ثبت نشده است.\nمستأجر می‌تواند از پنل مدیریت مطالب خود را اضافه کند.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 13, height: 1.5)));
@@ -367,7 +373,15 @@ class _CulturalScreenState extends State<CulturalScreen> with SingleTickerProvid
             icon: Icons.image_outlined,
             imageUrl: isNetworkImage ? image : null,
             imageAsset: image.startsWith('assets/') ? image : 'assets/images/logo.webp',
-            onTap: () => _showDetailModal(context, title, date, description),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => CulturalItemDialog(
+                design: design,
+                title: title,
+                date: date,
+                description: description,
+              ),
+            ),
           ),
         );
       },
