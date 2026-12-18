@@ -61,6 +61,7 @@ flutter:
     - assets/images/chat_channel.webp
     - assets/images/chat_private.webp
     - assets/images/news_tabbar.jpg
+    - assets/images/announcement_dialogs/
     - assets/images/cultural_tabbar.jpg
     - assets/images/cultural_dialogs/
     - assets/images/anjoman_tabbar.png
