@@ -6,6 +6,7 @@ import '../../widgets/app_header.dart';
 import '../../widgets/banner_slot_widget.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
 import '../../widgets/shell_router.dart';
+import 'sports_image_tabs.dart';
 
 class SportsScreen extends StatefulWidget {
   const SportsScreen({Key? key}) : super(key: key);
@@ -83,63 +84,9 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
       ),
       Container(
         color: Colors.white,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final artworkHeight = w * 272 / 1479;
-            return SizedBox(
-              width: w,
-              height: artworkHeight + 5,
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: artworkHeight,
-                    child: Image.asset(
-                      'assets/images/sports_tabs_neon.webp',
-                      fit: BoxFit.fill,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    bottom: 0,
-                    right: w / 3 * _tabController.index,
-                    width: w / 3,
-                    child: const IgnorePointer(
-                      child: Center(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Color(0xFF4B7200),
-                            borderRadius: BorderRadius.all(Radius.circular(2)),
-                          ),
-                          child: SizedBox(width: 28, height: 3),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Row(
-                      children: List.generate(3, (i) {
-                        return Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              setState(() => _tabController.animateTo(i));
-                            },
-                            child: const SizedBox.expand(),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+        child: SportsImageTabs(
+          controller: _tabController,
+          onSelected: (index) => _tabController.animateTo(index),
         ),
       ),
     Expanded(child: _isLoading ? const Center(child:CircularProgressIndicator()) : TabBarView(controller:_tabController,children:[_buildListView(_newsItems, paletteIndex: 11),_buildListView(_matchesItems, paletteIndex: 12),_buildFitnessPanelTab()])),
