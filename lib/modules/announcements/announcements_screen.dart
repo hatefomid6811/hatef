@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
-  final dynamic apiClient;
-  const AnnouncementsScreen({Key? key, this.apiClient}) : super(key: key);
+  const AnnouncementsScreen({Key? key}) : super(key: key);
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -40,23 +39,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     },
   ];
 
-  void _showChalkboardDialog(BuildContext context, Map<String, String> item) {
+  void _showAnnouncementDialog(BuildContext context, Map<String, String> item) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.transparent,
-        contentPadding: EdgeInsets.zero,
-        content: Container(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.all(20),
+        content: SizedBox(
           width: 320,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1B4D3E),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white70, width: 2),
-            boxShadow: const [
-              BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 5))
-            ],
-          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,33 +54,49 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    item['tab'] ?? 'رویداد ها و اخبار',
-                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      item['tab'] ?? '',
+                      style: TextStyle(fontSize: 12, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(Icons.close, color: Colors.grey),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const Divider(color: Colors.white54),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 10),
+              Text(
+                item['title'] ?? '',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                textAlign: TextAlign.right,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'تاریخ انتشار: ${item['date']}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                textAlign: TextAlign.right,
+              ),
+              const Divider(height: 20),
+              Text(
+                item['content'] ?? '',
+                style: const TextStyle(fontSize: 14, color: Colors.black54, height: 1.5),
+                textAlign: TextAlign.right,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3F51B5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item['title'] ?? '', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
-                    const SizedBox(height: 4),
-                    Text('تاریخ انتشار: ${item['date']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    const SizedBox(height: 8),
-                    Text(item['content'] ?? '', style: const TextStyle(fontSize: 14, color: Colors.black54)),
-                  ],
-                ),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('بستن', style: TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -145,7 +151,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     title: Text(item['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(item['content'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: Text(item['date'] ?? '', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    onTap: () => _showChalkboardDialog(context, item),
+                    onTap: () => _showAnnouncementDialog(context, item),
                   ),
                 );
               },
