@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_client.dart';
+import '../utils/app_ui_standards.dart';
 import 'banner_fallback.dart';
 
 /// ویجت نمایش یک جایگاه بنر (Slot) مطابق طرح تأییدشدهٔ کاربر.
 ///
-/// - جایگاه‌های `circle_*` به شکل **دایره** با شمارندهٔ بازدید روی خودِ دایره
-///   (قرص کوچک بالای آن) نمایش داده می‌شوند.
-/// - جایگاه‌های `rectangle_*` به شکل **مستطیل گوشه‌گرد** و بدون شمارنده.
+/// - جایگاه‌های `circle_*` دایره‌ای و `rectangle_*` مستطیل گوشه‌گرد هستند.
+/// - شمارندهٔ بازدید هر دو نوع در پایین سمت چپ بنر قرار دارد.
 /// - لمس هر اسلاید، لینک اختصاصی همان بنر را باز می‌کند.
 /// - آمار بازدید در سطح «جایگاه» ثبت می‌شود و مرجع آن اسلاید اول است.
 class BannerSlotWidget extends StatefulWidget {
@@ -37,22 +37,35 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   /// جلوگیری از ثبت چندباره بازدید یک جایگاه در طول یک اجرای برنامه.
   static final Set<String> _registeredSlots = <String>{};
 
-  final PageController _controller = PageController();
+  // مضرب ۲ و ۳: اسلاید اول در شروع، با امکان ورق زدن دستی به هر دو سمت.
+  static const int _initialPage = 6000;
+  final PageController _controller = PageController(
+    initialPage: _initialPage,
+    keepPage: false,
+  );
+  final Set<int> _activePointers = <int>{};
 
   Timer? _autoPlayTimer;
-  int _currentIndex = 0;
+  bool _autoPlayEnabled = false;
   int? _slotViewCount;
   bool _isLaunching = false;
 
   bool get _isCircle => widget.slot.startsWith('circle_');
 
-  List<dynamic> get _slides => widget.slides.take(3).toList(growable: false);
+  int get _slideCount => widget.slides.length.clamp(0, 3).toInt();
 
   @override
   void initState() {
     super.initState();
-    _startAutoPlay();
     _recordSlotView();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _autoPlayEnabled = TickerMode.of(context) &&
+        !ReducedMotionHelper.shouldReduceMotion(context);
+    _scheduleAutoPlay();
   }
 
   @override
@@ -60,15 +73,17 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     super.didUpdateWidget(oldWidget);
     final bool slotChanged = oldWidget.slot != widget.slot ||
         oldWidget.viewEndpointBase != widget.viewEndpointBase;
-    final bool contentChanged = oldWidget.slides.length != widget.slides.length;
-    if (slotChanged || contentChanged) {
-      _currentIndex = 0;
+    final bool referenceChanged =
+        _referenceIdOf(oldWidget.slides) != _referenceId;
+    if (slotChanged || referenceChanged) {
       _slotViewCount = null;
-      if (_controller.hasClients) {
-        _controller.jumpToPage(0);
-      }
-      _startAutoPlay();
       _recordSlotView();
+    }
+    if (_slideCount < 2) _activePointers.clear();
+    if (slotChanged ||
+        referenceChanged ||
+        oldWidget.slides.length != widget.slides.length) {
+      _scheduleAutoPlay();
     }
   }
 
@@ -82,32 +97,54 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   // ------------------------------------------------------------------
   // چرخش خودکار اسلایدها
   // ------------------------------------------------------------------
-  void _startAutoPlay() {
+  void _scheduleAutoPlay() {
     _autoPlayTimer?.cancel();
-    if (_slides.length < 2) {
+    if (!_autoPlayEnabled || _slideCount < 2 || _activePointers.isNotEmpty) {
       return;
     }
-    _autoPlayTimer = Timer.periodic(const Duration(seconds: 5), (Timer timer) {
-      if (!mounted || !_controller.hasClients) {
-        return;
-      }
-      final int next = (_currentIndex + 1) % _slides.length;
-      _controller.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    });
+    _autoPlayTimer = Timer(const Duration(seconds: 5), _advance);
+  }
+
+  void _advance() {
+    if (!mounted) return;
+    _scheduleAutoPlay();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!_autoPlayEnabled ||
+        _slideCount < 2 ||
+        _isLaunching ||
+        _activePointers.isNotEmpty ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
+        !_controller.hasClients ||
+        !_controller.position.haveDimensions ||
+        _controller.position.isScrollingNotifier.value) {
+      return;
+    }
+    final page = _controller.page;
+    if (page == null) return;
+
+    // شمارهٔ صفحه همیشه یکی جلو می‌رود؛ فقط برای انتخاب عکس از % استفاده می‌شود.
+    unawaited(_controller.animateToPage(
+      page.round() + 1,
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeInOutCubic,
+    ));
+  }
+
+  void _releasePointer(PointerEvent event) {
+    _activePointers.remove(event.pointer);
+    _scheduleAutoPlay();
   }
 
   // ------------------------------------------------------------------
   // آمار جایگاه بر مبنای اسلاید اول
   // ------------------------------------------------------------------
-  int? get _referenceId {
-    if (_slides.isEmpty) {
+  int? get _referenceId => _referenceIdOf(widget.slides);
+
+  int? _referenceIdOf(List<dynamic> slides) {
+    if (slides.isEmpty) {
       return null;
     }
-    final dynamic first = _slides.first;
+    final dynamic first = slides.first;
     if (first is! Map) {
       return null;
     }
@@ -123,10 +160,10 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
   }
 
   int get _referenceCountFromPayload {
-    if (_slides.isEmpty) {
+    if (widget.slides.isEmpty) {
       return 0;
     }
-    final dynamic first = _slides.first;
+    final dynamic first = widget.slides.first;
     if (first is! Map) {
       return 0;
     }
@@ -169,7 +206,8 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
       );
 
       final int? serverCount = _extractViewCount(response);
-      if (!mounted) {
+      if (!mounted ||
+          key != '${widget.viewEndpointBase}/${widget.slot}#$_referenceId') {
         return;
       }
       if (serverCount != null) {
@@ -246,13 +284,15 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
       }
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('امکان باز کردن لینک این بنر وجود ندارد.')),
+          const SnackBar(
+              content: Text('امکان باز کردن لینک این بنر وجود ندارد.')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('امکان باز کردن لینک این بنر وجود ندارد.')),
+          const SnackBar(
+              content: Text('امکان باز کردن لینک این بنر وجود ندارد.')),
         );
       }
     } finally {
@@ -326,55 +366,80 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     );
   }
 
+  Widget _carousel(int count) {
+    if (count == 1) return _slideImage(widget.slides.first);
+
+    return Listener(
+      onPointerDown: (event) {
+        _activePointers.add(event.pointer);
+        _autoPlayTimer?.cancel();
+      },
+      onPointerUp: _releasePointer,
+      onPointerCancel: _releasePointer,
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: (notification) {
+          if (notification.depth == 0) _scheduleAutoPlay();
+          return false;
+        },
+        child: PageView.builder(
+          key: ValueKey(
+              (widget.slot, widget.viewEndpointBase, _referenceId, count)),
+          controller: _controller,
+          onPageChanged: (_) => _recordSlotView(),
+          itemBuilder: (context, page) =>
+              _slideImage(widget.slides[page % count]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_slides.isEmpty) {
-      return BannerFallback(slot: widget.slot);
-    }
+    final count = _slideCount;
+    if (count == 0) return BannerFallback(slot: widget.slot);
 
-    final Widget pages = PageView.builder(
-      controller: _controller,
-      itemCount: _slides.length,
-      onPageChanged: (int index) {
-        setState(() => _currentIndex = index);
-        _recordSlotView();
-      },
-      itemBuilder: (BuildContext context, int index) =>
-          _slideImage(_slides[index]),
+    final pill = IgnorePointer(
+      child: FittedBox(fit: BoxFit.scaleDown, child: _viewPill()),
     );
+    final pages = _carousel(count);
 
     if (_isCircle) {
-      // دایرهٔ کامل + شمارنده روی لبهٔ بالای دایره.
       return AspectRatio(
         aspectRatio: 1,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            Positioned.fill(
-              child: ClipOval(
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: pages,
-                ),
+        child: ClipOval(
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: pages,
               ),
-            ),
-            Positioned(
-              top: 6,
-              left: 0,
-              right: 0,
-              child: Center(child: _viewPill()),
-            ),
-          ],
+              // مربعِ داخل دایره، نشان را پایین‌چپ و دور از لبهٔ برش نگه می‌دارد.
+              FractionallySizedBox(
+                widthFactor: 0.70,
+                heightFactor: 0.70,
+                child: Align(alignment: Alignment.bottomLeft, child: pill),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    // مستطیل گوشه‌گرد.
     return AspectRatio(
       aspectRatio: 2.55,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: pages,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            pages,
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Align(alignment: Alignment.bottomLeft, child: pill),
+            ),
+          ],
+        ),
       ),
     );
   }
