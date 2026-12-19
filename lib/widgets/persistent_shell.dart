@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../screens/announcements_tab_screen.dart';
+import '../screens/hamyar_plan.dart';
+import '../screens/hamyar_screen.dart';
 import '../screens/hatef_about_screen.dart';
 import 'hatef_info_dialog.dart';
 import '../screens/home_screen.dart';
@@ -16,7 +18,6 @@ import 'app_header.dart';
 import 'hatef_motion.dart';
 import 'hatef_popup.dart';
 import 'banner_slot_widget.dart';
-import 'principal_dashboard_shell.dart';
 import 'shell_router.dart';
 
 /// پوستهٔ اصلی برنامه پس از ورود.
@@ -258,7 +259,20 @@ class _PersistentShellState extends State<PersistentShell>
   /// صفحه‌ها به‌صورت getter ساخته می‌شوند تا با تعویض `apiClient` کهنه نشوند.
   List<Widget> get _pages => [
         const ProfileScreen(),
-        const PrincipalDashboardShell(),
+        ValueListenableBuilder<String>(
+          valueListenable: ApiClient.tenantChanges,
+          builder: (context, tenant, child) {
+            final storageKey = hamyarStorageKey(
+              token: ApiClient.token,
+              baseUrl: ApiClient.baseUrl,
+              tenant: tenant,
+            );
+            return HamyarScreen(
+              key: ValueKey(storageKey),
+              storageKey: storageKey,
+            );
+          },
+        ),
         const HatefAboutScreen(),
         AnnouncementsTabScreen(apiClient: widget.apiClient),
         HomeTileVisibility(
