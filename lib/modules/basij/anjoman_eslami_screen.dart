@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/app_tab_chips.dart';
 import '../../widgets/shell_router.dart';
+import 'anjoman_item_dialog.dart';
 
 
 class AnjomanEslamiScreen extends StatefulWidget {
@@ -86,11 +87,19 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
               controller: _tabController,
               children: [
                 // تب اول: رویداد و خبرها
-                _buildPlaceholderListView('رویداد و خبرها', paletteIndex: 15),
+                _buildPlaceholderListView(
+                  'رویداد و خبرها',
+                  paletteIndex: 15,
+                  frame: AnjomanItemFrame.news,
+                ),
                 // تب دوم: گزارش تصویری
                 _buildPlaceholderGalleryView(),
                 // تب سوم: فراخوان‌ها
-                _buildPlaceholderListView('فراخوان‌ها', paletteIndex: 16),
+                _buildPlaceholderListView(
+                  'فراخوان‌ها',
+                  paletteIndex: 16,
+                  frame: AnjomanItemFrame.calls,
+                ),
               ],
             ),
           ),
@@ -222,27 +231,28 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
   }
 
 
-  Widget _buildPlaceholderListView(String categoryName, {required int paletteIndex}) {
+  Widget _buildPlaceholderListView(
+    String categoryName, {
+    required int paletteIndex,
+    required AnjomanItemFrame frame,
+  }) {
     return ListView.builder(
       itemCount: 5,
       itemBuilder: (context, index) {
+        final number = index + 1;
+        final title = '$categoryName شماره $number';
         return AppTabCard(
           palette: AppTabPalettes.of(paletteIndex),
-          title: '$categoryName شماره ${index + 1}',
+          title: title,
           subtitle: 'موضوع فرهنگی و پرورشی - توضیحات نمونه جهت بارگذاری ادمین',
-          onTap: () {
-            // باز شدن پنجره جزئیات پاپ‌آپ
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text('جزئیات $categoryName'),
-                content: Text('متن کامل و محتوای مربوط به آیتم شماره ${index + 1} که توسط ادمین بارگذاری شده است.'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))
-                ],
-              ),
-            );
-          },
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => AnjomanItemDialog(
+              frame: frame,
+              title: title,
+              description: 'متن نمونهٔ جزئیات $categoryName شماره $number',
+            ),
+          ),
         );
       },
     );
