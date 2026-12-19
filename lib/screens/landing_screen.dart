@@ -1,266 +1,342 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ad_registration_screen.dart';
 import 'login_screen.dart';
 import 'marketer_screen.dart';
 import 'subscription_registration_screen.dart';
 
-// ============================================================================
-// صفحه ورود (Landing) — نسخهٔ نهایی
-// • پس‌زمینه کرم، لوگوی شفاف (بدون کادر مشکی)
-// • صحنهٔ مدرسه تمام‌عرض با نسبت اصلی ۱۰۲۴×۵۹۶ + نوار سبز پایین
-// • سه دکمهٔ نارنجی کاملاً مجزا: ثبت اشتراک / ثبت آگهی / همکار
-// • فقط یک دکمهٔ «ورود به اپلیکیشن» در سربرگ که فرم ورود واقعی (کد مدرسه +
-//   موبایل + رمز پیامکی) را باز می‌کند.
-// ============================================================================
-const Color _kCream = Color(0xFFFDF7E5);
-const Color _kGreen = Color(0xFF0B5B3B);
-const Color _kGold = Color(0xFFC9A227);
-const Color _kOrange = Color(0xFFF5A623);
-const Color _kOrangeDeep = Color(0xFFEF8A00);
-const Color _kSceneGreen = Color(0xFF016135);
+const _cream = Color(0xFFFDF7E5);
+const _green = Color(0xFF0B5B3B);
+const _gold = Color(0xFFC9A227);
+// Match the bottom edge of landing_scene.webp so the lawn has no hard seam.
+const _lawn = Color(0xFF016037);
 
-class LandingScreen extends StatelessWidget {
+class LandingScreen extends StatefulWidget {
   const LandingScreen({super.key});
 
-  void _push(BuildContext context, Widget page) {
+  @override
+  State<LandingScreen> createState() => _LandingScreenState();
+}
+
+class _LandingScreenState extends State<LandingScreen>
+    with SingleTickerProviderStateMixin {
+  late final _arrival = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+  bool _arrivalStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _arrival.value = 1;
+      _arrivalStarted = true;
+    } else if (!_arrivalStarted) {
+      _arrivalStarted = true;
+      _arrival.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _arrival.dispose();
+    super.dispose();
+  }
+
+  void _push(Widget page) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Widget _enter(int index, Widget child) {
+    final progress = _arrival.drive(
+      CurveTween(
+          curve: Interval(index * .11, .64 + index * .12,
+              curve: Curves.easeOutCubic)),
+    );
+    return FadeTransition(
+      opacity: progress,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, .19), end: Offset.zero)
+            .animate(progress),
+        child: child,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-
-    // ارتفاع صحنه با نسبت اصلی تصویر (۱۰۲۴×۵۹۶) در عرض کامل صفحه
-    final sceneImgH = size.width * 596 / 1024;
-    // نوار سبز پایین که دکمه‌ها روی آن می‌نشینند
-    final bandH = 118.0 + bottomInset;
-
+    final safe = MediaQuery.paddingOf(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: _kCream,
-        body: Column(
-          children: [
-            // ۱) سربرگ — تنها دکمهٔ ورود
-            SafeArea(
-              bottom: false,
-              child: InkWell(
-                onTap: () => _push(context, const LoginScreen()),
-                borderRadius: BorderRadius.circular(20),
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(14, 8, 14, 4),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          systemNavigationBarColor: _lawn,
+          systemNavigationBarDividerColor: _lawn,
+          systemNavigationBarIconBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          backgroundColor: _cream,
+          body: LayoutBuilder(
+            builder: (context, viewport) {
+              final sceneHeight = viewport.maxWidth * 596 / 1024;
+              // Fill normal screens; allow scrolling on short screens instead
+              // of squashing the school artwork or hiding its buttons.
+              final minHeight =
+                  safe.top + 68 + 180 + sceneHeight + 118 + safe.bottom;
+              return SingleChildScrollView(
+                child: SizedBox(
+                  height: math.max(viewport.maxHeight, minHeight),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        Icons.person_outline_rounded,
-                        size: 28,
-                        color: _kGreen,
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                          child: Center(
+                            child: _enter(
+                              0,
+                              _LandingButton(
+                                label: 'ورود به اپلیکیشن',
+                                primary: true,
+                                onTap: () => _push(const LoginScreen()),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'ورود به اپلیکیشن',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: _kOrangeDeep,
+                      const Expanded(child: _LandingBrand()),
+                      Image.asset(
+                        'assets/images/landing_scene.webp',
+                        width: viewport.maxWidth,
+                        height: sceneHeight,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          height: sceneHeight,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [_cream, _lawn],
+                            ),
+                          ),
+                        ),
+                      ),
+                      ColoredBox(
+                        color: _lawn,
+                        child: SafeArea(
+                          top: false,
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 118),
+                            alignment: Alignment.bottomCenter,
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _enter(
+                                    1,
+                                    _LandingButton(
+                                      label: 'ثبت اشتراک',
+                                      onTap: () => _push(
+                                        const SubscriptionRegistrationScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _enter(
+                                    2,
+                                    _LandingButton(
+                                      label: 'ثبت آگهی',
+                                      onTap: () => _push(
+                                        const AdRegistrationScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _enter(
+                                    3,
+                                    _LandingButton(
+                                      label: 'همکار',
+                                      onTap: () =>
+                                          _push(const MarketerScreen()),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ),
-
-            // ۲) لوگو + HATEF + شعار — فضای میانی، مقیاس‌پذیر تا بدون سرریز
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final logoMax =
-                      (constraints.maxHeight * 0.62).clamp(70.0, 260.0);
-                  return Center(
-                    child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: logoMax),
-                            child: Image.asset(
-                              'assets/images/logo_transparent.png',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'H A T E F',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 3,
-                              color: _kGold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'همگام با مدرسه، آگاه در خانه',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: _kGreen,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // ۳) صحنهٔ مدرسه تمام‌عرض + نوار سبز + سه دکمهٔ مجزا
-            SizedBox(
-              height: sceneImgH + bandH,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Column(
-                      children: [
-                        Image.asset(
-                          'assets/images/landing_scene.webp',
-                          width: size.width,
-                          height: sceneImgH,
-                          fit: BoxFit.fill,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                            height: sceneImgH,
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [_kCream, _kSceneGreen],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const Expanded(child: ColoredBox(color: _kSceneGreen)),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _PillButton(
-                                label: 'ثبت اشتراک',
-                                onTap: () => _push(
-                                  context,
-                                  const SubscriptionRegistrationScreen(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _PillButton(
-                                label: 'ثبت آگهی',
-                                onTap: () => _push(
-                                  context,
-                                  const AdRegistrationScreen(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _PillButton(
-                                label: 'همکار',
-                                onTap: () => _push(
-                                  context,
-                                  const MarketerScreen(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 }
 
-// ----------------------------------------------------------------------------
-// دکمهٔ قرصی‌شکل نارنجی — هر دکمه مستقل، با حاشیهٔ سفید و فاصلهٔ مشخص
-// ----------------------------------------------------------------------------
-class _PillButton extends StatelessWidget {
-  const _PillButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
+class _LandingBrand extends StatelessWidget {
+  const _LandingBrand();
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(26),
-          onTap: onTap,
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/logo_transparent.png',
+                height:
+                    (constraints.maxHeight * .62).clamp(0.0, 260.0).toDouble(),
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'H A T E F',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3,
+                  color: _gold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'همگام با مدرسه، آگاه در خانه',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: _green,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LandingButton extends StatefulWidget {
+  const _LandingButton({
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  State<_LandingButton> createState() => _LandingButtonState();
+}
+
+class _LandingButtonState extends State<_LandingButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = widget.primary;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
+    const radius = BorderRadius.all(Radius.circular(30));
+    final foreground = primary ? _cream : const Color(0xFF472400);
+    final border = primary ? const Color(0xFFD9B752) : const Color(0xFFFFD887);
+    return Semantics(
+      button: true,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _pressed ? 3 : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color:
+                  primary ? const Color(0x44042D1D) : const Color(0x66042415),
+              blurRadius: _pressed ? 2 : 8,
+              offset: Offset(0, _pressed ? 1 : 5),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              borderRadius: radius,
+              border: Border.all(color: border, width: 1.4),
+              gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [_kOrange, _kOrangeDeep],
+                colors: primary
+                    ? const [Color(0xFF17744E), Color(0xFF06432E)]
+                    : const [Color(0xFFFFBA4D), Color(0xFFF28D08)],
               ),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: Colors.white, width: 1.6),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.chevron_left_rounded,
-                  size: 18,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 2),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+            child: InkWell(
+              borderRadius: radius,
+              onTap: widget.onTap,
+              onHighlightChanged: (pressed) {
+                if (mounted && _pressed != pressed) {
+                  setState(() => _pressed = pressed);
+                }
+              },
+              splashColor: Colors.white24,
+              highlightColor: Colors.black12,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: primary ? 52 : 48),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: primary ? 18 : 6, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        primary
+                            ? Icons.person_outline_rounded
+                            : Icons.chevron_left_rounded,
+                        color: foreground,
+                        size: primary ? 22 : 16,
+                      ),
+                      SizedBox(width: primary ? 8 : 2),
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: primary ? 16 : 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
