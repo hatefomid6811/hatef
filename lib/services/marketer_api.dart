@@ -18,9 +18,10 @@ const String kApiBase = String.fromEnvironment(
 );
 
 class MarketerApiException implements Exception {
-  MarketerApiException(this.message, {this.fieldErrors = const {}});
+  MarketerApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
 
   final String message;
+  final int? statusCode;
   final Map<String, String> fieldErrors;
 
   @override
@@ -106,7 +107,7 @@ class MarketerApi {
         message = (body['non_field_errors'] as List).first.toString();
       }
     }
-    return MarketerApiException(message, fieldErrors: errors);
+    return MarketerApiException(message, statusCode: statusCode, fieldErrors: errors);
   }
 
   static Future<dynamic> _get(String path, {bool withToken = true}) async {
@@ -148,7 +149,7 @@ class MarketerApi {
     required String nationalId,
     required String birthDate,
     required String mobile,
-    String secondaryMobile = '',
+    required String secondaryMobile,
     required String province,
     required String city,
     required String address,
@@ -166,17 +167,18 @@ class MarketerApi {
         'province': province,
         'city': city,
         'address': address,
-        // --- سازگاری با نسخه قدیمی بک‌اند (full_name/sheba) ---
-        'full_name': '$firstName $lastName'.trim(),
-        'sheba': '',
       },
       withToken: false,
     );
     final map = Map<String, dynamic>.from(result as Map);
-    final token = map['access_token'] as String?;
-    if (token != null && token.isNotEmpty) {
-      await saveToken(token);
+    final profile = map['marketer'];
+    final token = map['access_token'];
+    if (profile is! Map ||
+        !RegExp(r'^[0-9]{5}$').hasMatch('${profile['personnel_code']}') ||
+        token is! String || token.isEmpty) {
+      throw MarketerApiException('صدور کد پرسنلی تأیید نشد. با پشتیبانی تماس بگیرید.');
     }
+    await saveToken(token);
     return map;
   }
 
@@ -196,12 +198,10 @@ class MarketerApi {
   static Future<Map<String, dynamic>> updateFinance({
     String? bankAccount,
     String? cardNumber,
-    String? sheba,
   }) async {
     final payload = <String, dynamic>{};
     if (bankAccount != null) payload['bank_account'] = bankAccount;
     if (cardNumber != null) payload['card_number'] = cardNumber;
-    if (sheba != null) payload['sheba'] = sheba;
     return Map<String, dynamic>.from(
       await _patch('/api/v1/marketers/finance/', payload) as Map,
     );
