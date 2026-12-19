@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/iran_locations.dart';
+import '../services/subscription_contract.dart';
 import '../services/subscription_flow_api.dart';
 import '../utils/school_code_validator.dart';
 
@@ -77,6 +78,9 @@ class _SubscriptionRegistrationScreenState
   String? _renewalToken;
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _quote;
+  SubscriptionContract _contract = SubscriptionContract.draft;
+  bool _loadingContract = false;
+  bool _contractAccepted = false;
   String? _receipt;
   String? _paymentStatus;
   Uri? _gateway;
@@ -172,6 +176,7 @@ class _SubscriptionRegistrationScreenState
       _step = 0;
       _plan = null;
       _quote = null;
+      _contractAccepted = false;
       _challenge = null;
       _renewalToken = null;
       _profile = null;
@@ -184,11 +189,36 @@ class _SubscriptionRegistrationScreenState
     _change(() {
       _step = step;
       _quote = null;
+      _contractAccepted = false;
     });
+    if ((_flow == _Flow.registration && step == 3) ||
+        (_flow == _Flow.renewal && step == 3)) {
+      unawaited(_loadContract());
+    }
     if ((_flow == _Flow.registration && step == 1) ||
         (_flow == _Flow.renewal && step == 2)) {
       unawaited(_loadPrices());
     }
+  }
+
+  Future<void> _loadContract() async {
+    if (_loadingContract || _busy) return;
+    setState(() {
+      _loadingContract = true;
+      _contractAccepted = false;
+    });
+    var contract = SubscriptionContract.draft;
+    try {
+      contract = SubscriptionContract.fromJson(await widget.api.contractDocuments());
+    } catch (_) {
+      // The offline draft remains readable but cannot authorize checkout.
+    }
+    if (!mounted) return;
+    setState(() {
+      _contract = contract;
+      _loadingContract = false;
+      _contractAccepted = false;
+    });
   }
 
   Future<void> _loadPrices() async {
@@ -364,10 +394,15 @@ class _SubscriptionRegistrationScreenState
         base - discount != total) {
       throw const FormatException();
     }
-    setState(() => _quote = data);
+    setState(() {
+      _quote = data;
+      _contractAccepted = false;
+    });
   });
 
   Future<void> _startPayment() async {
+    final version = _contract.version;
+    if (!_contractAccepted || version == null || _loadingContract || _quote == null) return;
     var launch = false;
     await _run(() async {
       final stored = await widget.api.pendingReceipt();
@@ -380,6 +415,8 @@ class _SubscriptionRegistrationScreenState
       final bytes = _flow == _Flow.registration ? _logo?.bytes : null;
       final data = await widget.api.call('start-payment', {
         'quote_id': _quote!['quote_id'],
+        'accepted_contract_version': version,
+        'accepts_contract': true,
         if (bytes != null) 'logo_base64': base64Encode(bytes),
       });
       final receipt = _requiredString(data, 'receipt');
@@ -845,6 +882,56 @@ class _SubscriptionRegistrationScreenState
     ];
   }
 
+  Future<void> _showContractDocument(String key) => showDialog<void>(
+    context: context,
+    builder: (context) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text('${SubscriptionContract.titles[key]}${_contract.version == null ? ' — پیش‌نویس' : ''}'),
+        content: SingleChildScrollView(
+          child: SelectableText(_contract.documents[key]!),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('بستن'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> _contractSection() => [
+    const Divider(),
+    const Text('اسناد خرید اشتراک', style: TextStyle(fontWeight: FontWeight.bold)),
+    if (_loadingContract) const LinearProgressIndicator(),
+    if (_contract.version == null)
+      const Text('این متن‌ها پیش‌نویس‌اند و قابل پذیرش نیستند. برای خرید، نسخهٔ منتشرشده لازم است.'),
+    Wrap(
+      children: [
+        for (final entry in SubscriptionContract.titles.entries)
+          TextButton(
+            onPressed: () => _showContractDocument(entry.key),
+            child: Text(entry.value),
+          ),
+      ],
+    ),
+    if (!_loadingContract)
+      TextButton(
+        onPressed: _busy ? null : _loadContract,
+        child: const Text('دریافت آخرین نسخهٔ اسناد'),
+      ),
+    CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: _contractAccepted,
+      onChanged: _busy || _loadingContract || _contract.version == null || _quote == null
+          ? null
+          : (value) => setState(() => _contractAccepted = value == true),
+      title: const Text('تأیید می‌کنم از طرف مدرسه اختیار خرید اشتراک دارم و شرایط استفاده و توافق‌نامه سطح خدمت را می‌پذیرم.'),
+    ),
+  ];
+
   List<Widget> _payment() => [
     Text('تعرفه انتخابی: ${_plans[_plan] ?? '—'}'),
     if (_quote == null) ...[
@@ -863,8 +950,10 @@ class _SubscriptionRegistrationScreenState
         style: const TextStyle(fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 10),
-      _button('رفتن به درگاه پرداخت', _startPayment),
     ],
+    ..._contractSection(),
+    if (_quote != null)
+      _button('رفتن به درگاه پرداخت', _contractAccepted ? _startPayment : null),
   ];
 
   List<Widget> _paymentReceipt() => switch (_paymentStatus) {

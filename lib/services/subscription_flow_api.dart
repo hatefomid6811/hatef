@@ -17,21 +17,28 @@ class SubscriptionFlowApi {
     'SUBSCRIPTION_GATEWAY_HOSTS',
   );
 
+  Future<Map<String, dynamic>> contractDocuments() =>
+      _get('/api/v1/subscription-contract/');
+
   Future<Map<String, dynamic>> call(
     String action, [
     Map<String, dynamic>? body,
   ]) async {
     if (!_enabled) throw const SubscriptionUnavailable();
+    return _get('/api/v1/school-subscriptions/$action/', body);
+  }
+
+  Future<Map<String, dynamic>> _get(
+    String path, [Map<String, dynamic>? body]
+  ) async {
     final base = Uri.parse(ApiClient.baseUrl);
     if (!base.isScheme('https') ||
         base.host.isEmpty ||
         base.userInfo.isNotEmpty) {
       throw const SubscriptionUnavailable();
     }
-    final response = await _send(
-      base.resolve('/api/v1/school-subscriptions/$action/'),
-      body,
-    ).timeout(ApiClient.requestTimeout);
+    final response = await _send(base.resolve(path), body)
+        .timeout(ApiClient.requestTimeout);
     if (response.statusCode != 200) throw const FormatException();
     final data = jsonDecode(utf8.decode(response.bodyBytes));
     if (data is! Map<String, dynamic>) throw const FormatException();
