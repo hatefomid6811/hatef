@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, feature/subscription-flow ]
+    branches: [ main, feature/subscription-flow, test/glowing-ticker ]
   workflow_dispatch:
 
 jobs:
