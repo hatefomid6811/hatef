@@ -5,6 +5,7 @@ import '../../services/api_client.dart';
 import '../../services/banner_service.dart';
 import '../../widgets/banner_slot_widget.dart';
 import '../../widgets/shell_router.dart';
+import 'publication_scope.dart';
 
 /// صفحهٔ «روزنامهٔ دیواری».
 ///
@@ -15,10 +16,11 @@ import '../../widgets/shell_router.dart';
 ///    بارگذاری، قاب پیش‌فرض طرح‌دار نمایش داده می‌شود و به‌محض دریافت
 ///    تصویر از API خودکار جایگزین می‌شود.
 class WallNewspaperScreen extends StatefulWidget {
-  const WallNewspaperScreen({super.key}) : _isBasij = false;
-  const WallNewspaperScreen.basij({super.key}) : _isBasij = true;
+  const WallNewspaperScreen({super.key}) : _scope = PublicationScope.publicMedia;
+  const WallNewspaperScreen.basij({super.key}) : _scope = PublicationScope.basij;
+  const WallNewspaperScreen.anjoman({super.key}) : _scope = PublicationScope.anjoman;
 
-  final bool _isBasij;
+  final PublicationScope _scope;
 
   @override
   State<WallNewspaperScreen> createState() => _WallNewspaperScreenState();
@@ -34,7 +36,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Map<String, dynamic> _banners = <String, dynamic>{};
   bool _showArchive = false;
 
-  String get _pageTitle => widget._isBasij ? 'رسانه' : 'روزنامه دیواری';
+  String get _pageTitle => widget._scope.isDedicated ? 'رسانه' : 'روزنامه دیواری';
 
   @override
   void initState() {
@@ -45,8 +47,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
 
   Future<void> _loadBanners() async {
     try {
-      final dynamic response = widget._isBasij
-          ? await ApiClient.get('/api/v1/basij/archive-banners/grouped/')
+      final dynamic response = widget._scope.isDedicated
+          ? await ApiClient.get('${widget._scope.apiPrefix}/archive-banners/grouped/', auth: true)
           : await _bannerService.groupedBanners();
       final data = response is Map
           ? Map<String, dynamic>.from(response)
@@ -70,8 +72,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
   Future<void> _load() async {
     if (mounted) setState(() => _isLoading = true);
     try {
-      final dynamic response = widget._isBasij
-          ? await ApiClient.get('/api/v1/basij/wall-newspapers/', auth: true)
+      final dynamic response = widget._scope.isDedicated
+          ? await ApiClient.get('${widget._scope.apiPrefix}/wall-newspapers/', auth: true)
           : await ApiClient.get('/api/v1/magazines/');
       final List<dynamic> raw;
       if (response is List) {
@@ -134,7 +136,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
           children: <Widget>[
             _topRow(theme),
             const SizedBox(height: 12),
-            if (widget._isBasij && _error != null)
+            if (widget._scope.isDedicated && _error != null)
               Center(
                 child: TextButton(
                   onPressed: _refresh,
@@ -186,7 +188,7 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
 
   Widget _archiveCircle(ThemeData theme) {
     final List<dynamic> slides =
-        _slot(widget._isBasij ? 'basij_wall_circle_1' : 'circle_1');
+        _slot(widget._scope.isDedicated ? '${widget._scope.slug}_wall_circle_1' : 'circle_1');
     final int count = _items.length;
     return GestureDetector(
       onTap: () => setState(() => _showArchive = !_showArchive),
@@ -215,8 +217,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
                   ? BannerSlotWidget(
                       slot: 'circle_1',
                       slides: slides,
-                      viewEndpointBase: widget._isBasij
-                          ? '/api/v1/basij/archive-banners'
+                      viewEndpointBase: widget._scope.isDedicated
+                          ? '${widget._scope.apiPrefix}/archive-banners'
                           : '/api/v1/banners',
                     )
                   : const Center(
@@ -295,8 +297,8 @@ class _WallNewspaperScreenState extends State<WallNewspaperScreen> {
               Expanded(
                 child: Text(
                   staff.isEmpty
-                      ? (widget._isBasij
-                          ? 'عوامل تهیه: بسیج دانش‌آموزی'
+                      ? (widget._scope.isDedicated
+                          ? 'عوامل تهیه: ${widget._scope.label}'
                           : 'عوامل تهیه: شورای دانش‌آموزی واحد رسانه')
                       : 'عوامل تهیه: $staff',
                   maxLines: 1,

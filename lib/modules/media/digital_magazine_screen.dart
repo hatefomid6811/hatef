@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_client.dart';
+import 'publication_scope.dart';
 
 /// صفحهٔ «نشریه دیجیتال».
 ///
@@ -13,10 +14,11 @@ import '../../services/api_client.dart';
 /// تا زمانی که مدیر/مستأجر تصویر صفحات را بارگذاری نکند، تصویر پیش‌فرض
 /// کتابچه نمایش داده می‌شود و با رسیدن تصاویر واقعی خودکار جایگزین می‌شود.
 class DigitalMagazineScreen extends StatefulWidget {
-  const DigitalMagazineScreen({super.key}) : _isBasij = false;
-  const DigitalMagazineScreen.basij({super.key}) : _isBasij = true;
+  const DigitalMagazineScreen({super.key}) : _scope = PublicationScope.publicMedia;
+  const DigitalMagazineScreen.basij({super.key}) : _scope = PublicationScope.basij;
+  const DigitalMagazineScreen.anjoman({super.key}) : _scope = PublicationScope.anjoman;
 
-  final bool _isBasij;
+  final PublicationScope _scope;
 
   @override
   State<DigitalMagazineScreen> createState() => _DigitalMagazineScreenState();
@@ -40,12 +42,11 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   // ذخیره‌ها: کلید = "<issueId>:<pageIndex>"
   final Set<String> _bookmarks = <String>{};
 
-  String get _magazinesPath => widget._isBasij
-      ? '/api/v1/basij/magazines/'
-      : '/api/v1/magazines/';
+  String get _magazinesPath => '${widget._scope.apiPrefix}/magazines/';
 
-  String get _bookmarkKey =>
-      widget._isBasij ? 'basij_magazine_bookmarks' : 'magazine_bookmarks';
+  String get _bookmarkKey => widget._scope.isDedicated
+      ? '${widget._scope.slug}_magazine_bookmarks'
+      : 'magazine_bookmarks';
 
   @override
   void initState() {
@@ -164,13 +165,16 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
   Future<void> _fetchArchiveBanner() async {
     try {
       final data = await ApiClient.get(
-        widget._isBasij
-            ? '/api/v1/basij/archive-banners/grouped/'
+        widget._scope.isDedicated
+            ? '${widget._scope.apiPrefix}/archive-banners/grouped/'
             : '/api/v1/banners/grouped/',
-        auth: widget._isBasij,
+        auth: widget._scope.isDedicated,
       );
       if (!mounted || data is! Map) return;
-      final slides = data[widget._isBasij ? 'basij_magazine_circle_1' : 'circle_1'];
+      final key = widget._scope.isDedicated
+          ? '${widget._scope.slug}_magazine_circle_1'
+          : 'circle_1';
+      final slides = data[key];
       if (slides is List && slides.isNotEmpty) {
         int count = 0;
         final first = slides.first;
@@ -399,8 +403,8 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
     final title = issue?.title ?? 'نشریه دیجیتال';
     final staff = (issue?.editorialStaff ?? '').trim().isNotEmpty
         ? issue!.editorialStaff!.trim()
-        : (widget._isBasij
-            ? 'عوامل تهیه و تنظیم: بسیج دانش‌آموزی'
+        : (widget._scope.isDedicated
+            ? 'عوامل تهیه و تنظیم: ${widget._scope.label}'
             : 'عوامل تهیه و تنظیم: واحد رسانه مدرسه');
     final issueNo = issue?.issueNumber;
 
@@ -732,7 +736,7 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     final errorMessage = _errorMessage;
-    if (errorMessage != null && !widget._isBasij) {
+    if (errorMessage != null && !widget._scope.isDedicated) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -762,8 +766,8 @@ class _DigitalMagazineScreenState extends State<DigitalMagazineScreen> {
         if (errorMessage != null)
           TextButton(
             onPressed: _fetchMagazines,
-            child: const Text(
-              'دریافت نشریات بسیج انجام نشد. تلاش مجدد',
+            child: Text(
+              'دریافت نشریات ${widget._scope.label} انجام نشد. تلاش مجدد',
               textAlign: TextAlign.center,
             ),
           ),

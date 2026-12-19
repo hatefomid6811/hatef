@@ -58,6 +58,7 @@ flutter:
     - assets/images/sports_artwork/
     - assets/images/edu_tabbar.jpg
     - assets/images/edu_tabs_glow.png
+    - assets/images/education_detail_dialogs/
     - assets/images/chat_group.webp
     - assets/images/chat_channel.webp
     - assets/images/chat_private.webp

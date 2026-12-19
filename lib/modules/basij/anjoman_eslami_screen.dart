@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../widgets/app_tab_chips.dart';
 import '../../widgets/shell_router.dart';
+import '../media/digital_magazine_screen.dart';
+import '../media/wall_newspaper_screen.dart';
 import 'anjoman_item_dialog.dart';
 
 
@@ -56,22 +58,19 @@ class _AnjomanEslamiScreenState extends State<AnjomanEslamiScreen> with SingleTi
                 _buildTopTile(
                   title: 'رسانه',
                   asset: 'assets/images/anjoman_media_icon.webp',
-                  onTap: () {
-                    // ناوبری به صفحه رسانه
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ورود به بخش رسانه و گالری')),
-                    );
-                  },
+                  onTap: () => ShellRouter.push(
+                    context,
+                    const WallNewspaperScreen.anjoman(),
+                  ),
                 ),
                 // آیکون سوم: نشریه دیجیتال
                 _buildTopTile(
                   title: 'نشریه دیجیتال',
                   asset: 'assets/images/anjoman_magazine_icon.webp',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ورود به بخش نشریه دیجیتال')),
-                    );
-                  },
+                  onTap: () => ShellRouter.push(
+                    context,
+                    const DigitalMagazineScreen.anjoman(),
+                  ),
                 ),
               ],
             ),

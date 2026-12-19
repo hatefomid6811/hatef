@@ -14,6 +14,7 @@ import '../../widgets/out_of_school_activity_report_dialog.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 import 'education_artwork_tabs.dart';
+import 'education_book_dialog.dart';
 
 /// Gregorian date rendered in Persian calendar notation.
 class _JalaliDate {
@@ -369,23 +370,15 @@ class _AssignmentsTabState extends State<_AssignmentsTab> {
             ),
             child: InkWell(
               customBorder: shape,
-              onTap: () {
-                if (isPlaceholder) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content:
-                          Text('این مورد نمونه است و پس از ثبت محتوا جایگزین می‌شود.'),
-                    ),
-                  );
-                  return;
-                }
-                showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) =>
-                      _AssignmentDetailSheet(item: item, onSubmitted: _load),
-                );
-              },
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => _AssignmentDetailDialog(
+                  item: item,
+                  onSubmitted: () async {
+                    if (mounted) await _load();
+                  },
+                ),
+              ),
               child: Stack(
                 children: [
                   Padding(
@@ -456,38 +449,53 @@ class _AssignmentsTabState extends State<_AssignmentsTab> {
   }
 }
 
-class _AssignmentDetailSheet extends StatefulWidget {
+class _AssignmentDetailDialog extends StatefulWidget {
   final Map<String, dynamic> item;
   final Future<void> Function() onSubmitted;
-  const _AssignmentDetailSheet({required this.item, required this.onSubmitted});
+  const _AssignmentDetailDialog({
+    required this.item,
+    required this.onSubmitted,
+  });
   @override
-  State<_AssignmentDetailSheet> createState() => _AssignmentDetailSheetState();
+  State<_AssignmentDetailDialog> createState() =>
+      _AssignmentDetailDialogState();
 }
 
-class _AssignmentDetailSheetState extends State<_AssignmentDetailSheet> {
+class _AssignmentDetailDialogState extends State<_AssignmentDetailDialog> {
   final _noteController = TextEditingController();
   File? _file;
   bool _submitting = false;
 
   @override
-  void dispose() { _noteController.dispose(); super.dispose(); }
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickFile() async {
     try {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (picked != null && mounted) setState(() => _file = File(picked.path));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطا در انتخاب فایل: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('خطا در انتخاب فایل: $e')));
     }
   }
 
   Future<void> _submit() async {
     if (_file == null && _noteController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل یا توضیحات پاسخ را وارد کنید.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('فایل یا توضیحات پاسخ را وارد کنید.')),
+      );
       return;
     }
     final id = widget.item['id'];
     if (id == null) return;
+    final route = ModalRoute.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final reload = widget.onSubmitted;
     setState(() => _submitting = true);
     try {
       await ApiClient.uploadMultipart(
@@ -495,41 +503,87 @@ class _AssignmentDetailSheetState extends State<_AssignmentDetailSheet> {
         fields: {'note': _noteController.text.trim()},
         file: _file,
       );
-      if (!mounted) return;
-      Navigator.pop(context);
-      await widget.onSubmitted();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پاسخ تکلیف با موفقیت ارسال شد.'), backgroundColor: Colors.green));
+      if (mounted && route?.isCurrent == true) Navigator.pop(context);
+      await reload();
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('پاسخ تکلیف با موفقیت ارسال شد.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطا در ارسال پاسخ: $e'), backgroundColor: Colors.red));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('خطا در ارسال پاسخ: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
-          child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.item['title']?.toString() ?? 'بدون عنوان', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text(widget.item['description']?.toString() ?? 'توضیحاتی وجود ندارد.'),
-            const Divider(height: 28),
-            Text('درس: ${widget.item['course'] ?? 'نامشخص'}'),
-            Text('مهلت ارسال: ${widget.item['due_at'] ?? 'تعیین نشده'}'),
-            const SizedBox(height: 14),
-            TextField(controller: _noteController, maxLines: 3, decoration: const InputDecoration(labelText: 'توضیحات پاسخ (اختیاری)', border: OutlineInputBorder())),
-            const SizedBox(height: 14),
-            Row(children: [
-              ElevatedButton.icon(onPressed: _submitting ? null : _pickFile, icon: const Icon(Icons.attach_file), label: const Text('انتخاب فایل')),
-              const SizedBox(width: 10),
-              Expanded(child: Text(_file?.path.split('/').last ?? 'فایلی انتخاب نشده است', overflow: TextOverflow.ellipsis)),
-            ]),
-            const SizedBox(height: 18),
-            ElevatedButton(onPressed: _submitting ? null : _submit, child: _submitting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator()) : const Text('ارسال پاسخ تکلیف')),
-          ]),),
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    return EducationBookDialog(
+      frame: EducationBookFrame.assignments,
+      rightPage: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            item['title']?.toString() ?? 'بدون عنوان',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Text('درس: ${item['course'] ?? 'نامشخص'}'),
+          Text('مهلت ارسال: ${item['due_at'] ?? 'تعیین نشده'}'),
+          const SizedBox(height: 6),
+          Text(item['description']?.toString() ?? 'توضیحاتی وجود ندارد.'),
+        ],
+      ),
+      leftPage: item['isPlaceholder'] == true
+          ? const Text('این مورد نمونه است و پس از ثبت محتوا جایگزین می‌شود.')
+          : _buildResponseForm(),
+    );
+  }
+
+  Widget _buildResponseForm() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text('پاسخ تکلیف', style: TextStyle(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _noteController,
+        maxLines: 2,
+        style: const TextStyle(color: Color(0xFF382D23), fontSize: 13),
+        decoration: const InputDecoration(
+          hintText: 'توضیحات پاسخ (اختیاری)',
+          isDense: true,
+          border: OutlineInputBorder(),
         ),
-      );
+      ),
+      const SizedBox(height: 6),
+      OutlinedButton(
+        onPressed: _submitting ? null : _pickFile,
+        child: const Text('انتخاب فایل'),
+      ),
+      if (_file != null) Text(_file!.path.split('/').last),
+      ElevatedButton(
+        onPressed: _submitting ? null : _submit,
+        child: _submitting
+            ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Text('ارسال پاسخ تکلیف'),
+      ),
+    ],
+  );
 }
 
 class _GradesTab extends StatefulWidget {
@@ -543,25 +597,104 @@ class _GradesTabState extends State<_GradesTab> {
   bool _loading = true;
   String? _error;
   @override
-  void initState() { super.initState(); _load(); }
-  Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
-    try { final response = await ApiClient.get('/api/v1/education/grades/'); if (mounted) setState(() { _items = _results(response); _loading = false; }); }
-    catch (e) { if (mounted) setState(() { _loading = false; _error = 'خطا در دریافت نمرات: $e'; }); }
+  void initState() {
+    super.initState();
+    _load();
   }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final response = await ApiClient.get('/api/v1/education/grades/');
+      if (mounted)
+        setState(() {
+          _items = _results(response);
+          _loading = false;
+        });
+    } catch (e) {
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = 'خطا در دریافت نمرات: $e';
+        });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) return _ErrorView(_error!, _load);
-    if (_items.isEmpty) return const Center(child: Text('نمره‌ای ثبت نشده است.'));
-    return RefreshIndicator(onRefresh: _load, child: ListView.builder(itemCount: _items.length, itemBuilder: (_, i) {
-      final item = Map<String, dynamic>.from(_items[i] as Map);
-      return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(
-        title: Text(item['course']?.toString() ?? 'درس نامشخص', style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('تاریخ ثبت: ${item['created_at'] ?? '-'}'),
-        trailing: Text(item['score']?.toString() ?? '-', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-      ));
-    }));
+    if (_items.isEmpty)
+      return const Center(child: Text('نمره‌ای ثبت نشده است.'));
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.builder(
+        itemCount: _items.length,
+        itemBuilder: (context, i) {
+          final item = Map<String, dynamic>.from(_items[i] as Map);
+          final course = item['course']?.toString() ?? 'درس نامشخص';
+          final date = 'تاریخ ثبت: ${item['created_at'] ?? '-'}';
+          final score = item['score']?.toString() ?? '-';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: ListTile(
+              title: Text(
+                course,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(date),
+              trailing: Text(
+                score,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
+              ),
+              onTap: () => _showGrade(context, course, date, score),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showGrade(
+    BuildContext context,
+    String course,
+    String date,
+    String score,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => EducationBookDialog(
+        frame: EducationBookFrame.grades,
+        rightPage: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              course,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(date),
+          ],
+        ),
+        leftPage: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('نمره'),
+            Text(
+              score,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
