@@ -142,9 +142,8 @@ class _LandingScreenState extends State<LandingScreen>
                                     1,
                                     _LandingButton(
                                       label: 'ثبت اشتراک',
-                                      onTap: () => _push(
-                                        const SubscriptionRegistrationScreen(),
-                                      ),
+                                      onTap: () =>
+                                          SubscriptionRegistrationScreen.open(context),
                                     ),
                                   ),
                                 ),
