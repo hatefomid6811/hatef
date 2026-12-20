@@ -14,6 +14,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/marketer_api.dart';
@@ -65,15 +66,22 @@ bool isValidNationalId(String value) {
   return (r < 2 && check == r) || (r >= 2 && check == 11 - r);
 }
 
-bool isValidJalaliDate(String value) {
-  final m = RegExp(r'^(\d{4})/(\d{1,2})/(\d{1,2})$').firstMatch(value.trim());
-  if (m == null) return false;
-  final y = int.parse(m.group(1)!);
-  final mo = int.parse(m.group(2)!);
-  final d = int.parse(m.group(3)!);
-  if (y < 1300 || y > 1420 || mo < 1 || mo > 12 || d < 1) return false;
-  final maxDay = mo <= 6 ? 31 : (mo <= 11 ? 30 : 29);
-  return d <= maxDay;
+String _asciiDigits(String value) => value.replaceAllMapped(
+      RegExp(r'[۰-۹٠-٩]'),
+      (match) => ((match[0]!.codeUnitAt(0) - (match[0]!.codeUnitAt(0) >= 0x06F0 ? 0x06F0 : 0x0660))).toString(),
+    );
+
+final _normalizeDigits = TextInputFormatter.withFunction((_, value) =>
+    value.copyWith(text: _asciiDigits(value.text)));
+
+bool _isSaderatCard(String value) {
+  if (!RegExp(r'^603769[0-9]{10}$').hasMatch(value)) return false;
+  var sum = 0;
+  for (var i = 0; i < value.length; i++) {
+    final n = int.parse(value[i]) * (i.isEven ? 2 : 1);
+    sum += n > 9 ? n - 9 : n;
+  }
+  return sum % 10 == 0;
 }
 
 // ==============================================================================
@@ -98,11 +106,38 @@ class _MarketerScreenState extends State<MarketerScreen> {
   List<dynamic> _documents = const [];
 
   bool _loadingPanels = false;
+  bool _panelLoadFailed = false;
 
   @override
   void initState() {
     super.initState();
     _boot();
+  }
+
+  Future<void> _openRegistration() async {
+    final profile = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480, maxHeight: 760),
+            child: _MandatoryRegistrationForm(
+              onRegistered: (profile) => Navigator.of(dialogContext).pop(profile),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || profile == null) return;
+    setState(() {
+      _profile = profile;
+      _needsRegistration = false;
+    });
+    await _loadPanels();
   }
 
   Future<void> _boot() async {
@@ -118,6 +153,9 @@ class _MarketerScreenState extends State<MarketerScreen> {
           _needsRegistration = true;
           _booting = false;
         });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _needsRegistration) _openRegistration();
+        });
         return;
       }
       final profile = await MarketerApi.profile();
@@ -129,13 +167,12 @@ class _MarketerScreenState extends State<MarketerScreen> {
       });
       await _loadPanels();
     } on MarketerApiException catch (e) {
-      // توکن منقضی/نامعتبر → بازگشت به مودال ثبت‌نام
-      await MarketerApi.clearToken();
       if (!mounted) return;
       setState(() {
-        _needsRegistration = true;
         _booting = false;
-        _bootError = e.message;
+        _bootError = e.statusCode == 401
+            ? 'دسترسی به پرونده تأیید نشد. برای بازیابی دسترسی با پشتیبانی تماس بگیرید.'
+            : e.message;
       });
     } catch (_) {
       if (!mounted) return;
@@ -147,39 +184,34 @@ class _MarketerScreenState extends State<MarketerScreen> {
   }
 
   Future<void> _loadPanels() async {
-    setState(() => _loadingPanels = true);
-    try {
-      final results = await Future.wait<dynamic>([
-        MarketerApi.performance(),
-        MarketerApi.finance(),
-        MarketerApi.contract(),
-        MarketerApi.documents(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _performance = results[0] as Map<String, dynamic>;
-        _finance = results[1] as Map<String, dynamic>;
-        _contract = results[2] as Map<String, dynamic>;
-        _documents = results[3] as List<dynamic>;
-        _loadingPanels = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadingPanels = false);
+    if (_loadingPanels) return;
+    setState(() {
+      _loadingPanels = true;
+      _panelLoadFailed = false;
+    });
+    Future<T?> load<T>(Future<T> Function() request) async {
+      try {
+        return await request();
+      } catch (_) {
+        return null;
+      }
     }
-  }
 
-  Future<void> _onRegistered(Map<String, dynamic> result) async {
-    final profile = result['marketer'] is Map
-        ? Map<String, dynamic>.from(result['marketer'] as Map)
-        : await MarketerApi.profile();
+    final results = await Future.wait<Object?>([
+      load(MarketerApi.performance),
+      load(MarketerApi.finance),
+      load(MarketerApi.contract),
+      load(MarketerApi.documents),
+    ]);
     if (!mounted) return;
     setState(() {
-      _profile = profile;
-      _needsRegistration = false;
-      _bootError = null;
+      _performance = results[0] as Map<String, dynamic>?;
+      _finance = results[1] as Map<String, dynamic>?;
+      _contract = results[2] as Map<String, dynamic>?;
+      _documents = (results[3] as List<dynamic>?) ?? const [];
+      _panelLoadFailed = results.any((result) => result == null);
+      _loadingPanels = false;
     });
-    await _loadPanels();
   }
 
   @override
@@ -210,10 +242,7 @@ class _MarketerScreenState extends State<MarketerScreen> {
     }
 
     if (_needsRegistration) {
-      return _MandatoryRegistrationForm(
-        initialError: _bootError,
-        onRegistered: _onRegistered,
-      );
+      return const Center(child: Text('برای ورود، پروندهٔ همکاری را تکمیل کنید.'));
     }
 
     if (_profile == null) {
@@ -226,6 +255,11 @@ class _MarketerScreenState extends State<MarketerScreen> {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
         children: [
           _buildHeaderCard(),
+          if (_panelLoadFailed)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('بخشی از اطلاعات دریافت نشد. صفحه را به‌روزرسانی کنید.'),
+            ),
           const SizedBox(height: 12),
           _PanelCard(
             letter: 'الف',
@@ -704,11 +738,15 @@ class _PerformancePanel extends StatelessWidget {
                                 color: Theme.of(context).hintColor,
                               ),
                             ),
+                            Text(
+                              'تاریخ معرفی: ${fa(m['introduced_date_jalali'] ?? m['introduced_at']?.toString().split('T').first)}',
+                              style: TextStyle(fontSize: 10, color: Theme.of(context).hintColor),
+                            ),
                           ],
                         ),
                       ),
                       Text(
-                        (m['status_label'] ?? '').toString(),
+                        active ? 'فعال' : 'غیرفعال',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -838,7 +876,6 @@ class _FinancePanelState extends State<_FinancePanel> {
   final _formKey = GlobalKey<FormState>();
   final _accountController = TextEditingController();
   final _cardController = TextEditingController();
-  final _shebaController = TextEditingController();
 
   bool _saving = false;
   bool _initialized = false;
@@ -860,7 +897,6 @@ class _FinancePanelState extends State<_FinancePanel> {
     if (d == null || _initialized) return;
     _accountController.text = (d['bank_account'] ?? '').toString();
     _cardController.text = (d['card_number'] ?? '').toString();
-    _shebaController.text = (d['sheba'] ?? '').toString();
     _initialized = true;
   }
 
@@ -868,7 +904,6 @@ class _FinancePanelState extends State<_FinancePanel> {
   void dispose() {
     _accountController.dispose();
     _cardController.dispose();
-    _shebaController.dispose();
     super.dispose();
   }
 
@@ -879,7 +914,6 @@ class _FinancePanelState extends State<_FinancePanel> {
       final updated = await MarketerApi.updateFinance(
         bankAccount: _accountController.text.trim(),
         cardNumber: _cardController.text.trim(),
-        sheba: _shebaController.text.trim(),
       );
       widget.onSaved(updated);
       if (!mounted) return;
@@ -909,7 +943,8 @@ class _FinancePanelState extends State<_FinancePanel> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    final d = widget.data ?? const <String, dynamic>{};
+    final d = widget.data;
+    if (d == null) return const Text('اطلاعات مالی در دسترس نیست. صفحه را به‌روزرسانی کنید.');
     final withdrawable = (d['withdrawable'] as num?)?.toInt() ?? 0;
 
     return Form(
@@ -929,9 +964,9 @@ class _FinancePanelState extends State<_FinancePanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'مانده قابل برداشت',
-                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                Text(
+                  'مانده قابل برداشت — ${fa(d['month_label'])}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -995,22 +1030,8 @@ class _FinancePanelState extends State<_FinancePanel> {
             validator: (v) {
               final t = (v ?? '').trim();
               if (t.isEmpty) return null;
-              if (!RegExp(r'^\d{16}$').hasMatch(t)) {
-                return 'شماره کارت باید دقیقاً ۱۶ رقم باشد.';
-              }
-              return null;
-            },
-          ),
-          _FinanceField(
-            controller: _shebaController,
-            label: 'شماره شبا (بدون IR)',
-            hint: '۲۴ رقم',
-            maxLength: 24,
-            validator: (v) {
-              final t = (v ?? '').trim().toUpperCase().replaceAll('IR', '');
-              if (t.isEmpty) return null;
-              if (!RegExp(r'^\d{24}$').hasMatch(t)) {
-                return 'شبا باید ۲۴ رقم باشد.';
+              if (!_isSaderatCard(t)) {
+                return 'شماره کارت ۱۶ رقمی معتبر بانک صادرات را وارد کنید.';
               }
               return null;
             },
@@ -1063,6 +1084,7 @@ class _FinanceField extends StatelessWidget {
         controller: controller,
         keyboardType: TextInputType.number,
         inputFormatters: [
+          _normalizeDigits,
           FilteringTextInputFormatter.digitsOnly,
           LengthLimitingTextInputFormatter(maxLength),
         ],
@@ -1104,14 +1126,15 @@ class _DocumentsPanelState extends State<_DocumentsPanel> {
   Future<void> _pickAndUpload() async {
     if (_uploading) return;
 
-    final titleController = TextEditingController();
+    var draftTitle = '';
     final title = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('عنوان سند', style: TextStyle(fontSize: 15)),
         content: TextField(
-          controller: titleController,
+          onChanged: (value) => draftTitle = value,
+          maxLength: 120,
           autofocus: true,
           decoration: const InputDecoration(
             hintText: 'مثال: تصویر کارت ملی',
@@ -1126,7 +1149,7 @@ class _DocumentsPanelState extends State<_DocumentsPanel> {
           ),
           FilledButton(
             onPressed: () {
-              final t = titleController.text.trim();
+              final t = draftTitle.trim();
               if (t.length < 3) return;
               Navigator.pop(ctx, t);
             },
@@ -1135,15 +1158,21 @@ class _DocumentsPanelState extends State<_DocumentsPanel> {
         ],
       ),
     );
-    if (title == null || title.isEmpty) return;
+    if (!mounted || title == null || title.isEmpty) return;
 
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
     final file = result.files.single;
     if (file.path == null) return;
+    if (file.size > 10 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حجم مدرک نباید بیشتر از ۱۰ مگابایت باشد.')),
+      );
+      return;
+    }
 
     setState(() => _uploading = true);
     try {
@@ -1173,7 +1202,7 @@ class _DocumentsPanelState extends State<_DocumentsPanel> {
 
   Future<void> _openPdf(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri == null) return;
+    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) return;
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1350,13 +1379,9 @@ class _DocumentsPanelState extends State<_DocumentsPanel> {
 // مودال اجباری ثبت‌نام (اولین ورود)
 // ==============================================================================
 class _MandatoryRegistrationForm extends StatefulWidget {
-  const _MandatoryRegistrationForm({
-    required this.onRegistered,
-    this.initialError,
-  });
+  const _MandatoryRegistrationForm({required this.onRegistered});
 
-  final Future<void> Function(Map<String, dynamic>) onRegistered;
-  final String? initialError;
+  final ValueChanged<Map<String, dynamic>> onRegistered;
 
   @override
   State<_MandatoryRegistrationForm> createState() =>
@@ -1391,12 +1416,6 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _error = widget.initialError;
-  }
-
-  @override
   void dispose() {
     _firstName.dispose();
     _lastName.dispose();
@@ -1411,32 +1430,11 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
   // تاریخ تولد
   // ---------------------------------------------------------------------------
   List<int> get _years {
-    final now = DateTime.now();
-    // سال جاری شمسی ≈ میلادی - ۶۲۱
-    final currentJalaliYear = now.year - 621;
-    final list = <int>[];
-    for (var y = currentJalaliYear - 10; y >= currentJalaliYear - 90; y--) {
-      list.add(y);
-    }
-    return list;
+    final currentJalaliYear = Jalali.now().year;
+    return [for (var y = currentJalaliYear; y >= 1200; y--) y];
   }
 
-  int get _maxDay {
-    final m = _birthMonth;
-    if (m == null) return 31;
-    if (m <= 6) return 31;
-    if (m <= 11) return 30;
-    // اسفند: ۲۹ یا ۳۰ (سال کبیسه)
-    final y = _birthYear;
-    if (y == null) return 30;
-    return _isLeapJalali(y) ? 30 : 29;
-  }
-
-  static bool _isLeapJalali(int year) {
-    // چرخه ۳۳ ساله تقریبی (کافی برای اعتبارسنجی فرم)
-    const leaps = <int>[1, 5, 9, 13, 17, 22, 26, 30];
-    return leaps.contains(year % 33);
-  }
+  static bool _isLeapJalali(int year) => Jalali(year, 12, 1).monthLength == 30;
 
   String get _birthDateValue {
     final y = _birthYear, m = _birthMonth, d = _birthDay;
@@ -1576,7 +1574,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
       },
     );
 
-    if (result != null && result.length == 3) {
+    if (mounted && result != null && result.length == 3) {
       setState(() {
         _birthYear = result[0];
         _birthMonth = result[1];
@@ -1602,6 +1600,11 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
       setState(() => _error = 'انتخاب تاریخ تولد الزامی است.');
       return;
     }
+    final birth = Jalali(_birthYear!, _birthMonth!, _birthDay!);
+    if (birth.toDateTime().isAfter(DateTime.now())) {
+      setState(() => _error = 'تاریخ تولد نمی‌تواند در آینده باشد.');
+      return;
+    }
     if (_provinceCode == null) {
       setState(() => _error = 'انتخاب استان الزامی است.');
       return;
@@ -1624,7 +1627,8 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
         city: _city!,
         address: _address.text.trim(),
       );
-      await widget.onRegistered(result);
+      if (!mounted) return;
+      widget.onRegistered(Map<String, dynamic>.from(result['marketer'] as Map));
     } on MarketerApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1765,7 +1769,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                 ),
                 _RegField(
                   controller: _secondaryMobile,
-                  label: 'تلفن دوم (اختیاری)',
+                  label: 'تلفن دوم (همراه یا ثابت با کد شهر)',
                   icon: Icons.phone_rounded,
                   keyboardType: TextInputType.phone,
                   maxLength: 11,
@@ -1773,10 +1777,10 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                   serverError: _serverError('secondary_mobile'),
                   validator: (v) {
                     final t = (v ?? '').trim();
-                    if (t.isEmpty) return null;
-                    return RegExp(r'^09\d{9}$').hasMatch(t)
+                    if (t.isEmpty) return 'وارد کردن تلفن دوم الزامی است.';
+                    return RegExp(r'^0[1-9][0-9]{9}$').hasMatch(t)
                         ? null
-                        : 'تلفن دوم باید ۱۱ رقم و با 09 شروع شود.';
+                        : 'تلفن دوم را با صفر و کد شهر (برای تلفن ثابت) وارد کنید.';
                   },
                 ),
 
@@ -1790,7 +1794,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                         items: [for (final p in kIranProvinces) p.name],
                         selected: provinceNameByCode(_provinceCode),
                       );
-                      if (picked == null) return;
+                      if (!mounted || picked == null) return;
                       setState(() {
                         _provinceCode = provinceCodeByName(picked);
                         _city = null;
@@ -1836,7 +1840,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                               items: cities,
                               selected: _city,
                             );
-                            if (picked == null) return;
+                            if (!mounted || picked == null) return;
                             setState(() {
                               _city = picked;
                               _fieldErrors = Map<String, String>.from(_fieldErrors)
@@ -1874,7 +1878,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
 
                 _RegField(
                   controller: _address,
-                  label: 'نشانی',
+                  label: 'آدرس دقیق سکونت',
                   icon: Icons.home_rounded,
                   maxLines: 3,
                   serverError: _serverError('address'),
@@ -1917,7 +1921,7 @@ class _MandatoryRegistrationFormState extends State<_MandatoryRegistrationForm> 
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
                   : const Icon(Icons.check_circle_rounded, size: 20),
-              label: Text(_submitting ? 'در حال ثبت...' : 'ثبت و ورود به پنل'),
+              label: Text(_submitting ? 'در حال ثبت...' : 'تأیید'),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF1E6FD9),
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -2163,7 +2167,7 @@ class _RegField extends StatelessWidget {
         maxLines: maxLines,
         textAlign: TextAlign.right,
         inputFormatters: [
-          if (digitsOnly) FilteringTextInputFormatter.digitsOnly,
+          if (digitsOnly) ...[_normalizeDigits, FilteringTextInputFormatter.digitsOnly],
           if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
         ],
         validator: validator,

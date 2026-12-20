@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../utils/app_ui_standards.dart';
 import 'hatef_motion.dart';
 
-/// نوار پایین برنامهٔ هاتف — نسخهٔ گرافیکی (خط‌کش طلایی).
-///
-/// پس‌زمینهٔ نوار تصویر `assets/images/gold_navbar.jpg` است و پنج ناحیهٔ
-/// لمسی دقیقاً روی پنج بخش تصویر قرار می‌گیرد:
-/// از راست به چپ: 0=خانه، 1=خبر فوری، 2=هاتف، 3=داشبورد، 4=پروفایل.
-class AppBottomNav extends StatefulWidget {
+/// The artwork and touch areas share the same bounds. Indices are right to
+/// left and match the existing shell, including Hamyar at the dashboard index.
+class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
     required this.currentIndex,
@@ -19,140 +15,81 @@ class AppBottomNav extends StatefulWidget {
   static const int itemCount = 5;
   static const int urgentNewsIndex = 1;
 
-  static const double _aspectRatio = 6.140;
+  static const double _aspectRatio = 1692 / 290;
+  // Widths between the separators in the cropped artwork, right to left.
+  static const List<int> _touchWidths = [395, 293, 304, 304, 396];
+  static const List<String> _labels = [
+    'خانه',
+    'خبر فوری',
+    'هاتف',
+    'همیار',
+    'پروفایل',
+  ];
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final int unreadUrgentCount;
 
   @override
-  State<AppBottomNav> createState() => _AppBottomNavState();
-}
-
-class _AppBottomNavState extends State<AppBottomNav> {
-  int _centerTap = 0;
-
-  static const List<String> _labels = [
-    'خانه',
-    'خبر فوری',
-    'هاتف',
-    'داشبورد',
-    'پروفایل',
-  ];
-
-  int get _safeIndex {
-    final raw = widget.currentIndex;
-    if (raw < 0 || raw >= AppBottomNav.itemCount) return 0;
-    return raw;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final height = (width / AppBottomNav._aspectRatio).clamp(60.0, 84.0);
-    final reduceMotion = ReducedMotionHelper.shouldReduceMotion(context);
+    final selectedIndex =
+        currentIndex >= 0 && currentIndex < itemCount ? currentIndex : 0;
 
     return Semantics(
       container: true,
       label: 'نوار ناوبری پایین',
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'assets/images/gold_navbar.jpg',
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (_, __, ___) => const ColoredBox(
-                color: Color(0xFF17325C),
-              ),
-            ),
-            const Align(
-              alignment: Alignment(0, -0.48),
-              child: IgnorePointer(child: _CenterGlow()),
-            ),
-            if (_centerTap > 0 && !reduceMotion)
-              Align(
-                alignment: const Alignment(0, -0.48),
-                child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(_centerTap),
-                    tween: Tween(begin: 0.7, end: 0.0),
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOut,
-                    child: const SizedBox(width: 38, height: 38),
-                    builder: (context, brightness, child) => DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFFD66B).withOpacity(brightness),
-                            blurRadius: 16,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: child,
-                    ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 84 * _aspectRatio),
+          child: AspectRatio(
+            aspectRatio: _aspectRatio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/hatef_red_bottom_nav.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, __, ___) => const ColoredBox(
+                    color: Color(0xFF72261D),
                   ),
                 ),
-              ),
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Row(
-                children: List.generate(AppBottomNav.itemCount, (i) {
-                  final selected = i == _safeIndex;
-                  return Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: selected,
-                      label: _labels[i],
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          if (i == 2 && !reduceMotion) {
-                            setState(() => _centerTap++);
-                          }
-                          widget.onTap(i);
-                        },
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (selected)
-                              IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.white.withOpacity(0.0),
-                                        Colors.white.withOpacity(0.10),
-                                      ],
-                                    ),
+                Row(
+                  textDirection: TextDirection.rtl,
+                  children: List.generate(itemCount, (i) {
+                    return Expanded(
+                      flex: _touchWidths[i],
+                      child: Semantics(
+                        button: true,
+                        selected: i == selectedIndex,
+                        label: _labels[i],
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onTap(i),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (i == urgentNewsIndex && unreadUrgentCount > 0)
+                                Positioned(
+                                  top: 6,
+                                  right: 8,
+                                  child: AttentionPulse(
+                                    count: unreadUrgentCount,
+                                    child: _badge(context),
                                   ),
                                 ),
-                              ),
-                            if (i == AppBottomNav.urgentNewsIndex &&
-                                widget.unreadUrgentCount > 0)
-                              Positioned(
-                                top: 6,
-                                right: 8,
-                                child: AttentionPulse(
-                                  count: widget.unreadUrgentCount,
-                                  child: _badge(context),
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
-              ),
+                    );
+                  }),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -160,7 +97,7 @@ class _AppBottomNavState extends State<AppBottomNav> {
 
   Widget _badge(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final count = widget.unreadUrgentCount;
+    final count = unreadUrgentCount;
     final text = count > 99 ? '99+' : '$count';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
@@ -183,57 +120,4 @@ class _AppBottomNavState extends State<AppBottomNav> {
       ),
     );
   }
-}
-
-class _CenterGlow extends StatefulWidget {
-  const _CenterGlow();
-
-  @override
-  State<_CenterGlow> createState() => _CenterGlowState();
-}
-
-class _CenterGlowState extends State<_CenterGlow>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _glow = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1250),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (ReducedMotionHelper.shouldReduceMotion(context)) {
-      _glow.reset();
-    } else if (!_glow.isAnimating) {
-      _glow.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _glow.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _glow,
-        builder: (context, _) {
-          final amount = Curves.easeInOut.transform(_glow.value);
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.amber.withOpacity(0.16)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withOpacity(0.12 + 0.16 * amount),
-                  blurRadius: 4 + 6 * amount,
-                  blurStyle: BlurStyle.outer,
-                ),
-              ],
-            ),
-            child: const SizedBox.square(dimension: 36),
-          );
-        },
-      );
 }
