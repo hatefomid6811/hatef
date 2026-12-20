@@ -53,7 +53,9 @@ jobs:
           cp ci/gradle-mirror.init.gradle ~/.gradle/init.d/mirror.gradle
 
       - name: Test home banner carousel and study coach
-        run: flutter test test/banner_slot_widget_test.dart test/hamyar_plan_test.dart test/hamyar_scheduler_test.dart test/hamyar_learning_page_test.dart
+        run: |
+          flutter test test/banner_slot_widget_test.dart test/hamyar_plan_test.dart test/hamyar_scheduler_test.dart test/hamyar_learning_page_test.dart
+          flutter test test/konkur_planner_test.dart test/konkur_page_test.dart
 
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001

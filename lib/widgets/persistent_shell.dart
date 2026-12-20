@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../screens/announcements_tab_screen.dart';
-import '../screens/hamyar_plan.dart';
-import '../screens/hamyar_screen.dart';
+import '../screens/hamyar_hub_screen.dart';
 import '../screens/hatef_about_screen.dart';
 import 'hatef_info_dialog.dart';
 import '../screens/home_screen.dart';
@@ -186,7 +185,8 @@ class _PersistentShellState extends State<PersistentShell>
       if (!mounted) return;
       if (news == null || (news['body']?.toString().trim().isEmpty ?? true)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('در حال حاضر خبر فوری فعالی ثبت نشده است.')),
+          const SnackBar(
+              content: Text('در حال حاضر خبر فوری فعالی ثبت نشده است.')),
         );
         return;
       }
@@ -229,8 +229,7 @@ class _PersistentShellState extends State<PersistentShell>
                             child: Text(
                               news!['body'].toString(),
                               textAlign: TextAlign.start,
-                              style:
-                                  const TextStyle(fontSize: 16, height: 1.8),
+                              style: const TextStyle(fontSize: 16, height: 1.8),
                             ),
                           ),
                         ),
@@ -259,19 +258,10 @@ class _PersistentShellState extends State<PersistentShell>
   /// صفحه‌ها به‌صورت getter ساخته می‌شوند تا با تعویض `apiClient` کهنه نشوند.
   List<Widget> get _pages => [
         const ProfileScreen(),
-        ValueListenableBuilder<String>(
-          valueListenable: ApiClient.tenantChanges,
-          builder: (context, tenant, child) {
-            final storageKey = hamyarStorageKey(
-              token: ApiClient.token,
-              baseUrl: ApiClient.baseUrl,
-              tenant: tenant,
-            );
-            return HamyarScreen(
-              key: ValueKey(storageKey),
-              storageKey: storageKey,
-            );
-          },
+        HomeTileVisibility(
+          visible: _currentIndex == 1,
+          quickEntrance: false,
+          child: const HamyarHubScreen(),
         ),
         const HatefAboutScreen(),
         AnnouncementsTabScreen(apiClient: widget.apiClient),

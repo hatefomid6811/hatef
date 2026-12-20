@@ -14,9 +14,21 @@ import '../modules/media/media_screen.dart';
 import '../modules/skyroom/skyroom_screen.dart';
 import '../modules/cultural/cultural_sports_landing_screen.dart';
 
-/// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
+/// A tile in the shared home layout. Destinations are built on tap.
+class HomeSection {
+  const HomeSection(this.icon, this.title, this.destination, {this.notice});
+
+  final IconData icon;
+  final String title;
+  final WidgetBuilder destination;
+  final String? notice;
+}
+
+/// قالب مشترک خانه و صفحهٔ پوشه‌های همیار.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.sections});
+
+  final List<HomeSection>? sections;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -53,21 +65,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return slides is List ? slides : const <dynamic>[];
   }
 
-  List<(IconData, String, Widget)> _sections(ApiClient apiClient) => [
-        (
-          Icons.campaign,
-          'اعلانات و اخبار',
-          AnnouncementsScreen(apiClient: apiClient)
-        ),
-        (Icons.chat_bubble_outline, 'پیام‌ها', const MessagesScreen()),
-        (Icons.menu_book, 'آموزش و تکالیف', const EducationScreen()),
-        (Icons.photo_library_outlined, 'رسانه و نشریه', const MediaScreen()),
-        (Icons.videocam, 'کلاس آنلاین', const ClassOnlineScreen()),
-        (
-          Icons.sports_soccer,
-          'فرهنگی و ورزشی',
-          const CulturalSportsLandingScreen()
-        ),
+  List<HomeSection> _sections(ApiClient apiClient) => [
+        HomeSection(Icons.campaign, 'اعلانات و اخبار',
+            (_) => AnnouncementsScreen(apiClient: apiClient)),
+        HomeSection(Icons.chat_bubble_outline, 'پیام‌ها',
+            (_) => const MessagesScreen()),
+        HomeSection(
+            Icons.menu_book, 'آموزش و تکالیف', (_) => const EducationScreen()),
+        HomeSection(Icons.photo_library_outlined, 'رسانه و نشریه',
+            (_) => const MediaScreen()),
+        HomeSection(
+            Icons.videocam, 'کلاس آنلاین', (_) => const ClassOnlineScreen(),
+            notice: 'ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
+        HomeSection(Icons.sports_soccer, 'فرهنگی و ورزشی',
+            (_) => const CulturalSportsLandingScreen()),
       ];
 
   @override
@@ -75,7 +86,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final apiClient = context.read<ApiClient>();
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final sections = _sections(apiClient);
+    final sections = widget.sections ?? _sections(apiClient);
+    final columns = widget.sections != null &&
+            (sections.length < 3 ||
+                MediaQuery.textScalerOf(context).scale(16) > 22)
+        ? 2
+        : 3;
 
     return CustomScrollView(
       slivers: [
@@ -135,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           sliver: SliverGrid.count(
-            crossAxisCount: 3,
+            crossAxisCount: columns,
             crossAxisSpacing: 12.0,
             mainAxisSpacing: 12.0,
             childAspectRatio: 0.92,
@@ -144,13 +160,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 HomeEntrance(
                   tileIndex: i,
                   child: _TilePressFeedback(
-                    builder: (context, pressed, onHighlightChanged, onActivate) {
-                      final (icon, title, page) = sections[i];
-                      final isOnlineClass = (title == 'کلاس آنلاین');
+                    builder:
+                        (context, pressed, onHighlightChanged, onActivate) {
+                      final section = sections[i];
+                      final icon = section.icon;
+                      final title = section.title;
+                      final isOnlineClass = section.notice != null;
                       return AnimatedContainer(
-                        duration: ReducedMotionHelper.shouldReduceMotion(context)
-                            ? Duration.zero
-                            : Duration(milliseconds: pressed ? 65 : 150),
+                        duration:
+                            ReducedMotionHelper.shouldReduceMotion(context)
+                                ? Duration.zero
+                                : Duration(milliseconds: pressed ? 65 : 150),
                         curve: Curves.easeOut,
                         decoration: BoxDecoration(
                           color: theme.cardColor,
@@ -185,14 +205,14 @@ class _HomeScreenState extends State<HomeScreen> {
                               onTap: () => onActivate(() {
                                 if (isOnlineClass) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
-                                      duration: Duration(seconds: 3),
+                                    SnackBar(
+                                      content: Text(section.notice!),
+                                      duration: const Duration(seconds: 3),
                                     ),
                                   );
                                 } else {
-                                  ShellRouter.push(context, page);
+                                  ShellRouter.push(
+                                      context, section.destination(context));
                                 }
                               }),
                               child: Stack(
