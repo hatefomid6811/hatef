@@ -61,28 +61,47 @@ void main() {
           home: Scaffold(body: HamyarScreen(storageKey: key)),
         );
 
+    Future<void> reveal(Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        150,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('hamyar-scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
+
+    final addTask = find.text('افزودن دستی کار درسی');
+    final taskCheckbox = find.byType(Checkbox);
     await tester.pumpWidget(page(key));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('افزودن کار درسی'));
+    await reveal(addTask);
+    await tester.tap(addTask);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'تمرین ریاضی');
     await tester.enterText(find.byType(TextFormField).last, '۲۵');
     await tester.ensureVisible(find.text('ذخیره'));
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
+    await reveal(taskCheckbox);
     expect(find.text('تمرین ریاضی'), findsOneWidget);
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(taskCheckbox);
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    expect(tester.widget<Checkbox>(taskCheckbox).value, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(page(key));
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    await reveal(taskCheckbox);
+    expect(find.text('تمرین ریاضی'), findsOneWidget);
+    expect(tester.widget<Checkbox>(taskCheckbox).value, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(page(_scope(_fakeToken({'user_id': 2}), 'school-a')!));
     await tester.pumpAndSettle();
+    await reveal(addTask);
     expect(find.text('تمرین ریاضی'), findsNothing);
+    expect(taskCheckbox, findsNothing);
   });
 }

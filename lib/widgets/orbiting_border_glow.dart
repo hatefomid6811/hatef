@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_ui_standards.dart';
 
-/// Paints a traveling electric glint with a compact halo on a rounded frame.
+/// Paints a smooth moving ribbon with a warm highlight that travels along it.
 class OrbitingBorderGlow extends StatefulWidget {
   const OrbitingBorderGlow({
     super.key,
@@ -103,85 +103,60 @@ class _OrbitingBorderPainter extends CustomPainter {
 
     final metric = (Path()..addRRect(frame)).computeMetrics().first;
     final length = metric.length;
-    final phase = 2 * math.pi * motion.value;
-    final center = motion.value * length;
-    final span = math.min(length * 0.23, softGold ? 58.0 : 76.0) *
-        (1 + 0.10 * math.sin(2 * phase));
-    final shimmer = 0.94 + 0.04 * math.sin(3 * phase + 0.7);
+    final span = math.min(length * 0.94, softGold ? 256.0 : 335.0);
+    final head = motion.value * length;
 
-    // Sample along the frame, not across it, so the spark hugs the corners.
-    Offset point(double t, double normalOffset) {
-      final tangent = metric.getTangentForOffset(
-        (center + (t - 0.70) * span) % length,
-      )!;
-      return tangent.position +
-          Offset(-tangent.vector.dy, tangent.vector.dx) * normalOffset;
+    // Use the exact frame contour, including where the ribbon crosses the seam.
+    Path segment(double from, double to) {
+      final start = from % length;
+      final end = start + (to - from);
+      if (end <= length) return metric.extractPath(start, end);
+      return metric.extractPath(start, length)
+        ..extendWithPath(metric.extractPath(0, end - length), Offset.zero);
     }
 
-    double zigzag(double t) {
-      final wave = math.sin(2 * math.pi * (5.5 * t) - 4 * phase);
-      final detail = math.sin(2 * math.pi * (9.5 * t) + 3 * phase);
-      return (1.05 * wave + 0.44 * detail) * math.sin(math.pi * t);
+    double smooth(double value) {
+      final t = value.clamp(0.0, 1.0).toDouble();
+      return t * t * (3 - 2 * t);
     }
 
-    const steps = 28;
-    final points = List.generate(steps + 1, (i) {
-      final t = i / steps;
-      return point(t, zigzag(t));
-    });
-    final halo = Path()..moveTo(points[9].dx, points[9].dy);
-    for (var i = 10; i <= 26; i++) {
-      halo.lineTo(points[i].dx, points[i].dy);
-    }
-    final glowPaint = Paint()
+    final tail = head - span;
+    canvas.drawPath(
+      segment(tail + span * 0.05, head - span * 0.03),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.4
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0x72E6A03C)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.9),
+    );
+
+    // Sweep from the head toward the tail. The crest fades completely before
+    // restarting, rather than dimming or brightening the whole frame at once.
+    final cycle = (motion.value * 3) % 1.0;
+    final crest = -0.24 + 1.48 * cycle;
+    const steps = 64;
+    final body = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 4.0
-      ..color = const Color(0xFFE4A34C).withOpacity(0.37 * shimmer)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.1);
-    canvas.drawPath(halo, glowPaint);
-    glowPaint
-      ..strokeWidth = 2.5
-      ..color = const Color(0xFFFFD38A).withOpacity(0.45 * shimmer)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.85);
-    canvas.drawPath(halo, glowPaint);
-
-    final line = Paint()..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round;
     for (var i = 0; i < steps; i++) {
       final t = (i + 0.5) / steps;
-      final ramp = t < 0.70 ? t / 0.70 : (1 - t) / 0.30;
-      final brightness = ramp * ramp * (3 - 2 * ramp);
-      line
-        ..strokeWidth = 0.55 + 0.95 * brightness
+      final fromHead = 1 - t;
+      final highlight = smooth(1 - (fromHead - crest).abs() / 0.24);
+      final taper = smooth(t / 0.10) * smooth(fromHead / 0.055);
+      body
+        ..strokeWidth = 0.8 + 2.5 * taper
         ..color = Color.lerp(
-          const Color(0xFFE0A65D),
-          const Color(0xFFFFFCF2),
-          brightness,
+          const Color(0xFFDC943B),
+          const Color(0xFFFFF1CA),
+          highlight,
         )!
-            .withOpacity(brightness * shimmer);
-      canvas.drawLine(points[i], points[i + 1], line);
+            .withOpacity(taper * (0.88 + 0.12 * highlight));
+      canvas.drawPath(
+        segment(tail + span * i / steps, tail + span * (i + 1) / steps),
+        body,
+      );
     }
-
-    // Two tiny offshoots bend with the current; no random flashes.
-    void branch(double start, double bend) {
-      var previous = point(start, zigzag(start));
-      for (var i = 1; i <= 4; i++) {
-        final q = i / 4;
-        final t = start + 0.17 * q;
-        final spread = bend * q * (0.83 + 0.17 * math.sin(3 * phase));
-        final current = point(t, zigzag(t) * (1 - 0.55 * q) + spread);
-        line
-          ..strokeWidth = 0.75 - 0.35 * q
-          ..color =
-              const Color(0xFFFFE2AE).withOpacity((0.58 - 0.48 * q) * shimmer);
-        canvas.drawLine(previous, current, line);
-        previous = current;
-      }
-    }
-
-    branch(0.46, -3.0);
-    branch(0.65, 2.6);
   }
 
   @override
