@@ -1,20 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shamsi_date/shamsi_date.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'hamyar_learning_page.dart';
 import 'hamyar_plan.dart';
-
-String _fa(Object value) => value.toString().replaceAllMapped(
-      RegExp(r'[0-9]'),
-      (match) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(match[0]!)],
-    );
-
-String _dateLabel(DateTime date) {
-  final jalali = Jalali.fromDateTime(date);
-  return _fa('${jalali.day} ${jalali.formatter.mN}');
-}
+import 'hamyar_planner_page.dart';
 
 class HamyarScreen extends StatefulWidget {
   const HamyarScreen({super.key, required this.storageKey});
@@ -52,7 +43,7 @@ class _HamyarScreenState extends State<HamyarScreen> {
     }
   }
 
-  Future<void> _save(List<HamyarTask> next) async {
+  Future<void> _save(List<HamyarTask> next, {String? message}) async {
     if (_saving || _tasks == null) return;
     setState(() => _saving = true);
     try {
@@ -62,7 +53,13 @@ class _HamyarScreenState extends State<HamyarScreen> {
         jsonEncode(next.map((task) => task.toJson()).toList()),
       );
       if (!saved) throw StateError('Unable to save study plan');
-      if (mounted) setState(() => _tasks = next);
+      if (mounted) {
+        setState(() => _tasks = next);
+        if (message != null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -117,6 +114,89 @@ class _HamyarScreenState extends State<HamyarScreen> {
     await _save(List<HamyarTask>.of(_tasks!)..removeAt(index));
   }
 
+  Future<void> _plan(DateTime today, List<HamyarTask> tasks) async {
+    final sessions = await Navigator.of(context).push<List<HamyarTask>>(
+      MaterialPageRoute(
+          builder: (_) => HamyarPlannerPage(today: today, tasks: tasks)),
+    );
+    if (!mounted || sessions == null || _tasks == null) return;
+    setState(() => _week = true);
+    await _save([..._tasks!, ...sessions],
+        message: 'پیشنهاد همیار به برنامهٔ هفته اضافه شد.');
+  }
+
+  Future<bool> _confirm(String title, String details, String action) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              title: Text(title),
+              content: Text(details),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('انصراف')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: Text(action)),
+              ],
+            ),
+          ),
+        ) ==
+        true;
+  }
+
+  Future<void> _learn({required bool practice}) async {
+    final topic = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => HamyarLearningPage(
+          practice: practice, canPlan: _tasks != null && !_saving),
+    ));
+    if (!mounted || topic == null || _tasks == null || _saving) return;
+    final title = 'ریاضی پنجم: مرور $topic';
+    final tomorrow = hamyarDay(DateTime.now(), 1);
+    final confirmed = await _confirm(
+        'مرور برای فردا اضافه شود؟', '$title · ۱۰ دقیقه', 'افزودن مرور');
+    if (!confirmed || !mounted) return;
+    if (_tasks!.any(
+        (task) => task.title == title && task.day == tomorrow && !task.done)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('این مرور از قبل در برنامهٔ فردا هست.')));
+      return;
+    }
+    setState(() => _week = true);
+    await _save([
+      ..._tasks!,
+      HamyarTask(title: title, day: tomorrow, minutes: 10),
+    ], message: 'مرور به برنامهٔ فردا اضافه شد.');
+  }
+
+  Future<void> _moveToTomorrow(int index, DateTime today) async {
+    final task = _tasks![index];
+    final confirmed = await _confirm(
+        'این کار به فردا منتقل شود؟', task.title, 'انتقال به فردا');
+    if (!confirmed || !mounted) return;
+    setState(() => _week = true);
+    await _save(
+        List<HamyarTask>.of(_tasks!)..[index] = task.onDay(hamyarDay(today, 1)),
+        message: 'کار به فردا منتقل شد.');
+  }
+
+  Widget _entry(
+          IconData icon, String title, String subtitle, VoidCallback? onTap) =>
+      Card(
+        child: ListTile(
+          leading: Icon(icon,
+              color:
+                  onTap == null ? null : Theme.of(context).colorScheme.primary),
+          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          subtitle: Text(subtitle),
+          trailing: const Icon(Icons.chevron_left),
+          enabled: onTap != null,
+          onTap: onTap,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final today = hamyarDay(DateTime.now());
@@ -145,12 +225,35 @@ class _HamyarScreenState extends State<HamyarScreen> {
                   Text('همیار تحصیلی',
                       style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 6),
-                  const Text('برنامهٔ درس‌ها و تمرین‌ها؛ فقط روی همین دستگاه'),
+                  const Text(
+                      'برای درس‌خواندن برنامه بساز، مبحثی را یاد بگیر یا خودت را امتحان کن.'),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          _entry(
+              Icons.calendar_month_outlined,
+              'برنامه‌ام را بساز',
+              'وقت آزاد و موعدها را بده؛ پیشنهاد امروز و هفته را ببین.',
+              tasks == null || _saving ? null : () => _plan(today, tasks)),
+          _entry(
+              Icons.menu_book_outlined,
+              'این مبحث را نمی‌فهمم',
+              'ریاضی پنجم؛ توضیح ساده و مثال‌های حل‌شده.',
+              () => _learn(practice: false)),
+          _entry(
+              Icons.quiz_outlined,
+              'از من سؤال بپرس',
+              'ریاضی پنجم؛ تمرین، راهنمایی و توضیح پاسخ.',
+              () => _learn(practice: true)),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text('برنامهٔ من',
+                style: Theme.of(context).textTheme.titleLarge),
+          ),
+          const SizedBox(height: 8),
           if (widget.storageKey == null)
             const Card(
               child: ListTile(
@@ -194,11 +297,11 @@ class _HamyarScreenState extends State<HamyarScreen> {
             Card(
               child: ListTile(
                 title: Text(_week
-                    ? '${_dateLabel(today)} تا ${_dateLabel(hamyarDay(today, 6))}'
-                    : _dateLabel(today)),
+                    ? '${hamyarDateLabel(today)} تا ${hamyarDateLabel(hamyarDay(today, 6))}'
+                    : hamyarDateLabel(today)),
                 subtitle: Text(
-                  '${_fa(completed)} از ${_fa(visible.length)} انجام شده'
-                  ' · ${_fa(remaining)} دقیقه باقی مانده',
+                  '${hamyarFa(completed)} از ${hamyarFa(visible.length)} انجام شده'
+                  ' · ${hamyarFa(remaining)} دقیقه کارِ انجام‌نشده',
                 ),
               ),
             ),
@@ -229,23 +332,32 @@ class _HamyarScreenState extends State<HamyarScreen> {
                     onSelected: (action) {
                       if (action == 'edit') {
                         _edit(today, index);
-                      } else {
+                      } else if (action == 'tomorrow') {
+                        _moveToTomorrow(index, today);
+                      } else if (action == 'delete') {
                         _delete(index);
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('ویرایش و جابه‌جایی')),
-                      PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                          value: 'edit', child: Text('ویرایش و جابه‌جایی')),
+                      if (!tasks[index].done &&
+                          !tasks[index].day.isAfter(today))
+                        const PopupMenuItem(
+                            value: 'tomorrow',
+                            child: Text('پیشنهاد انتقال به فردا')),
+                      const PopupMenuItem(value: 'delete', child: Text('حذف')),
                     ],
                   ),
                 ),
               ),
             const SizedBox(height: 8),
-            FilledButton.icon(
+            OutlinedButton.icon(
               onPressed: _saving ? null : () => _edit(today),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('افزودن کار درسی'),
+              label: const Text('افزودن دستی کار درسی'),
             ),
+            const Text('برنامه فقط روی همین دستگاه ذخیره می‌شود.'),
           ],
         ],
       ),
@@ -253,8 +365,8 @@ class _HamyarScreenState extends State<HamyarScreen> {
   }
 
   String _taskDetails(HamyarTask task, DateTime today) => [
-        _dateLabel(task.day),
-        '${_fa(task.minutes)} دقیقه',
+        hamyarDateLabel(task.day),
+        '${hamyarFa(task.minutes)} دقیقه',
         if (task.important) 'مهم',
         if (!task.done && task.day.isBefore(today)) 'عقب‌افتاده',
       ].join(' · ');
@@ -274,7 +386,7 @@ class _TaskDialogState extends State<_TaskDialog> {
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.initial?.title);
   late final _minutes = TextEditingController(
-    text: _fa(widget.initial?.minutes ?? 20),
+    text: hamyarFa(widget.initial?.minutes ?? 20),
   );
   late DateTime _day = widget.initial?.day ?? widget.today;
   late bool _important = widget.initial?.important ?? false;
@@ -286,25 +398,18 @@ class _TaskDialogState extends State<_TaskDialog> {
     super.dispose();
   }
 
-  int? _parseMinutes(String? value) {
-    var input = (value ?? '').trim();
-    for (var i = 0; i < 10; i++) {
-      input = input.replaceAll('۰۱۲۳۴۵۶۷۸۹'[i], '$i');
-      input = input.replaceAll('٠١٢٣٤٥٦٧٨٩'[i], '$i');
-    }
-    return RegExp(r'^[0-9]+$').hasMatch(input) ? int.tryParse(input) : null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final days = <DateTime>{
       for (var i = 0; i < 7; i++) hamyarDay(widget.today, i),
       if (widget.initial != null) widget.initial!.day,
-    }.toList()..sort();
+    }.toList()
+      ..sort();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: Text(widget.initial == null ? 'کار درسی جدید' : 'ویرایش کار درسی'),
+        title:
+            Text(widget.initial == null ? 'کار درسی جدید' : 'ویرایش کار درسی'),
         scrollable: true,
         content: Form(
           key: _form,
@@ -314,7 +419,8 @@ class _TaskDialogState extends State<_TaskDialog> {
               TextFormField(
                 controller: _title,
                 maxLength: 100,
-                decoration: const InputDecoration(labelText: 'نام درس یا تمرین'),
+                decoration:
+                    const InputDecoration(labelText: 'نام درس یا تمرین'),
                 validator: (value) => (value ?? '').trim().isEmpty
                     ? 'نام درس یا تمرین را بنویس.'
                     : null,
@@ -324,7 +430,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'مدت (دقیقه)'),
                 validator: (value) {
-                  final minutes = _parseMinutes(value);
+                  final minutes = hamyarNumber(value);
                   return minutes == null || minutes < 1 || minutes > 480
                       ? 'مدت را از ۱ تا ۴۸۰ دقیقه وارد کن.'
                       : null;
@@ -339,8 +445,8 @@ class _TaskDialogState extends State<_TaskDialog> {
                     DropdownMenuItem(
                       value: day,
                       child: Text(day == widget.today
-                          ? 'امروز · ${_dateLabel(day)}'
-                          : _dateLabel(day)),
+                          ? 'امروز · ${hamyarDateLabel(day)}'
+                          : hamyarDateLabel(day)),
                     ),
                 ],
                 onChanged: (value) {
@@ -369,7 +475,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                 HamyarTask(
                   title: _title.text.trim(),
                   day: _day,
-                  minutes: _parseMinutes(_minutes.text)!,
+                  minutes: hamyarNumber(_minutes.text)!,
                   important: _important,
                   done: widget.initial?.done ?? false,
                 ),
