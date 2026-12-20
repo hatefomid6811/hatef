@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import 'orbiting_border_glow.dart';
 import 'ticker.dart';
 
 class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
@@ -28,21 +29,43 @@ class SchoolHeader extends StatefulWidget implements PreferredSizeWidget {
 }
 
 class HeaderTickerBar extends StatelessWidget implements PreferredSizeWidget {
-  const HeaderTickerBar({Key? key}) : super(key: key);
+  const HeaderTickerBar({super.key});
+
+  static const double _height = 54;
+  static const _radius = BorderRadius.all(Radius.circular(999));
+
+  @override
+  Size get preferredSize => const Size.fromHeight(_height);
 
   @override
   Widget build(BuildContext context) {
-    return Ticker(
-      text: 'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
-      height: 54,
-      backgroundColor: const Color(0xFFD32F2F),
-      foregroundColor: Colors.white,
-      fontSize: 18,
+    return const SizedBox(
+      height: _height,
+      width: double.infinity,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: OrbitingBorderGlow(
+          borderRadius: _radius,
+          inset: 2.5,
+          outlineColor: Color(0x55E26663),
+          child: Padding(
+            padding: EdgeInsets.all(3),
+            child: ClipRRect(
+              borderRadius: _radius,
+              child: Ticker(
+                text: 'سامانه هوشمند هاتف - اطلاعیه‌های مهم و اخبار مدرسه',
+                height: 44,
+                backgroundColor: Color(0xFFD32F2F),
+                foregroundColor: Colors.white,
+                fontSize: 18,
+                fadeEdges: true,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
-
-  @override
-  Size get preferredSize => const Size.fromHeight(54);
 }
 
 class AppHeader extends SchoolHeader {
