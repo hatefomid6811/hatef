@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/orbiting_border_glow.dart';
 import 'ad_registration_screen.dart';
 import 'login_screen.dart';
 import 'marketer_screen.dart';
@@ -278,61 +279,64 @@ class _LandingButtonState extends State<_LandingButton> {
             ),
           ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: border, width: 1.4),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: primary
-                    ? const [Color(0xFF17744E), Color(0xFF06432E)]
-                    : const [Color(0xFFFFBA4D), Color(0xFFF28D08)],
+        child: _withGlow(
+          radius,
+          Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: border, width: 1.4),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: primary
+                      ? const [Color(0xFF17744E), Color(0xFF06432E)]
+                      : const [Color(0xFFFFBA4D), Color(0xFFF28D08)],
+                ),
               ),
-            ),
-            child: InkWell(
-              borderRadius: radius,
-              onTap: widget.onTap,
-              onHighlightChanged: (pressed) {
-                if (mounted && _pressed != pressed) {
-                  setState(() => _pressed = pressed);
-                }
-              },
-              splashColor: Colors.white24,
-              highlightColor: Colors.black12,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: primary ? 52 : 48),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: primary ? 18 : 6, vertical: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        primary
-                            ? Icons.person_outline_rounded
-                            : Icons.chevron_left_rounded,
-                        color: foreground,
-                        size: primary ? 22 : 16,
-                      ),
-                      SizedBox(width: primary ? 8 : 2),
-                      Flexible(
-                        child: Text(
-                          widget.label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: foreground,
-                            fontSize: primary ? 16 : 13,
-                            fontWeight: FontWeight.w800,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: widget.onTap,
+                onHighlightChanged: (pressed) {
+                  if (mounted && _pressed != pressed) {
+                    setState(() => _pressed = pressed);
+                  }
+                },
+                splashColor: Colors.white24,
+                highlightColor: Colors.black12,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: primary ? 52 : 48),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: primary ? 18 : 6, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          primary
+                              ? Icons.person_outline_rounded
+                              : Icons.chevron_left_rounded,
+                          color: foreground,
+                          size: primary ? 22 : 16,
+                        ),
+                        SizedBox(width: primary ? 8 : 2),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: foreground,
+                              fontSize: primary ? 16 : 13,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -341,5 +345,12 @@ class _LandingButtonState extends State<_LandingButton> {
         ),
       ),
     );
+  }
+
+  Widget _withGlow(BorderRadius radius, Widget surface) {
+    return widget.primary
+        ? OrbitingBorderGlow(
+            borderRadius: radius, softGold: true, child: surface)
+        : surface;
   }
 }
