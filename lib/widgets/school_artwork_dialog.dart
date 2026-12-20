@@ -86,6 +86,7 @@ class _SchoolArtworkDialogState extends State<SchoolArtworkDialog> {
           heightFactor: 1,
           child: Semantics(
             scopesRoute: true,
+            explicitChildNodes: true,
             namesRoute: true,
             label: label,
             child: SizedBox(
