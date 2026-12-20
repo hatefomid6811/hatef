@@ -151,44 +151,28 @@ class ShellBodyTransition extends StatelessWidget {
   }
 }
 
-/// Brief attention cue only on arrival/increase, not on every UI rebuild.
-class AttentionPulse extends StatefulWidget {
-  const AttentionPulse({super.key, required this.count, required this.child});
-
-  final int count;
-  final Widget child;
+/// Highlights the urgent icon until the displayed news is acknowledged.
+class UrgentIconFlash extends StatefulWidget {
+  const UrgentIconFlash({super.key});
 
   @override
-  State<AttentionPulse> createState() => _AttentionPulseState();
+  State<UrgentIconFlash> createState() => _UrgentIconFlashState();
 }
 
-class _AttentionPulseState extends State<AttentionPulse>
+class _UrgentIconFlashState extends State<UrgentIconFlash>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 750),
   );
-  bool _reduce = false;
-  bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduce = ReducedMotionHelper.shouldReduceMotion(context);
-    if (!_initialized && widget.count > 0 && !_reduce) {
-      _controller.forward(from: 0);
-    }
-    _initialized = true;
-    if (_reduce) _controller.reset();
-  }
-
-  @override
-  void didUpdateWidget(covariant AttentionPulse oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.count <= 0) {
-      _controller.reset();
-    } else if (!_reduce && widget.count > oldWidget.count) {
-      _controller.forward(from: 0);
+    if (ReducedMotionHelper.shouldReduceMotion(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
     }
   }
 
@@ -202,28 +186,17 @@ class _AttentionPulseState extends State<AttentionPulse>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      child: widget.child,
       builder: (context, child) {
-        final phase = (_controller.value * 2) % 1.0;
-        final peak = Curves.easeInOut.transform(1 - (2 * phase - 1).abs());
-        final firstBeat = _controller.value < 0.5 ? peak : 0.0;
-        return Transform.scale(
-          scale: 1 + 0.13 * peak,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .error
-                      .withOpacity(0.42 * firstBeat),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ],
+        final level = Curves.easeInOut.transform(_controller.value);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color.lerp(
+                const Color(0x90000000), const Color(0x52FF8B47), level),
+            border: Border.all(
+              color: const Color(0xFFFFC261).withOpacity(level),
+              width: 2,
             ),
-            child: child,
           ),
         );
       },

@@ -71,15 +71,20 @@ class AppBottomNav extends StatelessWidget {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              if (i == urgentNewsIndex && unreadUrgentCount > 0)
-                                Positioned(
-                                  top: 6,
-                                  right: 8,
-                                  child: AttentionPulse(
-                                    count: unreadUrgentCount,
-                                    child: _badge(context),
+                              if (i == urgentNewsIndex &&
+                                  unreadUrgentCount > 0) ...[
+                                const Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: FractionallySizedBox(
+                                      widthFactor: 0.94,
+                                      heightFactor: 0.86,
+                                      child: UrgentIconFlash(),
+                                    ),
                                   ),
                                 ),
+                                Positioned(
+                                    top: 6, right: 8, child: _badge(context)),
+                              ],
                             ],
                           ),
                         ),

@@ -1,26 +1,33 @@
 import 'package:flutter/widgets.dart';
 
 import '../widgets/manager_popup_dialog.dart';
-import 'manager_popup_http.dart';
+import 'api_client.dart';
 import 'manager_popup_service.dart';
 
-/// نقطه ورود واحد. بعد از لاگین (یا در initState صفحه اصلی) صدا بزنید.
+/// Called once on the first home screen of the signed-in shell.
 class ManagerPopupBootstrap {
-  static bool _running = false;
-
   static Future<void> maybeShow(
     BuildContext context, {
-    ManagerPopupGetJson? getJson,
+    required bool Function() canPresent,
   }) async {
-    if (_running) return;
-    _running = true;
     try {
-      final service = ManagerPopupService(getJson ?? managerPopupHttpGetJson);
-      await ManagerPopupDialog.showIfNeeded(context, service);
+      await ApiClient.init();
+      if (!context.mounted || !canPresent()) return;
+      final tenant = ApiClient.tenantId;
+      final base = ApiClient.baseUrl;
+      final token = ApiClient.token;
+      final service = ManagerPopupService((path) async {
+        final data = await ApiClient.get(path);
+        return data is Map ? Map<String, dynamic>.from(data) : {};
+      }, scope: '$base/$tenant', cacheEnabled: false);
+      await ManagerPopupDialog.showIfNeeded(context, service,
+          canPresent: () =>
+              ApiClient.tenantId == tenant &&
+              ApiClient.baseUrl == base &&
+              ApiClient.token == token &&
+              canPresent());
     } catch (_) {
-      // هرگز نباید ورود کاربر را بشکند
-    } finally {
-      _running = false;
+      // A message or network failure must never block entry to the app.
     }
   }
 }

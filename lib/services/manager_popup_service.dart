@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// امضای تابع دریافت JSON از سرور (تا سرویس به کلاینت خاصی وابسته نباشد).
-typedef ManagerPopupGetJson = Future<Map<String, dynamic>> Function(String path);
+typedef ManagerPopupGetJson = Future<Map<String, dynamic>> Function(
+    String path);
 
 class ManagerPopup {
   final String title;
@@ -39,28 +40,38 @@ class ManagerPopup {
 }
 
 class ManagerPopupService {
-  static const kLastShownDay = 'manager_popup_last_shown_day';
-  static const kSeenVersion = 'manager_popup_seen_version';
+  static const kLastShownAt = 'manager_popup_last_shown_at';
   static const kCache = 'manager_popup_cache';
-  static const kEndpoint = '/api/announcements/manager-popup/';
+  static const kEndpoint = '/api/v1/announcements/manager-popup/';
 
   final ManagerPopupGetJson getJson;
-  ManagerPopupService(this.getJson);
+  final String scope;
+  final bool cacheEnabled;
+  final DateTime Function() _now;
+
+  ManagerPopupService(
+    this.getJson, {
+    this.scope = '',
+    this.cacheEnabled = true,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  String _key(String name) => scope.isEmpty ? name : '$name:$scope';
 
   /// از سرور می‌گیرد؛ در خطای شبکه از آخرین کش استفاده می‌کند.
   Future<ManagerPopup?> fetch() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = cacheEnabled ? await SharedPreferences.getInstance() : null;
     try {
       final data = await getJson(kEndpoint);
       if (data['has_popup'] != true) {
-        await prefs.remove(kCache);
+        await prefs?.remove(_key(kCache));
         return null;
       }
       final popup = ManagerPopup.fromJson(data);
-      await prefs.setString(kCache, jsonEncode(popup.toJson()));
+      await prefs?.setString(_key(kCache), jsonEncode(popup.toJson()));
       return popup;
     } catch (_) {
-      final raw = prefs.getString(kCache);
+      final raw = prefs?.getString(_key(kCache));
       if (raw == null) return null;
       try {
         return ManagerPopup.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -70,24 +81,19 @@ class ManagerPopupService {
     }
   }
 
-  /// یک‌بار در روز؛ اگر ادمین متن را عوض کند (version جدید) همان روز یک‌بار دیگر.
+  /// A rolling 24-hour window, even if the admin publishes a new version.
   Future<bool> shouldShow(ManagerPopup p) async {
     if (p.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
-    final today = todayKey();
-    if (prefs.getString(kLastShownDay) != today) return true;
-    return prefs.getString(kSeenVersion) != p.version;
+    final last = prefs.getInt(_key(kLastShownAt));
+    return last == null ||
+        _now().millisecondsSinceEpoch - last >=
+            const Duration(hours: 24).inMilliseconds;
   }
 
-  Future<void> markShown(ManagerPopup p) async {
+  Future<void> markShown() async {
+    final shownAt = _now().millisecondsSinceEpoch;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kLastShownDay, todayKey());
-    await prefs.setString(kSeenVersion, p.version);
-  }
-
-  /// تاریخ محلی دستگاه (نه UTC) — وگرنه بامداد باگ می‌شود.
-  static String todayKey([DateTime? now]) {
-    final n = now ?? DateTime.now();
-    return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+    await prefs.setInt(_key(kLastShownAt), shownAt);
   }
 }

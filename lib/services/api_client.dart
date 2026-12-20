@@ -413,25 +413,22 @@ class ApiClient {
 
   /// شمارش اعلان‌های فوری خوانده‌نشده در مدرسهٔ فعال.
   static Future<UnreadUrgentNews> getUnreadUrgentNews() async {
-    try {
-      final data = await get("/api/v1/announcements/unread-urgent-count/");
-      if (data is Map) {
-        final rawCount = data["count"];
-        final count =
-            rawCount is int ? rawCount : int.tryParse("$rawCount") ?? 0;
-        final rawIds = data["ids"];
-        final ids = rawIds is List
-            ? rawIds
-                .map((e) => e is int ? e : int.tryParse("$e"))
-                .whereType<int>()
-                .toList(growable: false)
-            : const <int>[];
-        return UnreadUrgentNews(count: count < 0 ? 0 : count, ids: ids);
-      }
-    } catch (_) {
-      // بی‌صدا: بَج نباید باعث خطای صفحه شود.
+    final data = await get("/api/v1/announcements/unread-urgent-count/");
+    if (data is! Map) {
+      throw const FormatException("Invalid unread urgent-news response");
     }
-    return const UnreadUrgentNews.empty();
+    final count = int.tryParse('${data["count"]}');
+    if (count == null || count < 0) {
+      throw const FormatException("Invalid unread urgent-news count");
+    }
+    final rawIds = data["ids"];
+    final ids = rawIds is List
+        ? rawIds
+            .map((e) => int.tryParse('$e'))
+            .whereType<int>()
+            .toList(growable: false)
+        : const <int>[];
+    return UnreadUrgentNews(count: count, ids: ids);
   }
 
   /// ثبت تأییدیه مطالعه برای اعلان‌های فوری خوانده‌نشده (همه یا فقط `ids`).

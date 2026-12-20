@@ -12,12 +12,14 @@ import '../screens/home_screen.dart';
 import '../screens/profile_screen.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
+import '../services/manager_popup_bootstrap.dart';
 import 'app_bottom_nav.dart';
 import 'app_drawer.dart';
 import 'app_header.dart';
 import 'hatef_motion.dart';
 import 'hatef_popup.dart';
 import 'banner_slot_widget.dart';
+import 'school_artwork_dialog.dart';
 import 'shell_router.dart';
 
 /// پوستهٔ اصلی برنامه پس از ورود.
@@ -42,16 +44,20 @@ class PersistentShell extends StatefulWidget {
 
 class _PersistentShellState extends State<PersistentShell>
     with WidgetsBindingObserver {
-  static const Duration _refreshInterval = Duration(minutes: 3);
+  static const Duration _refreshInterval = Duration(seconds: 30);
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   int _currentIndex = 4; // خانه (اندیس صفحه)
 
   /// تبدیل اندیس بصری نوار (۰=خانه از راست) به اندیس صفحه در _pages
   static const List<int> _visualToPage = [4, 3, 2, 1, 0];
   static const List<int> _pageToVisual = [4, 3, 2, 1, 0];
-  int _unreadUrgentCount = 0;
-  bool _refreshing = false;
+  UnreadUrgentNews _unreadUrgent = const UnreadUrgentNews.empty();
+  int _unreadRequest = 0;
+  int _schoolRevision = 0;
+  bool _markingUrgent = false;
+  Future<void> _urgentReadQueue = Future<void>.value();
   Timer? _refreshTimer;
   bool _showingUrgentPopup = false;
 
@@ -70,6 +76,19 @@ class _PersistentShellState extends State<PersistentShell>
     WidgetsBinding.instance.addObserver(this);
     ShellRouter.clear();
     ShellRouter.stack.addListener(_markHomeVisitedWhenOpeningSection);
+    ApiClient.tenantChanges.addListener(_onSchoolChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ManagerPopupBootstrap.maybeShow(context,
+          canPresent: () =>
+              mounted &&
+              _currentIndex == 4 &&
+              !_returningHome &&
+              !ShellRouter.canPop &&
+              !_showingUrgentPopup &&
+              _scaffoldKey.currentState?.isDrawerOpen == false &&
+              ModalRoute.of(context)?.isCurrent == true));
+    });
     _refreshUnreadState();
     _loadUserRole();
     _loadBottomBanner();
@@ -80,6 +99,7 @@ class _PersistentShellState extends State<PersistentShell>
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    ApiClient.tenantChanges.removeListener(_onSchoolChanged);
     ShellRouter.stack.removeListener(_markHomeVisitedWhenOpeningSection);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -121,31 +141,52 @@ class _PersistentShellState extends State<PersistentShell>
     }
   }
 
-  /// تعداد خبرهای فوری خوانده‌نشده؛ در خطا مقدار قبلی حفظ می‌شود.
+  void _onSchoolChanged() {
+    _schoolRevision++;
+    _markingUrgent = false;
+    _urgentReadQueue = Future<void>.value();
+    setState(() => _unreadUrgent = const UnreadUrgentNews.empty());
+    unawaited(_refreshUnreadState());
+  }
+
+  /// Keep the previous warning when a network request fails.
   Future<void> _refreshUnreadState() async {
-    if (_refreshing) return;
-    _refreshing = true;
+    if (_markingUrgent) return;
+    final request = ++_unreadRequest;
+    final school = _schoolRevision;
     try {
       final result = await ApiClient.getUnreadUrgentNews();
-      if (!mounted) return;
-      if (result.count != _unreadUrgentCount) {
-        setState(() => _unreadUrgentCount = result.count);
-      }
-    } finally {
-      _refreshing = false;
+      if (!mounted || request != _unreadRequest || school != _schoolRevision)
+        return;
+      setState(() => _unreadUrgent = result);
+    } catch (_) {
+      // A temporary network failure is not a read receipt.
     }
   }
 
-  Future<void> _markUrgentAsRead({bool force = false}) async {
-    if (_unreadUrgentCount == 0 && !force) return;
-    final previous = _unreadUrgentCount;
-    if (previous > 0) setState(() => _unreadUrgentCount = 0);
+  Future<void> _markUrgentAsRead(int id) async {
+    _markingUrgent = true;
+    _unreadRequest++;
+    final school = _schoolRevision;
+    final previous = _unreadUrgent;
+    final wasUnread = previous.count > 0 &&
+        (previous.ids.isEmpty || previous.ids.contains(id));
+    if (wasUnread) {
+      setState(() => _unreadUrgent = UnreadUrgentNews(
+          count: previous.count - 1,
+          ids: previous.ids.where((item) => item != id).toList()));
+    }
     try {
-      await ApiClient.markUrgentNewsAsRead();
-      await _refreshUnreadState();
+      await ApiClient.markUrgentNewsAsRead(ids: [id]);
     } catch (_) {
-      if (!mounted || previous == 0) return;
-      setState(() => _unreadUrgentCount = previous);
+      if (mounted && school == _schoolRevision) {
+        setState(() => _unreadUrgent = previous);
+      }
+    } finally {
+      if (mounted && school == _schoolRevision) {
+        _markingUrgent = false;
+        unawaited(_refreshUnreadState());
+      }
     }
   }
 
@@ -172,83 +213,40 @@ class _PersistentShellState extends State<PersistentShell>
     if (_showingUrgentPopup || !mounted) return;
     _showingUrgentPopup = true;
     try {
+      final school = _schoolRevision;
       Map<String, dynamic>? news;
       try {
         news = await ApiClient.getActiveUrgentNews();
       } catch (_) {
-        if (!mounted) return;
+        if (!mounted || school != _schoolRevision) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text('دریافت خبر فوری ممکن نشد. اتصال را بررسی کنید.')),
         );
         return;
       }
-      if (!mounted) return;
-      if (news == null || (news['body']?.toString().trim().isEmpty ?? true)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('در حال حاضر خبر فوری فعالی ثبت نشده است.')),
-        );
-        return;
-      }
-      unawaited(_markUrgentAsRead(force: true));
+      if (!mounted ||
+          school != _schoolRevision ||
+          ModalRoute.of(context)?.isCurrent != true) return;
+      final body = news?['body']?.toString().trim() ?? '';
+      final id = int.tryParse('${news?['id']}');
       await showHatefPopup<void>(
         context: context,
         barrierDismissible: true,
-        builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: Dialog(
-            clipBehavior: Clip.antiAlias,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460, maxHeight: 620),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    'assets/images/urgent_news.webp',
-                    height: 190,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'خبر فوری',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 21, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 12),
-                        Flexible(
-                          child: SingleChildScrollView(
-                            child: Text(
-                              news!['body'].toString(),
-                              textAlign: TextAlign.start,
-                              style:
-                                  const TextStyle(fontSize: 16, height: 1.8),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () => Navigator.of(dialogContext).pop(),
-                            child: const Text('بستن'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        builder: (dialogContext) => SchoolArtworkDialog(
+          art: SchoolPopupArt.urgent,
+          onClose: () => Navigator.of(dialogContext, rootNavigator: true).pop(),
+          onPresented: () {
+            if (id != null && body.isNotEmpty) {
+              _urgentReadQueue = _urgentReadQueue.then((_) async {
+                if (mounted && school == _schoolRevision) {
+                  await _markUrgentAsRead(id);
+                }
+              });
+            }
+          },
+          content: Text(
+              body.isEmpty ? 'در حال حاضر خبر فوری فعالی ثبت نشده است.' : body),
         ),
       );
     } finally {
@@ -329,6 +327,7 @@ class _PersistentShellState extends State<PersistentShell>
                   ),
                 ),
                 Scaffold(
+                  key: _scaffoldKey,
                   backgroundColor: Colors.transparent,
                   appBar: PreferredSize(
                     preferredSize: const SchoolHeader().preferredSize,
@@ -361,7 +360,7 @@ class _PersistentShellState extends State<PersistentShell>
                   bottomNavigationBar: AppBottomNav(
                     currentIndex: _pageToVisual[safeIndex],
                     onTap: _onItemTapped,
-                    unreadUrgentCount: _unreadUrgentCount,
+                    unreadUrgentCount: _unreadUrgent.count,
                   ),
                 ),
               ],
