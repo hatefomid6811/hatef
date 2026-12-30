@@ -4,6 +4,7 @@ Goals
   1. compileSdk / targetSdk -> 35 (several plugins require it)
   2. AGP 8.6.0 + Gradle 8.7 (needed for compileSdk 35)
   3. suppress the "unsupported compileSdk" warning, raise the JVM heap
+  4. pin the NDK version required by the plugins
 
 Design notes
   * Every patch is line-oriented: a whole line is replaced, never a fragment.
@@ -45,13 +46,15 @@ def patch_app_gradle():
         # AGP 8.x accepts property assignment in both Groovy and Kotlin DSL.
         compile_line = '    compileSdk = 35'
         target_line = '    targetSdk = 35'
-        ndk_line = '    ndkVersion = flutter.ndkVersion'
+        ndk_line = '    ndkVersion = "26.1.10909125"'
 
         s = COMPILE_RE.sub(compile_line, s)
         s = TARGET_RE.sub(target_line, s)
 
         # ndkVersion may have been eaten by an earlier bad patch: restore it.
-        if not NDK_RE.search(s):
+        if NDK_RE.search(s):
+            s = NDK_RE.sub(ndk_line, s)
+        else:
             s = s.replace(compile_line, compile_line + '\n' + ndk_line, 1)
 
         # Sanity check: refuse to continue if a line is still malformed.

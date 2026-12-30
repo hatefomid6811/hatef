@@ -134,7 +134,6 @@ class _TransportSectionState extends State<_TransportSection> {
     if (_section == 'driver') {
       try {
         final value = await _storage.read(key: _queueKey);
-        final value = await _storage.read(key: _queueKey);
         if (value != null) _queue = _rows(jsonDecode(value));
       } catch (_) {
         if (mounted) setState(() => _error = 'خواندن گزارش‌های ذخیره‌شده ممکن نشد.');
