@@ -6,6 +6,7 @@ Goals
      and Kotlin 2.1.21 (required by Android dependencies)
   3. suppress the "unsupported compileSdk" warning, raise the JVM heap
   4. pin the NDK version required by the plugins
+  5. match Kotlin bytecode to the Java 8 target in the Flutter 3.22 app
 
 Design notes
   * Every patch is line-oriented: a whole line is replaced, never a fragment.
@@ -57,6 +58,18 @@ def patch_app_gradle():
             s = NDK_RE.sub(ndk_line, s)
         else:
             s = s.replace(compile_line, compile_line + '\n' + ndk_line, 1)
+
+        # Flutter 3.22 targets Java 8 even though Gradle runs on JDK 17.
+        # Kotlin 2.1 validates that both compile tasks target the same JVM.
+        kotlin_target = (
+            'kotlin {\n'
+            '    compilerOptions {\n'
+            '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)\n'
+            '    }\n'
+            '}\n'
+        )
+        if kotlin_target not in s:
+            s = s.rstrip('\n') + '\n\n' + kotlin_target
 
         # Sanity check: refuse to continue if a line is still malformed.
         for line in s.splitlines():
