@@ -28,8 +28,10 @@ jobs:
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.hatef --project-name hatef_mobile
 
-      - name: Add INTERNET permission
-        run: python3 .github/scripts/add_internet_permission.py
+      - name: Add INTERNET and transport GPS permissions
+        run: |
+          python3 .github/scripts/add_internet_permission.py
+          python3 .github/scripts/add_transport_permissions.py
 
       - name: Patch Android Gradle config (compileSdk 35 + AGP 8.6)
         run: python3 .github/scripts/patch_android.py

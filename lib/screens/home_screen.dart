@@ -13,6 +13,7 @@ import '../modules/education/education_screen.dart';
 import '../modules/media/media_screen.dart';
 import '../modules/skyroom/skyroom_screen.dart';
 import '../modules/cultural/cultural_sports_landing_screen.dart';
+import '../features/student_transport/transport_page.dart';
 
 /// قالب صفحه اصلی (Home Screen) هماهنگ با ساختار واقعی پروژه هاتف
 class HomeScreen extends StatefulWidget {
@@ -68,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'فرهنگی و ورزشی',
           const CulturalSportsLandingScreen()
         ),
+        (Icons.directions_bus, 'سرویس دانش‌آموز', const TransportPage()),
       ];
 
   @override
