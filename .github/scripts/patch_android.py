@@ -3,7 +3,10 @@
 Goals
   1. compileSdk / targetSdk -> 35 (several plugins require it)
   2. AGP 8.6.0 + Gradle 8.7 (needed for compileSdk 35)
+     and Kotlin 2.1.21 (required by Android dependencies)
   3. suppress the "unsupported compileSdk" warning, raise the JVM heap
+  4. pin the NDK version required by the plugins
+  5. match Kotlin bytecode to the Java 8 target in the Flutter 3.22 app
 
 Design notes
   * Every patch is line-oriented: a whole line is replaced, never a fragment.
@@ -45,14 +48,28 @@ def patch_app_gradle():
         # AGP 8.x accepts property assignment in both Groovy and Kotlin DSL.
         compile_line = '    compileSdk = 35'
         target_line = '    targetSdk = 35'
-        ndk_line = '    ndkVersion = flutter.ndkVersion'
+        ndk_line = '    ndkVersion = "26.1.10909125"'
 
         s = COMPILE_RE.sub(compile_line, s)
         s = TARGET_RE.sub(target_line, s)
 
         # ndkVersion may have been eaten by an earlier bad patch: restore it.
-        if not NDK_RE.search(s):
+        if NDK_RE.search(s):
+            s = NDK_RE.sub(ndk_line, s)
+        else:
             s = s.replace(compile_line, compile_line + '\n' + ndk_line, 1)
+
+        # Flutter 3.22 targets Java 8 even though Gradle runs on JDK 17.
+        # Kotlin 2.1 validates that both compile tasks target the same JVM.
+        kotlin_target = (
+            'kotlin {\n'
+            '    compilerOptions {\n'
+            '        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)\n'
+            '    }\n'
+            '}\n'
+        )
+        if kotlin_target not in s:
+            s = s.rstrip('\n') + '\n\n' + kotlin_target
 
         # Sanity check: refuse to continue if a line is still malformed.
         for line in s.splitlines():
@@ -73,6 +90,13 @@ def patch_settings_gradle():
             r'\1"8.6.0"',
             s,
         )
+        s, kotlin_matches = re.subn(
+            r'(id[ \t]*\(?[ \t]*["\']org\.jetbrains\.kotlin\.android["\'][ \t]*\)?[ \t]+version[ \t]*)["\'][^"\'\r\n]+["\']',
+            r'\1"2.1.21"',
+            s,
+        )
+        if kotlin_matches != 1:
+            raise SystemExit(f'Expected one Kotlin Android plugin version in {name}, found {kotlin_matches}')
         write(name, s)
         print('patched %s' % name)
 

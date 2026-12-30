@@ -13,6 +13,7 @@ import '../modules/education/education_screen.dart';
 import '../modules/media/media_screen.dart';
 import '../modules/skyroom/skyroom_screen.dart';
 import '../modules/cultural/cultural_sports_landing_screen.dart';
+import '../features/student_transport/transport_page.dart';
 
 /// A tile in the shared home layout. Destinations are built on tap.
 class HomeSection {
@@ -79,6 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
             notice: 'ماژول کلاس آنلاین در فاز دوم پروژه هاتف فعال خواهد شد'),
         HomeSection(Icons.sports_soccer, 'فرهنگی و ورزشی',
             (_) => const CulturalSportsLandingScreen()),
+        HomeSection(Icons.directions_bus, 'سرویس دانش‌آموز',
+            (_) => const TransportPage()),
       ];
 
   @override
