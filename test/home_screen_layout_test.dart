@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hatef_mobile/screens/home_screen.dart';
 import 'package:hatef_mobile/services/api_client.dart';
 import 'package:hatef_mobile/widgets/banner_slot_widget.dart';
+import 'package:hatef_mobile/widgets/hatef_motion.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -43,9 +44,10 @@ void main() {
       const HomeScreen(),
     );
 
+    // Measure the grid tile's outer box, not the InkWell inset by its border.
     Finder tile(String title) => find.ancestor(
           of: find.text(title),
-          matching: find.byType(InkWell),
+          matching: find.byType(HomeEntrance),
         );
     final banner = tester.getRect(find.byKey(_topBanner));
     final left = tester.getRect(tile('آموزش و تکالیف'));
