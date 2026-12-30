@@ -24,9 +24,10 @@ class BannerSlotWidget extends StatefulWidget {
     this.viewEndpointBase = '/api/v1/banners',
     this.slideEntry,
     this.slideDuration = const Duration(milliseconds: 800),
+    this.rectangleAspectRatio = 2.55,
   });
 
-  /// شناسه جایگاه: circle_1 | circle_2 | circle_3 | rectangle_1 | rectangle_2
+  /// شناسهٔ جایگاه، مانند circle_1 یا rectangle_3.
   final String slot;
 
   /// لیست اسلایدهای همان جایگاه، به همان شکل خام پاسخ API گروه‌بندی‌شده.
@@ -36,6 +37,9 @@ class BannerSlotWidget extends StatefulWidget {
   /// لبهٔ فیزیکی ورود اسلاید بعدی، مستقل از زبان برنامه.
   final BannerSlideEntry? slideEntry;
   final Duration slideDuration;
+
+  /// Width divided by height for rectangular slots; circles ignore this.
+  final double rectangleAspectRatio;
 
   @override
   State<BannerSlotWidget> createState() => _BannerSlotWidgetState();
@@ -460,7 +464,7 @@ class _BannerSlotWidgetState extends State<BannerSlotWidget> {
     );
 
     return AspectRatio(
-      aspectRatio: _isCircle ? 1 : 2.55,
+      aspectRatio: _isCircle ? 1 : widget.rectangleAspectRatio,
       child: _isCircle
           ? ClipOval(child: content)
           : ClipRRect(

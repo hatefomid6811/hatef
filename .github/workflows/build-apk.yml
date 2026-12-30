@@ -57,7 +57,7 @@ jobs:
 
       - name: Test home banner carousel and study coach
         run: |
-          flutter test test/banner_slot_widget_test.dart test/hamyar_plan_test.dart test/hamyar_scheduler_test.dart test/hamyar_learning_page_test.dart
+          flutter test test/banner_slot_widget_test.dart test/home_screen_layout_test.dart test/hamyar_plan_test.dart test/hamyar_scheduler_test.dart test/hamyar_learning_page_test.dart
           flutter test test/konkur_planner_test.dart test/konkur_page_test.dart
           flutter test test/manager_popup_test.dart test/urgent_nav_alert_test.dart
           flutter test test/subscription_contract_test.dart test/subscription_flow_test.dart

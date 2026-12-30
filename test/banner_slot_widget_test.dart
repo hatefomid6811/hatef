@@ -22,6 +22,7 @@ void main() {
     ('circle_3', BannerSlideEntry.fromLeft, AxisDirection.left, 800, 3),
     ('rectangle_1', BannerSlideEntry.fromRight, AxisDirection.right, 1100, 3),
     ('rectangle_2', BannerSlideEntry.fromLeft, AxisDirection.left, 1100, 2),
+    ('rectangle_3', BannerSlideEntry.fromRight, AxisDirection.right, 1100, 3),
   ];
 
   for (final (slot, entry, axis, duration, count) in cases) {

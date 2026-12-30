@@ -14,6 +14,7 @@ class AppBottomNav extends StatelessWidget {
 
   static const int itemCount = 5;
   static const int urgentNewsIndex = 1;
+  static const int hamyarIndex = 3;
 
   static const double _aspectRatio = 1692 / 290;
   // Widths between the separators in the cropped artwork, right to left.

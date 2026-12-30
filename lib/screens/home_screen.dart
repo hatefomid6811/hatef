@@ -14,22 +14,26 @@ import '../modules/media/media_screen.dart';
 import '../modules/skyroom/skyroom_screen.dart';
 import '../modules/cultural/cultural_sports_landing_screen.dart';
 import '../features/student_transport/transport_page.dart';
+import 'hamyar_hub_screen.dart';
 
 /// A tile in the shared home layout. Destinations are built on tap.
 class HomeSection {
-  const HomeSection(this.icon, this.title, this.destination, {this.notice});
+  const HomeSection(this.icon, this.title, this.destination,
+      {this.notice, this.onOpen});
 
   final IconData icon;
   final String title;
   final WidgetBuilder destination;
   final String? notice;
+  final VoidCallback? onOpen;
 }
 
 /// قالب مشترک خانه و صفحهٔ پوشه‌های همیار.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.sections});
+  const HomeScreen({super.key, this.sections, this.onOpenHamyar});
 
   final List<HomeSection>? sections;
+  final VoidCallback? onOpenHamyar;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -37,6 +41,10 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const _rectangleSlideDuration = Duration(milliseconds: 1100);
+  static const _homeTopBannerSlot = 'rectangle_3';
+  static const _homePadding = 16.0;
+  static const _gridSpacing = 12.0;
+  static const _tileAspectRatio = 0.92;
   late Future<Map<String, dynamic>> _banners;
 
   Future<Map<String, dynamic>> _loadBanners() =>
@@ -82,6 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
             (_) => const CulturalSportsLandingScreen()),
         HomeSection(Icons.directions_bus, 'سرویس دانش‌آموز',
             (_) => const TransportPage()),
+        HomeSection(Icons.volunteer_activism_outlined, 'همیار',
+            (_) => const HamyarHubScreen(),
+            onOpen: widget.onOpenHamyar),
       ];
 
   @override
@@ -110,9 +121,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
               final data = snapshot.data;
+              final topBannerSlides = widget.sections == null
+                  ? _slot(data, _homeTopBannerSlot)
+                  : const <dynamic>[];
 
               return Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(_homePadding),
                 child: Column(
                   children: [
                     Row(
@@ -143,6 +157,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
+                    if (topBannerSlides.isNotEmpty) ...[
+                      const SizedBox(height: _gridSpacing),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final rowWidth = constraints.maxWidth;
+                          final tilesWidth = rowWidth - (columns - 1) * _gridSpacing;
+                          if (tilesWidth <= 0) return const SizedBox.shrink();
+                          final tileHeight = tilesWidth / columns / _tileAspectRatio;
+                          return BannerSlotWidget(
+                            key: const ValueKey(_homeTopBannerSlot),
+                            slot: _homeTopBannerSlot,
+                            slides: topBannerSlides,
+                            rectangleAspectRatio: rowWidth / tileHeight,
+                            slideEntry: BannerSlideEntry.fromRight,
+                            slideDuration: _rectangleSlideDuration,
+                          );
+                        },
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -152,12 +185,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // بخش پایینی: شبکه کارت‌های ماژول‌ها با استانداردهای بصری یکپارچه و تمیز
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          padding: const EdgeInsets.symmetric(
+              horizontal: _homePadding, vertical: 8.0),
           sliver: SliverGrid.count(
             crossAxisCount: columns,
-            crossAxisSpacing: 12.0,
-            mainAxisSpacing: 12.0,
-            childAspectRatio: 0.92,
+            crossAxisSpacing: _gridSpacing,
+            mainAxisSpacing: _gridSpacing,
+            childAspectRatio: _tileAspectRatio,
             children: [
               for (var i = 0; i < sections.length; i++)
                 HomeEntrance(
@@ -213,6 +247,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       duration: const Duration(seconds: 3),
                                     ),
                                   );
+                                } else if (section.onOpen != null) {
+                                  section.onOpen!();
                                 } else {
                                   ShellRouter.push(
                                       context, section.destination(context));
@@ -228,15 +264,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                         if (isOnlineClass)
                                           const SizedBox(height: 24),
                                         Flexible(
-                                          child: TileIcon(
-                                            moduleKey: _tileKeyFor(icon),
-                                            fallbackIcon: icon,
-                                            size: 84,
-                                            color: isOnlineClass
-                                                ? theme.colorScheme.primary
-                                                    .withOpacity(0.5)
-                                                : theme.colorScheme.primary,
-                                          ),
+                                          child: icon == Icons.volunteer_activism_outlined
+                                              ? Icon(icon, size: 64,
+                                                  color: theme.colorScheme.primary)
+                                              : TileIcon(
+                                                  moduleKey: _tileKeyFor(icon),
+                                                  fallbackIcon: icon,
+                                                  size: 84,
+                                                  color: isOnlineClass
+                                                      ? theme.colorScheme.primary
+                                                          .withOpacity(0.5)
+                                                      : theme.colorScheme.primary,
+                                                ),
                                         ),
                                         const SizedBox(height: 10),
                                         Text(
@@ -291,7 +330,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        // دو بنر مستطیلی: زیر شبکهٔ شش‌کاشی و بالای نوار ناوبری پایین.
+        // دو بنر مستطیلی موجود زیر شبکهٔ کاشی‌ها.
         SliverToBoxAdapter(
           child: FutureBuilder<Map<String, dynamic>>(
             future: _banners,

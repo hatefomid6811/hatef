@@ -266,7 +266,9 @@ class _PersistentShellState extends State<PersistentShell>
         HomeTileVisibility(
           visible: _currentIndex == 4,
           quickEntrance: _returningHome,
-          child: const HomeScreen(),
+          child: HomeScreen(
+            onOpenHamyar: () => _onItemTapped(AppBottomNav.hamyarIndex),
+          ),
         ),
       ];
 
