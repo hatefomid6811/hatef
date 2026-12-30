@@ -3,6 +3,7 @@
 Goals
   1. compileSdk / targetSdk -> 35 (several plugins require it)
   2. AGP 8.6.0 + Gradle 8.7 (needed for compileSdk 35)
+     and Kotlin 2.1.21 (required by Android dependencies)
   3. suppress the "unsupported compileSdk" warning, raise the JVM heap
   4. pin the NDK version required by the plugins
 
@@ -76,6 +77,13 @@ def patch_settings_gradle():
             r'\1"8.6.0"',
             s,
         )
+        s, kotlin_matches = re.subn(
+            r'(id[ \t]*\(?[ \t]*["\']org\.jetbrains\.kotlin\.android["\'][ \t]*\)?[ \t]+version[ \t]*)["\'][^"\'\r\n]+["\']',
+            r'\1"2.1.21"',
+            s,
+        )
+        if kotlin_matches != 1:
+            raise SystemExit(f'Expected one Kotlin Android plugin version in {name}, found {kotlin_matches}')
         write(name, s)
         print('patched %s' % name)
 
