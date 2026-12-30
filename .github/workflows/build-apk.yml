@@ -2,11 +2,12 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, feature/subscription-flow, test/red-bottom-nav ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build-apk:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,8 +29,10 @@ jobs:
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.hatef --project-name hatef_mobile
 
-      - name: Add INTERNET permission
-        run: python3 .github/scripts/add_internet_permission.py
+      - name: Add INTERNET and transport GPS permissions
+        run: |
+          python3 .github/scripts/add_internet_permission.py
+          python3 .github/scripts/add_transport_permissions.py
 
       - name: Patch Android Gradle config (compileSdk 35 + AGP 8.6)
         run: python3 .github/scripts/patch_android.py
@@ -57,6 +60,7 @@ jobs:
           flutter test test/banner_slot_widget_test.dart test/hamyar_plan_test.dart test/hamyar_scheduler_test.dart test/hamyar_learning_page_test.dart
           flutter test test/konkur_planner_test.dart test/konkur_page_test.dart
           flutter test test/manager_popup_test.dart test/urgent_nav_alert_test.dart
+          flutter test test/subscription_contract_test.dart test/subscription_flow_test.dart
 
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001
