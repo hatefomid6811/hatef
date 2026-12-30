@@ -589,6 +589,7 @@ class _SubscriptionRegistrationScreenState
 
   Widget _locationPicker({
     Key? key,
+    required Key tapTargetKey,
     required String title,
     required IconData icon,
     required String? value,
@@ -607,6 +608,7 @@ class _SubscriptionRegistrationScreenState
             ? '$title را انتخاب کنید.'
             : null,
         builder: (field) => InkWell(
+          key: tapTargetKey,
           borderRadius: BorderRadius.circular(4),
           onTap: !enabled
               ? null
@@ -693,6 +695,7 @@ class _SubscriptionRegistrationScreenState
             : null,
       ),
       _locationPicker(
+        tapTargetKey: const ValueKey('subscription-province-picker'),
         title: 'استان',
         icon: Icons.location_city,
         value: _province,
@@ -707,6 +710,7 @@ class _SubscriptionRegistrationScreenState
       ),
       _locationPicker(
         key: ValueKey(_province),
+        tapTargetKey: const ValueKey('subscription-city-picker'),
         title: 'شهر',
         icon: Icons.place_outlined,
         value: _city,
@@ -1213,6 +1217,7 @@ class _LocationSearchDialogState extends State<_LocationSearchDialog> {
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  key: const ValueKey('subscription-location-search'),
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                   textDirection: TextDirection.rtl,

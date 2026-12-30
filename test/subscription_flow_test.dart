@@ -65,10 +65,12 @@ Future<void> _open(WidgetTester tester, _StubApi api) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _tap(WidgetTester tester, String label) async {
-  final finder = find.text(label);
+Future<void> _tap(WidgetTester tester, String label) =>
+    _tapWidget(tester, find.text(label));
+
+Future<void> _tapWidget(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
-  await tester.tap(finder);
+  await tester.tap(finder, warnIfMissed: true);
   await tester.pumpAndSettle();
 }
 
@@ -102,36 +104,43 @@ void main() {
   ) async {
     await _open(tester, _StubApi());
     await _tap(tester, 'ثبت‌نام جدید (بار اول)');
-    expect(find.text('ابتدا استان را انتخاب کنید.'), findsOneWidget);
+    final province = find.byKey(const ValueKey('subscription-province-picker'));
+    final city = find.byKey(const ValueKey('subscription-city-picker'));
+    final search = find.byKey(const ValueKey('subscription-location-search'));
+    Finder option(String label) => find.widgetWithText(ListTile, label);
+    Finder cityValue(String label) =>
+        find.descendant(of: city, matching: find.text(label));
 
-    await _tap(tester, 'استان');
-    final search = find.byType(TextField).last;
+    expect(cityValue('ابتدا استان را انتخاب کنید.'), findsOneWidget);
+
+    await _tapWidget(tester, province);
     final searchField = tester.widget<TextField>(search);
     expect(searchField.textDirection, TextDirection.rtl);
     expect(Directionality.of(tester.element(search)), TextDirection.rtl);
     await tester.enterText(search, 'آذربايجان شرقي');
     await tester.pumpAndSettle();
-    await _tap(tester, 'آذربایجان شرقی');
+    await _tapWidget(tester, option('آذربایجان شرقی'));
 
-    await _tap(tester, 'شهر');
+    await _tapWidget(tester, city);
     await tester.enterText(search, 'ارومیه');
     await tester.pumpAndSettle();
     expect(find.text('گزینه‌ای پیدا نشد.'), findsOneWidget);
     await tester.enterText(search, 'تبريز');
     await tester.pumpAndSettle();
-    await _tap(tester, 'تبریز');
-    expect(find.text('تبریز'), findsOneWidget);
+    await _tapWidget(tester, option('تبریز'));
+    expect(cityValue('تبریز'), findsOneWidget);
 
-    await _tap(tester, 'استان');
+    await _tapWidget(tester, province);
     await tester.enterText(search, 'اصفهان');
     await tester.pumpAndSettle();
-    await _tap(tester, 'اصفهان');
-    expect(find.text('تبریز'), findsNothing);
+    await _tapWidget(tester, option('اصفهان'));
+    expect(cityValue('تبریز'), findsNothing);
 
-    await _tap(tester, 'شهر');
+    await _tapWidget(tester, city);
     await tester.enterText(search, 'نجف آباد');
     await tester.pumpAndSettle();
-    await _tap(tester, 'نجف‌آباد');
+    await _tapWidget(tester, option('نجف‌آباد'));
+    expect(cityValue('نجف‌آباد'), findsOneWidget);
   });
 
   testWidgets(
