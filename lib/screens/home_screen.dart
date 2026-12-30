@@ -121,9 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
               final data = snapshot.data;
-              final topBannerSlides = widget.sections == null
-                  ? _slot(data, _homeTopBannerSlot)
-                  : const <dynamic>[];
+              final topBannerSlides = _slot(data, _homeTopBannerSlot);
 
               return Padding(
                 padding: const EdgeInsets.all(_homePadding),
@@ -157,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    if (topBannerSlides.isNotEmpty) ...[
+                    if (widget.sections == null) ...[
                       const SizedBox(height: _gridSpacing),
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -165,6 +163,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           final tilesWidth = rowWidth - (columns - 1) * _gridSpacing;
                           if (tilesWidth <= 0) return const SizedBox.shrink();
                           final tileHeight = tilesWidth / columns / _tileAspectRatio;
+                          if (topBannerSlides.isEmpty) {
+                            return SizedBox(
+                              key: const ValueKey(_homeTopBannerSlot),
+                              width: rowWidth,
+                              height: tileHeight,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: theme.cardColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: theme.dividerColor),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'جایگاه تبلیغات',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
                           return BannerSlotWidget(
                             key: const ValueKey(_homeTopBannerSlot),
                             slot: _homeTopBannerSlot,

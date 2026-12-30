@@ -62,13 +62,16 @@ void main() {
     expect(banner.bottom, lessThan(right.top));
   });
 
-  testWidgets('empty slot is hidden and the eighth tile opens Hamyar',
+  testWidgets('empty slot shows a placeholder and the eighth tile opens Hamyar',
       (tester) async {
     int opens = 0;
     await showHome(tester, '{"rectangle_3":[]}', HomeScreen(
       onOpenHamyar: () => opens++,
     ));
-    expect(find.byKey(_topBanner), findsNothing);
+    final placeholder = find.byKey(_topBanner);
+    expect(placeholder, findsOneWidget);
+    expect(find.descendant(of: placeholder, matching: find.text('جایگاه تبلیغات')),
+        findsOneWidget);
     final hamyar = find.text('همیار');
     expect(tester.getTopLeft(hamyar).dx,
         lessThan(tester.getTopLeft(find.text('سرویس دانش‌آموز')).dx));
