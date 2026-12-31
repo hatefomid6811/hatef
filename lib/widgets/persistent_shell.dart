@@ -10,14 +10,12 @@ import 'hatef_info_dialog.dart';
 import '../screens/home_screen.dart';
 import '../screens/profile_screen.dart';
 import '../services/api_client.dart';
-import '../services/banner_service.dart';
 import '../services/manager_popup_bootstrap.dart';
 import 'app_bottom_nav.dart';
 import 'app_drawer.dart';
 import 'app_header.dart';
 import 'hatef_motion.dart';
 import 'hatef_popup.dart';
-import 'banner_slot_widget.dart';
 import 'school_artwork_dialog.dart';
 import 'shell_router.dart';
 
@@ -27,7 +25,7 @@ import 'shell_router.dart';
 /// - هدر ثابت در همهٔ صفحه‌ها: نام مدرسه + لوگو + کد مدرسه ([SchoolHeader]).
 /// - نوار تیکر تمام‌عرض زیر هدر ([HeaderTickerBar]).
 /// - منوی همبرگری ([AppDrawer]) با هشت آیتم.
-/// - بنر مستطیلی بالای نوار پایین ([BannerSlotWidget] جایگاه rectangle_2).
+/// - جایگاه‌های تبلیغات در بدنهٔ صفحهٔ مربوط رندر می‌شوند.
 /// - نوار پایین پنج‌تبی [AppBottomNav] — ترتیب و تعداد تب‌ها تغییر نمی‌کند.
 ///
 /// صفحه‌های فرعی با [ShellRouter] داخل همین پوسته باز می‌شوند؛ بنابراین هدر و
@@ -61,7 +59,6 @@ class _PersistentShellState extends State<PersistentShell>
   bool _showingUrgentPopup = false;
 
   String _userRole = 'student';
-  List<dynamic> _bottomBannerSlides = const [];
 
   bool _returningHome = false;
 
@@ -90,7 +87,6 @@ class _PersistentShellState extends State<PersistentShell>
     });
     _refreshUnreadState();
     _loadUserRole();
-    _loadBottomBanner();
     _refreshTimer =
         Timer.periodic(_refreshInterval, (_) => _refreshUnreadState());
   }
@@ -108,7 +104,6 @@ class _PersistentShellState extends State<PersistentShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshUnreadState();
-      _loadBottomBanner();
     }
   }
 
@@ -123,20 +118,6 @@ class _PersistentShellState extends State<PersistentShell>
       }
     } catch (_) {
       // نقش پیش‌فرض: دانش‌آموز.
-    }
-  }
-
-  /// بنر مستطیلی جایگاه دوم، بالای نوار پایین.
-  Future<void> _loadBottomBanner() async {
-    try {
-      final grouped = await BannerService(widget.apiClient).groupedBanners();
-      if (!mounted) return;
-      final slides = grouped['rectangle_2'];
-      if (slides is List) {
-        setState(() => _bottomBannerSlides = slides);
-      }
-    } catch (_) {
-      // بدون بنر هم چیدمان سالم می‌ماند.
     }
   }
 
@@ -271,17 +252,6 @@ class _PersistentShellState extends State<PersistentShell>
           ),
         ),
       ];
-
-  Widget _bottomBanner() {
-    if (_bottomBannerSlides.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-      child: BannerSlotWidget(
-        slot: 'rectangle_2',
-        slides: _bottomBannerSlides,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

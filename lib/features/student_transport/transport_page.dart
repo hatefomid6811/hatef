@@ -9,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../services/api_client.dart';
+import '../../widgets/ad_placements.dart';
+import '../../widgets/shell_router.dart';
 
 part 'transport_setup.dart';
 
@@ -73,7 +75,7 @@ class _TransportPageState extends State<TransportPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('سرویس دانش‌آموز')),
+      appBar: ShellRouter.subpageAppBar(context, 'سرویس دانش‌آموز'),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: FutureBuilder<_TransportAccess>(
@@ -92,6 +94,10 @@ class _TransportPageState extends State<TransportPage> {
             ];
             return CustomScrollView(
               slivers: [
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  sliver: SliverToBoxAdapter(child: AdPlacementRows([['D10', 'D11', 'D12']])),
+                ),
                 if (waiting)
                   const SliverToBoxAdapter(child: LinearProgressIndicator()),
                 if (!waiting && access == null)
@@ -178,6 +184,10 @@ class _TransportPageState extends State<TransportPage> {
                         ),
                     ]),
                   ),
+                ),
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverToBoxAdapter(child: AdPlacementRows([['M5'], ['S9', 'S10']])),
                 ),
               ],
             );

@@ -6,8 +6,7 @@ import '../../services/tile_skin_store.dart';
 import '../../widgets/tile_icon.dart';
 
 import '../../services/api_client.dart';
-import '../../services/banner_service.dart';
-import '../../widgets/banner_slot_widget.dart';
+import '../../widgets/ad_placements.dart';
 import '../../widgets/shell_router.dart';
 import 'digital_magazine_screen.dart';
 import 'gallery_detail_screen.dart';
@@ -31,11 +30,6 @@ class MediaScreen extends StatefulWidget {
 }
 
 class _MediaScreenState extends State<MediaScreen> {
-  final BannerService _bannerService = BannerService(ApiClient());
-
-  bool _loadingBanners = true;
-  Map<String, dynamic> _banners = const <String, dynamic>{};
-
   List<String> _previewImages = const <String>[];
   int _previewIndex = 0;
   Timer? _previewTimer;
@@ -43,7 +37,6 @@ class _MediaScreenState extends State<MediaScreen> {
   @override
   void initState() {
     super.initState();
-    _loadBanners();
     _loadGalleryPreview();
   }
 
@@ -51,15 +44,6 @@ class _MediaScreenState extends State<MediaScreen> {
   void dispose() {
     _previewTimer?.cancel();
     super.dispose();
-  }
-
-  Future<void> _loadBanners() async {
-    final data = await _bannerService.groupedBanners();
-    if (!mounted) return;
-    setState(() {
-      _banners = data;
-      _loadingBanners = false;
-    });
   }
 
   /// تصاویر گالری همین مدرسه برای جعبهٔ پیش‌نمایش.
@@ -105,16 +89,7 @@ class _MediaScreenState extends State<MediaScreen> {
     });
   }
 
-  List<dynamic> _slot(String key) {
-    final dynamic value = _banners[key];
-    return value is List ? value : const <dynamic>[];
-  }
-
   void _open(Widget page) => ShellRouter.push(context, page);
-
-  Future<void> _refresh() async {
-    await Future.wait(<Future<void>>[_loadBanners(), _loadGalleryPreview()]);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,36 +98,11 @@ class _MediaScreenState extends State<MediaScreen> {
       appBar: ShellRouter.subpageAppBar(context, 'رسانه و نشریه'),
       backgroundColor: ShellRouter.pageBackground(context, theme),
       body: RefreshIndicator(
-        onRefresh: _refresh,
+        onRefresh: _loadGalleryPreview,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: <Widget>[
-            // ۱) سه بنر دایره‌ای
-            if (_loadingBanners)
-              const SizedBox(
-                height: 110,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: BannerSlotWidget(
-                        slot: 'circle_1', slides: _slot('circle_1')),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: BannerSlotWidget(
-                        slot: 'circle_2', slides: _slot('circle_2')),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: BannerSlotWidget(
-                        slot: 'circle_3', slides: _slot('circle_3')),
-                  ),
-                ],
-              ),
+            const AdPlacementRows([['D4', 'D5', 'D6']]),
             const SizedBox(height: 18),
 
             // ۲) کاشی گالری + جعبهٔ پیش‌نمایش چرخشی
@@ -240,12 +190,7 @@ class _MediaScreenState extends State<MediaScreen> {
             ),
             const SizedBox(height: 18),
 
-            // ۴) دو بنر مستطیلی
-            BannerSlotWidget(
-                slot: 'rectangle_1', slides: _slot('rectangle_1')),
-            const SizedBox(height: 10),
-            BannerSlotWidget(
-                slot: 'rectangle_2', slides: _slot('rectangle_2')),
+            const AdPlacementRows([['M3'], ['S5', 'S6']]),
           ],
         ),
       ),

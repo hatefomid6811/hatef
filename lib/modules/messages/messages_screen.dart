@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/api_client.dart';
 import 'sports_group_create_screen.dart';
+import '../../widgets/ad_placements.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
@@ -173,7 +174,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
               ],
             ) as PreferredSizeWidget
           : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
-      body: _isLoading
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: AdPlacementRows([['S3', 'S4']]),
+          ),
+          Expanded(child: _buildThreads()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThreads() => _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
               ? Center(
@@ -264,9 +277,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           ),
                         );
                       },
-                    ),
-    );
-  }
+                    );
 }
 
 

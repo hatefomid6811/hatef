@@ -5,6 +5,7 @@ import '../utils/app_ui_standards.dart';
 import 'package:provider/provider.dart';
 import '../services/api_client.dart';
 import '../services/banner_service.dart';
+import '../widgets/ad_placements.dart';
 import '../widgets/banner_slot_widget.dart';
 import '../widgets/shell_router.dart';
 import '../modules/announcements/announcements_screen.dart';
@@ -30,10 +31,11 @@ class HomeSection {
 
 /// قالب مشترک خانه و صفحهٔ پوشه‌های همیار.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.sections, this.onOpenHamyar});
+  const HomeScreen({super.key, this.sections, this.onOpenHamyar, this.hamyarAds = false});
 
   final List<HomeSection>? sections;
   final VoidCallback? onOpenHamyar;
+  final bool hamyarAds;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -109,7 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return CustomScrollView(
       slivers: [
-        // بخش بالایی: جایگاه‌های بنر و اسلایدرها
+        if (widget.hamyarAds)
+          const SliverPadding(
+            padding: EdgeInsets.all(_homePadding),
+            sliver: SliverToBoxAdapter(child: AdPlacementRows([['D13', 'D14', 'D15']])),
+          )
+        else if (widget.sections == null)
+        // بنرهای موجود تا زمان فعال‌سازی جایگاه‌های جدید نمایش داده می‌شوند.
         SliverToBoxAdapter(
           child: FutureBuilder<Map<String, dynamic>>(
             future: _banners,
@@ -125,9 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
               return Padding(
                 padding: const EdgeInsets.all(_homePadding),
-                child: Column(
-                  children: [
-                    Row(
+                child: AdPlacementRows(
+                  const [['D1', 'D2', 'D3'], ['M1']],
+                  fallbacks: {
+                    'D1': Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         Expanded(
@@ -155,9 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    if (widget.sections == null) ...[
-                      const SizedBox(height: _gridSpacing),
-                      LayoutBuilder(
+                    'M1': Padding(
+                      padding: const EdgeInsets.only(top: _gridSpacing),
+                      child: LayoutBuilder(
                         builder: (context, constraints) {
                           final rowWidth = constraints.maxWidth;
                           final tilesWidth = rowWidth - (columns - 1) * _gridSpacing;
@@ -193,8 +202,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                         },
                       ),
-                    ],
-                  ],
+                    ),
+                  },
                 ),
               );
             },
@@ -348,7 +357,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        // دو بنر مستطیلی موجود زیر شبکهٔ کاشی‌ها.
+        if (widget.hamyarAds)
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+            sliver: SliverToBoxAdapter(child: AdPlacementRows([['M6'], ['S11', 'S12']])),
+          )
+        else if (widget.sections == null)
         SliverToBoxAdapter(
           child: FutureBuilder<Map<String, dynamic>>(
             future: _banners,
@@ -358,22 +372,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   : snapshot.data;
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: Column(
-                  children: [
-                    BannerSlotWidget(
-                      slot: 'rectangle_1',
-                      slides: _slot(data, 'rectangle_1'),
-                      slideEntry: BannerSlideEntry.fromRight,
-                      slideDuration: _rectangleSlideDuration,
+                child: AdPlacementRows(
+                  const [['M2'], ['S1', 'S2']],
+                  fallbacks: {
+                    'M2': Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: BannerSlotWidget(
+                        slot: 'rectangle_1',
+                        slides: _slot(data, 'rectangle_1'),
+                        slideEntry: BannerSlideEntry.fromRight,
+                        slideDuration: _rectangleSlideDuration,
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    BannerSlotWidget(
+                    'S1': BannerSlotWidget(
                       slot: 'rectangle_2',
                       slides: _slot(data, 'rectangle_2'),
                       slideEntry: BannerSlideEntry.fromLeft,
                       slideDuration: _rectangleSlideDuration,
                     ),
-                  ],
+                  },
                 ),
               );
             },

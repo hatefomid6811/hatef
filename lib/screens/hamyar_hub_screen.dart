@@ -19,7 +19,7 @@ class HamyarHubScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => HomeScreen(sections: _folders);
+  Widget build(BuildContext context) => HomeScreen(sections: _folders, hamyarAds: true);
 }
 
 class _HamyarFolder extends StatelessWidget {

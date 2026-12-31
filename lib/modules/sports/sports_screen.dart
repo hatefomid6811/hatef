@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_tab_chips.dart';
 import '../../services/api_client.dart';
 import '../../widgets/app_header.dart';
-import '../../widgets/banner_slot_widget.dart';
 import '../../widgets/out_of_school_activity_report_dialog.dart';
 import '../../widgets/shell_router.dart';
 import 'fitness_dialog.dart';
@@ -121,7 +120,6 @@ class _SportsScreenState extends State<SportsScreen> with SingleTickerProviderSt
                 ],
               ),
       ),
-    const BannerSlotWidget(slot:'rectangle_2', slides: const <dynamic>[]),
   ])));
 
   Widget _buildListView(

@@ -3,12 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../widgets/tile_icon.dart';
 
-import '../../services/api_client.dart';
-import '../../services/banner_service.dart';
+import '../../widgets/ad_placements.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/shell_router.dart';
 import '../../widgets/app_header.dart';
-import '../../widgets/banner_slot_widget.dart';
 import '../support/support_screen.dart';
 import '../sports/sports_screen.dart';
 import 'cultural_screen.dart';
@@ -30,11 +28,7 @@ class CulturalSportsLandingScreen extends StatefulWidget {
 
 class _CulturalSportsLandingScreenState
     extends State<CulturalSportsLandingScreen> {
-  final BannerService _bannerService = BannerService(ApiClient());
   final Random _random = Random();
-
-  bool _loading = true;
-  Map<String, dynamic> _banners = const <String, dynamic>{};
 
   /// پیش‌نمایش تصادفی هر بخش؛ با هر بار ورود به صفحه دوباره انتخاب می‌شود.
   Map<String, String>? _culturalPreview;
@@ -90,26 +84,11 @@ class _CulturalSportsLandingScreenState
   void initState() {
     super.initState();
     _pickPreviews();
-    _loadBanners();
   }
 
   void _pickPreviews() {
     _culturalPreview = _culturalPool[_random.nextInt(_culturalPool.length)];
     _sportsPreview = _sportsPool[_random.nextInt(_sportsPool.length)];
-  }
-
-  Future<void> _loadBanners() async {
-    final data = await _bannerService.groupedBanners();
-    if (!mounted) return;
-    setState(() {
-      _banners = data;
-      _loading = false;
-    });
-  }
-
-  List<dynamic> _slot(String key) {
-    final value = _banners[key];
-    return value is List ? value : const <dynamic>[];
   }
 
   void _open(Widget page) => ShellRouter.push(context, page);
@@ -126,39 +105,12 @@ class _CulturalSportsLandingScreenState
               title: 'فرهنگی و ورزشی',
               onSupportTap: () => _open(const SupportScreen()),
             ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadBanners,
+      body: RefreshIndicator(
+              onRefresh: () async => setState(_pickPreviews),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: <Widget>[
-                  // ۱) سه بنر دایره‌ای
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: BannerSlotWidget(
-                          slot: 'circle_1',
-                          slides: _slot('circle_1'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: BannerSlotWidget(
-                          slot: 'circle_2',
-                          slides: _slot('circle_2'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: BannerSlotWidget(
-                          slot: 'circle_3',
-                          slides: _slot('circle_3'),
-                        ),
-                      ),
-                    ],
-                  ),
+                  const AdPlacementRows([['D7', 'D8', 'D9']]),
                   const SizedBox(height: 20),
 
                   // ۲) کاشی فرهنگی + جعبهٔ پیش‌نمایش تصادفی
@@ -197,16 +149,7 @@ class _CulturalSportsLandingScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // ۴) دو بنر مستطیلی
-                  BannerSlotWidget(
-                    slot: 'rectangle_1',
-                    slides: _slot('rectangle_1'),
-                  ),
-                  const SizedBox(height: 10),
-                  BannerSlotWidget(
-                    slot: 'rectangle_2',
-                    slides: _slot('rectangle_2'),
-                  ),
+                  const AdPlacementRows([['M4'], ['S7', 'S8']]),
                 ],
               ),
             ),
