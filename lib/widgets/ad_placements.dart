@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -17,6 +18,60 @@ Offset adSlideEntry(String code, int index) =>
         ? const [Offset(1, 0), Offset(0, -1), Offset(-1, 0)][index]
         : Offset.zero;
 
+/// Shares one numbered-ad refresh across pages in the active school.
+@visibleForTesting
+class AdPlacementFeed {
+  AdPlacementFeed(this._fetch, {DateTime Function()? now})
+      : _now = now ?? DateTime.now;
+
+  static const refreshInterval = Duration(seconds: 30);
+  static const _maxStale = Duration(minutes: 2);
+  final Future<dynamic> Function() _fetch;
+  final DateTime Function() _now;
+  Future<Map<String, dynamic>>? _pending;
+  Map<String, dynamic> _data = const {};
+  DateTime? _updatedAt;
+  DateTime? _nextAttempt;
+
+  Future<Map<String, dynamic>> load() {
+    final pending = _pending;
+    if (pending != null) return pending;
+    final now = _now();
+    final nextAttempt = _nextAttempt;
+    if (nextAttempt != null && now.isBefore(nextAttempt)) {
+      return Future.value(_current(now));
+    }
+    _nextAttempt = now.add(refreshInterval);
+    return _pending = _refresh().whenComplete(() {
+      _pending = null;
+    });
+  }
+
+  Future<Map<String, dynamic>> _refresh() async {
+    try {
+      final result = await _fetch();
+      if (result is! Map<String, dynamic>) {
+        throw const FormatException('Invalid numbered ad placements');
+      }
+      // An empty successful result means campaigns were removed server-side.
+      _data = result;
+      _updatedAt = _now();
+    } catch (_) {
+      _nextAttempt = _now().add(refreshInterval);
+    }
+    return _current(_now());
+  }
+
+  Map<String, dynamic> _current(DateTime now) {
+    final updatedAt = _updatedAt;
+    if (updatedAt == null || now.difference(updatedAt) >= _maxStale) {
+      _data = const {};
+      _updatedAt = null;
+    }
+    return _data;
+  }
+}
+
 /// Each row is in physical left-to-right order, even in RTL pages.
 class AdPlacementRows extends StatefulWidget {
   const AdPlacementRows(this.rows, {super.key, this.fallbacks = const {}});
@@ -29,7 +84,8 @@ class AdPlacementRows extends StatefulWidget {
 
 class _AdPlacementRowsState extends State<AdPlacementRows>
     with WidgetsBindingObserver {
-  static final _pending = <String, Future<dynamic>>{};
+  static (String, String)? _feedKey;
+  static AdPlacementFeed? _feed;
   Map<String, dynamic> _data = const {};
   Timer? _refresh;
   int _generation = 0;
@@ -40,7 +96,7 @@ class _AdPlacementRowsState extends State<AdPlacementRows>
     WidgetsBinding.instance.addObserver(this);
     ApiClient.tenantChanges.addListener(_tenantChanged);
     unawaited(_load());
-    _refresh = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    _refresh = Timer.periodic(AdPlacementFeed.refreshInterval, (_) => _load());
   }
 
   void _tenantChanged() {
@@ -50,18 +106,16 @@ class _AdPlacementRowsState extends State<AdPlacementRows>
 
   Future<void> _load() async {
     final generation = ++_generation;
-    final tenant = '${ApiClient.baseUrl}|${ApiClient.tenantId}';
-    final request = _pending.putIfAbsent(tenant,
-        () => ApiClient.get(_endpoint, auth: false));
-    try {
-      final data = await request;
-      if (mounted && generation == _generation && data is Map<String, dynamic>) {
-        setState(() => _data = data);
-      }
-    } catch (_) {
-      if (mounted && generation == _generation) setState(() => _data = const {});
-    } finally {
-      if (identical(_pending[tenant], request)) _pending.remove(tenant);
+    await ApiClient.init();
+    if (!mounted || generation != _generation) return;
+    final key = (ApiClient.baseUrl, ApiClient.tenantId);
+    if (_feedKey != key) {
+      _feedKey = key;
+      _feed = AdPlacementFeed(() => ApiClient.get(_endpoint, auth: false));
+    }
+    final data = await _feed!.load();
+    if (mounted && generation == _generation && !identical(_data, data)) {
+      setState(() => _data = data);
     }
   }
 
