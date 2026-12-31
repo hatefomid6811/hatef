@@ -4,6 +4,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_client.dart';
 
+Offset adSlideEntry(String code, int index) =>
+    const {'D1', 'D4', 'D7', 'D10', 'D13'}.contains(code)
+        ? const [Offset(1, 0), Offset(0, -1), Offset(-1, 0)][index]
+        : Offset.zero;
+
 class AdPlacementRows extends StatefulWidget {
   const AdPlacementRows(this.rows, {super.key});
   final List<List<String>> rows;
