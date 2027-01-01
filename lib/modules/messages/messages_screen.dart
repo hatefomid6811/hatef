@@ -189,11 +189,31 @@ class _MessagesScreenState extends State<MessagesScreen> {
           : const SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: Directionality(
         textDirection: TextDirection.rtl,
-        child: Column(
-          children: [
-            if (!insideShell) const HeaderTickerBar(),
-            Expanded(child: _buildThreads(insideShell: insideShell)),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              if (!insideShell) const HeaderTickerBar(),
+              Expanded(child: _buildThreads(insideShell: insideShell)),
+              SafeArea(
+                top: false,
+                bottom: !insideShell,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    // Keep the square ads from crowding out the list on short
+                    // screens. The footer takes no height without a campaign.
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxHeight * .60 + 32,
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: AdPlacementRows([['S3', 'S4']]),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -211,12 +231,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: AdPlacementRows([['S3', 'S4']]),
-            ),
-          ),
           if (insideShell)
             SliverToBoxAdapter(
               child: SizedBox(

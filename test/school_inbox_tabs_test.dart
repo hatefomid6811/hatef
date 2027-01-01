@@ -34,7 +34,8 @@ void main() {
     );
   });
 
-  testWidgets('unread badges are visible and tabs can be selected', (tester) async {
+  testWidgets('RTL tabs show badges and move the highlight to the tapped tab',
+      (tester) async {
     var selected = SchoolInboxTab.all;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -63,9 +64,25 @@ void main() {
       expect(tester.getCenter(tabs[i - 1]).dx,
           greaterThan(tester.getCenter(tabs[i]).dx));
     }
+    for (final icon in [
+      Icons.forum_outlined,
+      Icons.campaign_outlined,
+      Icons.groups_outlined,
+      Icons.lock_outline,
+    ]) {
+      expect(find.byIcon(icon), findsOneWidget);
+    }
+    BoxDecoration decorationFor(SchoolInboxTab tab) => tester
+        .widget<AnimatedContainer>(find.byKey(ValueKey(tab)))
+        .decoration! as BoxDecoration;
+
+    expect(decorationFor(SchoolInboxTab.all).gradient, isNotNull);
+    expect(decorationFor(SchoolInboxTab.announcements).gradient, isNull);
     await tester.tap(tabs[1]);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(selected, SchoolInboxTab.announcements);
+    expect(decorationFor(SchoolInboxTab.all).gradient, isNull);
+    expect(decorationFor(SchoolInboxTab.announcements).gradient, isNotNull);
     expect(tester.takeException(), isNull);
   });
 }
