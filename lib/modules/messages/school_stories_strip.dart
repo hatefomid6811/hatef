@@ -20,6 +20,7 @@ class _SchoolStoriesStripState extends State<SchoolStoriesStrip>
   SchoolStorySession? _session;
   List<SchoolStory> _stories = [];
   Map<String, String> _tracks = {};
+  String? _classroom;
   Timer? _timer;
   int _revision = 0;
   bool _foreground = true;
@@ -53,8 +54,16 @@ class _SchoolStoriesStripState extends State<SchoolStoriesStrip>
       final stories = (data['stories'] as List).map((row) => SchoolStory(row as Map<String, dynamic>)).toList();
       final tracks = <String, String>{for (final row in data['tracks'] as List)
         row['id'] as String: row['title'] as String};
+      final classroom = data['audience'] == 'classroom'
+          ? data['classroom'] as String
+          : null;
       if (!mounted || revision != _revision || !session.current) return;
-      setState(() { _session = session; _stories = stories; _tracks = tracks; });
+      setState(() {
+        _session = session;
+        _stories = stories;
+        _tracks = tracks;
+        _classroom = classroom;
+      });
     } catch (_) {
       if (mounted && revision == _revision) setState(() { _session = null; _stories = []; });
     }
@@ -78,10 +87,12 @@ class _SchoolStoriesStripState extends State<SchoolStoriesStrip>
     final session = _session;
     if (session == null || !session.current) return const SizedBox.shrink();
     final stories = _stories.where((story) => story.active).toList();
+    final classroom = _classroom;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 5, 12, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('قاب مدرسه', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(classroom == null ? 'قاب مدرسه' : 'استوری کلاس · $classroom',
+          style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 5),
         SizedBox(height: 82, child: ListView.builder(
           scrollDirection: Axis.horizontal,
@@ -89,7 +100,8 @@ class _SchoolStoriesStripState extends State<SchoolStoriesStrip>
           itemBuilder: (context, index) {
             if (index == 0) {
               return _frame('استوری جدید', const Icon(Icons.add_a_photo_outlined),
-                  false, () => _open(_PublishStory(session: session, tracks: _tracks)));
+                  false, () => _open(_PublishStory(
+                    session: session, tracks: _tracks, classroom: classroom)));
             }
             final story = stories[index - 1];
             return _frame(story.author,
@@ -160,9 +172,10 @@ class _PrivateImageState extends State<_PrivateImage> {
 }
 
 class _PublishStory extends StatefulWidget {
-  const _PublishStory({required this.session, required this.tracks});
+  const _PublishStory({required this.session, required this.tracks, required this.classroom});
   final SchoolStorySession session;
   final Map<String, String> tracks;
+  final String? classroom;
   @override
   State<_PublishStory> createState() => _PublishStoryState();
 }
@@ -216,7 +229,7 @@ class _PublishStoryState extends State<_PublishStory> {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop();
     } on SchoolStoryException catch (error) {
       if (mounted) setState(() => _error = error.status == 400
-          ? 'عکس یا موسیقی پذیرفته نشد، یا ظرفیت استوری‌های فعال مدرسه پر است.'
+          ? 'عکس یا موسیقی پذیرفته نشد، یا ظرفیت استوری‌های فعال پر است.'
           : 'انتشار انجام نشد. دسترسی یا اتصال را بررسی کنید.');
     } catch (_) {
       if (mounted) setState(() => _error = 'نتیجهٔ انتشار مشخص نیست؛ قبل از تلاش دوباره صندوق پیام‌ها را بررسی کنید.');
@@ -230,7 +243,10 @@ class _PublishStoryState extends State<_PublishStory> {
     child: Scaffold(appBar: AppBar(title: const Text('استوری جدید')),
       body: !widget.session.current ? const Center(child: Text('حساب یا مدرسه تغییر کرده است.')) :
       SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('عکس بلافاصله برای کادر همین مدرسه منتشر می‌شود و تا ۲۴ ساعت در دسترس است.'),
+        Text(widget.classroom == null
+            ? 'عکس فقط برای کادر همین مدرسه منتشر می‌شود و تا ۲۴ ساعت در دسترس است.'
+            : 'عکس فقط برای هم‌کلاسی‌های شما در همین مدرسه (${widget.classroom}) '
+              'منتشر می‌شود و تا ۲۴ ساعت در دسترس است.'),
         if (_preview case final bytes?) Padding(padding: const EdgeInsets.symmetric(vertical: 12),
           child: SizedBox(height: 240, child: _PrivateImage(bytes: bytes, fit: BoxFit.contain))),
         OutlinedButton.icon(onPressed: _busy ? null : _choose,
@@ -382,7 +398,7 @@ class _StoryFrameState extends State<_StoryFrame> with WidgetsBindingObserver {
     _stopAudio();
     final confirmed = await showDialog<bool>(context: context, builder: (context) =>
       Directionality(textDirection: TextDirection.rtl, child: AlertDialog(title: const Text('حذف استوری؟'),
-        content: const Text('این قاب دیگر برای کادر مدرسه در دسترس نخواهد بود.'), actions: [
+        content: const Text('این استوری دیگر در دسترس بینندگانش نخواهد بود.'), actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
         ])));
