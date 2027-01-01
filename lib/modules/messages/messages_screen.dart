@@ -195,7 +195,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   onPressed: _isLoading ? null : _fetchThreads,
                 ),
               ],
-            )
+            ) as PreferredSizeWidget
           : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: Directionality(
         textDirection: TextDirection.rtl,
