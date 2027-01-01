@@ -50,6 +50,8 @@ flutter:
     - assets/images/manager_message_popup.webp
     - assets/images/magazine_placeholder.webp
     - assets/images/logo_transparent.png
+    - assets/images/splash_chickpea.webp
+    - assets/images/splash_hatef_original.webp
     - assets/images/landing_scene.webp
     - assets/images/app_icon.png
     - assets/images/school_logo.png

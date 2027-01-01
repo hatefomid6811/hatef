@@ -1,5 +1,6 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../services/api_client.dart';
 import 'landing_screen.dart';
 
@@ -10,222 +11,227 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  // ۱. کنترلر ورود سینمایی (یک‌بار اجرا در لحظه باز شدن)
-  late final AnimationController _entranceController;
-  late final Animation<double> _entranceScale;
-  late final Animation<double> _entranceOpacity;
-  late final Animation<Offset> _textSlide;
-  late final Animation<double> _textOpacity;
-
-  // ۲. کنترلر تنفس نئونی و شناور (تکرارشونده و لوپ)
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseGlow;
-  late final Animation<double> _floatingOffset;
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  static const _entranceDuration = Duration(milliseconds: 850);
+  late final AnimationController _entrance;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
+    _entrance = AnimationController(vsync: this, duration: _entranceDuration);
+  }
 
-    // تنظیمات انیمیشن ورود سینمایی (۱۳۰۰ میلی‌ثانیه)
-    _entranceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1300),
-    );
-
-    _entranceScale = Tween<double>(begin: 0.35, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.0, 0.75, curve: Curves.easeOutBack),
-      ),
-    );
-
-    _entranceOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.0, 0.45, curve: Curves.easeIn),
-      ),
-    );
-
-    // ورود نرم متن‌ها با کمی تاخیر سینمایی
-    _textSlide = Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.55, 1.0, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.55, 1.0, curve: Curves.easeIn),
-      ),
-    );
-
-    // تنظیمات انیمیشن نور نئونی و حرکت معلق (لوپ بی‌نهایت)
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    );
-
-    _pulseGlow = Tween<double>(begin: 12.0, end: 32.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
-    _floatingOffset = Tween<double>(begin: -4.0, end: 4.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
-    // اجرای ورود سینمایی و سپس شروع چرخه تپش نئونی
-    _entranceController.forward().then((_) {
-      if (mounted) {
-        _pulseController.repeat(reverse: true);
-      }
-    });
-
-    _initializeApp();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) _entrance.value = 1;
+    if (_started) return;
+    _started = true;
+    if (!reduceMotion) _entrance.forward();
+    _initializeApp(reduceMotion);
   }
 
   @override
   void dispose() {
-    _entranceController.dispose();
-    _pulseController.dispose();
+    _entrance.dispose();
     super.dispose();
   }
 
-  Future<void> _initializeApp() async {
+  Future<void> _initializeApp(bool reduceMotion) async {
+    final reveal = Future<void>.delayed(
+      reduceMotion ? Duration.zero : _entranceDuration,
+    );
     try {
       await ApiClient.init();
-    } catch (_) {}
-
-    // تاخیر ۲۷۰۰ میلی‌ثانیه‌ای برای تکمیل انیمیشن سینمایی
-    await Future.delayed(const Duration(milliseconds: 2700));
-
+    } catch (_) {
+      // Keep the existing path to the landing screen if initialization fails.
+    }
+    await reveal;
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 800),
+      PageRouteBuilder<void>(
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
         pageBuilder: (_, __, ___) => const LandingScreen(),
-        transitionsBuilder: (_, animation, __, child) {
-          return FadeTransition(
-            opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-            child: child,
-          );
-        },
+        transitionsBuilder: (_, animation, __, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19), // رنگ دارک لوکس سرمه‌ای هاتف
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return HatefSplashArtwork(animation: _entrance);
+  }
+}
+
+/// The visual splash, kept separate from application initialization.
+class HatefSplashArtwork extends StatelessWidget {
+  const HatefSplashArtwork({super.key, required this.animation});
+
+  final Animation<double> animation;
+  static const _paper = Color(0xFFF2E6CE);
+  static const _titleStyle = TextStyle(
+    fontFamily: 'Vazirmatn',
+    fontWeight: FontWeight.w700,
+    color: Colors.black,
+    height: 1.32,
+    shadows: [
+      Shadow(color: Color(0xAA94652B), offset: Offset(0, 3), blurRadius: 4),
+      Shadow(color: Color(0xFFD1AA65), offset: Offset(0, 2.5)),
+      Shadow(color: Color(0xFFF7DFAB), offset: Offset(-0.7, 1.5)),
+      Shadow(color: Color(0xFFF7DFAB), offset: Offset(0.7, 1.5)),
+      Shadow(color: Color(0xFFFFEBC5), offset: Offset(0, 1.1)),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: _paper,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: _paper,
+        body: Stack(
+          fit: StackFit.expand,
           children: [
-            // بخش لوگو با ورود سینمایی + هاله نوری
-            AnimatedBuilder(
-              animation: Listenable.merge([_entranceController, _pulseController]),
-              builder: (context, child) {
-                return Opacity(
-                  opacity: _entranceOpacity.value,
-                  child: Transform.translate(
-                    offset: Offset(0, _floatingOffset.value),
-                    child: Transform.scale(
-                      scale: _entranceScale.value,
-                      child: Container(
-                        width: 145,
-                        height: 145,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFF2A46).withOpacity(0.26),
-                              blurRadius: _pulseGlow.value,
-                              spreadRadius: 2,
-                            ),
-                            BoxShadow(
-                              color: const Color(0xFF00E5FF).withOpacity(0.14),
-                              blurRadius: _pulseGlow.value * 1.6,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(28),
-                          child: Image.asset(
-                            'assets/images/logo_transparent.png',
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Center(
-                                child: FlutterLogo(size: 80),
-                              );
-                            },
+            Image.asset(
+              'assets/images/splash_chickpea.webp',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final logoWidth = (constraints.maxWidth * .53)
+                      .clamp(0.0, 230.0)
+                      .toDouble();
+                  final compact = constraints.maxHeight < 530;
+                  final width = compact
+                      ? logoWidth.clamp(0.0, constraints.maxHeight * .34)
+                          .toDouble()
+                      : logoWidth;
+                  final textWidth = constraints.maxWidth - 36;
+                  final subtitleSize = textWidth < 330 ? 20.0 : 23.0;
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _LogoReveal(animation: animation, width: width),
+                              SizedBox(height: compact ? 8 : 18),
+                              Text(
+                                'هاتف',
+                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.center,
+                                style: _titleStyle.copyWith(fontSize: compact ? 41 : 50),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'سامانه هوشمند مدیریت مدارس',
+                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.center,
+                                style: _titleStyle.copyWith(fontSize: subtitleSize),
+                              ),
+                              SizedBox(height: compact ? 16 : 28),
+                              Semantics(
+                                label: 'در حال آماده‌سازی هاتف',
+                                child: SizedBox(
+                                  width: 118,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(3),
+                                    child: reduceMotion
+                                        ? Container(
+                                            height: 3,
+                                            color: const Color(0xFF267054),
+                                          )
+                                        : const LinearProgressIndicator(
+                                            minHeight: 3,
+                                            backgroundColor: Color(0xFFC6CEAE),
+                                            color: Color(0xFF267054),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 28),
-
-            // بخش متون برند با ظهور آبشاری و لغزش سینمایی
-            AnimatedBuilder(
-              animation: _entranceController,
-              builder: (context, child) {
-                return Opacity(
-                  opacity: _textOpacity.value,
-                  child: SlideTransition(
-                    position: _textSlide,
-                    child: Column(
-                      children: const [
-                        Text(
-                          'هـاتـف',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 27,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.4,
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'سامانه هوشمند مدیریت مدارس',
-                          style: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 38),
-
-            // خط لودینگ پیشرفته با رنگ امضای برند
-            FadeTransition(
-              opacity: _textOpacity,
-              child: SizedBox(
-                width: 160,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: const LinearProgressIndicator(
-                    minHeight: 4,
-                    backgroundColor: Color(0x1AFFFFFF),
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF2A46)),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LogoReveal extends StatelessWidget {
+  const _LogoReveal({required this.animation, required this.width});
+
+  final Animation<double> animation;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final logo = Image.asset(
+      'assets/images/splash_hatef_original.webp',
+      width: width,
+      height: width * 903 / 719,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+    );
+    if (reduceMotion) return logo;
+    return AnimatedBuilder(
+      animation: animation,
+      child: logo,
+      builder: (context, child) {
+        final t = animation.value;
+        final entry = Curves.easeOutCubic.transform(
+          (t / .62).clamp(0.0, 1.0).toDouble(),
+        );
+        final sweep = ((t - .32) / .63).clamp(0.0, 1.0).toDouble();
+        final center = -.22 + 1.44 * sweep;
+        Widget artwork = child!;
+        if (sweep > 0 && sweep < 1) {
+          artwork = ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment(-1, -.12),
+              end: Alignment(1, .12),
+              colors: [Color(0x00FFFFFF), Color(0x72FFFFFF), Color(0x00FFFFFF)],
+            ).createShader(Rect.fromLTWH(
+              bounds.width * (center - .17),
+              0,
+              bounds.width * .34,
+              bounds.height,
+            )),
+            child: artwork,
+          );
+        }
+        return Transform.scale(
+          scale: .9 + .1 * entry,
+          child: Opacity(opacity: .52 + .48 * entry, child: artwork),
+        );
+      },
     );
   }
 }

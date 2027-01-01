@@ -62,6 +62,7 @@ jobs:
           flutter test test/manager_popup_test.dart test/urgent_nav_alert_test.dart
           flutter test test/subscription_contract_test.dart test/subscription_flow_test.dart
           flutter test test/numbered_ad_placements_test.dart
+          flutter test test/hatef_splash_artwork_test.dart
 
       - name: Build release APK
         run: flutter build apk --release --dart-define=API_BASE=https://api.hatefap.ir --dart-define=TENANT_ID=08000001
