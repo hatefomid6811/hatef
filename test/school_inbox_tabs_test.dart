@@ -54,7 +54,16 @@ void main() {
     expect(find.text('۹۹+'), findsOneWidget);
     expect(find.text('۲'), findsOneWidget);
     expect(find.byType(Badge), findsNWidgets(2));
-    await tester.tap(find.text('اطلاعیه‌ها'));
+    final labels = ['همه', 'کانال‌ها', 'گروه‌ها', 'خصوصی'];
+    final tabs = labels.map((label) => find.text(label)).toList();
+    for (final tab in tabs) {
+      expect(tab, findsOneWidget);
+    }
+    for (var i = 1; i < tabs.length; i++) {
+      expect(tester.getCenter(tabs[i - 1]).dx,
+          greaterThan(tester.getCenter(tabs[i]).dx));
+    }
+    await tester.tap(tabs[1]);
     await tester.pump();
     expect(selected, SchoolInboxTab.announcements);
     expect(tester.takeException(), isNull);

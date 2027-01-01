@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 enum SchoolInboxTab {
   all('همه', Icons.auto_stories_outlined),
-  announcements('اطلاعیه‌ها', Icons.campaign_outlined),
-  groups('کلاس‌ها و گروه‌ها', Icons.school_outlined),
+  announcements('کانال‌ها', Icons.campaign_outlined),
+  groups('گروه‌ها', Icons.school_outlined),
   personal('خصوصی', Icons.mail_outline);
 
   const SchoolInboxTab(this.label, this.icon);

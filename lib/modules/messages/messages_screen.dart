@@ -182,39 +182,24 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final insideShell = ShellRouter.insideShell(context);
     return Scaffold(
-      appBar: ShellRouter.insideShell(context)
-          ? AppBar(
-              toolbarHeight: 44,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              actions: [
-                IconButton(
-                  tooltip: 'تازه‌سازی گفتگوها',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: _isLoading ? null : _fetchThreads,
-                ),
-              ],
-            ) as PreferredSizeWidget
-          : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
+      appBar: insideShell
+          ? null
+          : const SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: Column(
           children: [
-            const SchoolStoriesStrip(),
-            SchoolInboxTabs(
-              selected: _selectedTab,
-              totals: schoolInboxTotals(_threads),
-              onSelected: (tab) => setState(() => _selectedTab = tab),
-            ),
-            Expanded(child: _buildThreads()),
+            if (!insideShell) const HeaderTickerBar(),
+            Expanded(child: _buildThreads(insideShell: insideShell)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildThreads() {
+  Widget _buildThreads({required bool insideShell}) {
     final visible = _selectedTab == SchoolInboxTab.all
         ? _threads
         : _threads
@@ -228,8 +213,35 @@ class _MessagesScreenState extends State<MessagesScreen> {
         slivers: [
           const SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
               child: AdPlacementRows([['S3', 'S4']]),
+            ),
+          ),
+          if (insideShell)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 44,
+                child: AppBar(
+                  primary: false,
+                  toolbarHeight: 44,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  actions: [
+                    IconButton(
+                      tooltip: 'تازه‌سازی گفتگوها',
+                      icon: const Icon(Icons.refresh),
+                      onPressed: _isLoading ? null : _fetchThreads,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SchoolStoriesStrip()),
+          SliverToBoxAdapter(
+            child: SchoolInboxTabs(
+              selected: _selectedTab,
+              totals: schoolInboxTotals(_threads),
+              onSelected: (tab) => setState(() => _selectedTab = tab),
             ),
           ),
           if (_isLoading)
