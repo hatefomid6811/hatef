@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../services/api_client.dart';
+import 'school_inbox_tabs.dart';
+import 'school_stories_strip.dart';
 import 'sports_group_create_screen.dart';
 import '../../widgets/ad_placements.dart';
 import '../../widgets/app_header.dart';
@@ -114,10 +117,12 @@ class MessagesScreen extends StatefulWidget {
 
 
 class _MessagesScreenState extends State<MessagesScreen> {
-  bool _isLoading = true;
-  List<dynamic> _threads = [];
+  bool _isLoading = false;
+  bool _hasSnapshot = false;
+  int _requestId = 0;
+  List<Map<dynamic, dynamic>> _threads = [];
   String? _errorMessage;
-
+  SchoolInboxTab _selectedTab = SchoolInboxTab.all;
 
   @override
   void initState() {
@@ -125,35 +130,52 @@ class _MessagesScreenState extends State<MessagesScreen> {
     _fetchThreads();
   }
 
-
   Future<void> _fetchThreads() async {
+    if (!mounted) return;
+    final requestId = ++_requestId;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-
     try {
-      final response = await ApiClient.get('/api/v1/threads/', auth: true);
-      if (mounted) {
-        setState(() {
-          if (response is List) {
-            _threads = response;
-          } else if (response is Map && response.containsKey('results')) {
-            _threads = response['results'];
-          } else {
-            _threads = [];
-          }
-          _isLoading = false;
-        });
+      const endpoint = '/api/v1/threads/';
+      var path = endpoint;
+      final pages = <int>{1};
+      final threads = <Map<dynamic, dynamic>>[];
+      final seenIds = <Object>{};
+      while (true) {
+        final response = await ApiClient.get(path, auth: true);
+        if (!mounted || requestId != _requestId) return;
+        final rows = response is Map ? response['results'] : response;
+        if (rows is! List) throw const FormatException('Invalid thread page');
+        for (final item in rows.whereType<Map<dynamic, dynamic>>()) {
+          final id = item['id'];
+          if (id == null || seenIds.add(id.toString())) threads.add(item);
+        }
+        final next = response is Map ? response['next'] : null;
+        if (next == null || next == '') break;
+        final uri = next is String ? Uri.tryParse(next) : null;
+        final page = int.tryParse(uri?.queryParameters['page'] ?? '');
+        if (page == null || page < 2 || !pages.add(page)) {
+          throw const FormatException('Invalid thread pagination');
+        }
+        // Rebuild the path locally; never send a token to a URL from the payload.
+        path = '$endpoint?page=$page';
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = 'خطا در بارگذاری گفتگوها: ${e.toString()}';
-        });
-      }
+      setState(() {
+        _threads = threads;
+        _hasSnapshot = true;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = _hasSnapshot
+            ? 'گفتگوها به‌روز نشدند؛ آخرین اطلاعات نمایش داده می‌شود.'
+            : 'گفتگوها بارگذاری نشدند.';
+      });
     }
   }
 
@@ -168,116 +190,139 @@ class _MessagesScreenState extends State<MessagesScreen> {
               elevation: 0,
               actions: [
                 IconButton(
+                  tooltip: 'تازه‌سازی گفتگوها',
                   icon: const Icon(Icons.refresh),
-                  onPressed: _fetchThreads,
+                  onPressed: _isLoading ? null : _fetchThreads,
                 ),
               ],
-            ) as PreferredSizeWidget
+            )
           : SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
-      body: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: AdPlacementRows([['S3', 'S4']]),
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(
+          children: [
+            const SchoolStoriesStrip(),
+            SchoolInboxTabs(
+              selected: _selectedTab,
+              totals: schoolInboxTotals(_threads),
+              onSelected: (tab) => setState(() => _selectedTab = tab),
+            ),
+            Expanded(child: _buildThreads()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThreads() {
+    final visible = _selectedTab == SchoolInboxTab.all
+        ? _threads
+        : _threads
+            .where((thread) => SchoolInboxTab.category(thread) == _selectedTab)
+            .toList();
+    final error = _errorMessage;
+    return RefreshIndicator(
+      onRefresh: _fetchThreads,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: AdPlacementRows([['S3', 'S4']]),
+            ),
           ),
-          Expanded(child: _buildThreads()),
+          if (_isLoading)
+            const SliverToBoxAdapter(child: LinearProgressIndicator()),
+          if (error != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Text(error, textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: _fetchThreads,
+                      child: const Text('تلاش مجدد'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (_hasSnapshot && visible.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('در این بخش گفتگویی نیست.', textAlign: TextAlign.center),
+              ),
+            ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _threadCard(visible[index]),
+              childCount: visible.length,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildThreads() => _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(color: Colors.red),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: _fetchThreads,
-                          child: const Text('تلاش مجدد'),
-                        ),
-                      ],
-                    ),
+  Widget _threadCard(Map<dynamic, dynamic> thread) {
+    final id = thread['id'];
+    final title = [thread['title'], thread['subject']]
+        .whereType<String>()
+        .map((text) => text.trim())
+        .firstWhere((text) => text.isNotEmpty, orElse: () => 'گفتگوی بدون عنوان');
+    final date = DateTime.tryParse('${thread['updated_at'] ?? ''}');
+    final jalali = date == null ? null : Jalali.fromDateTime(date.toLocal());
+    final unread = schoolUnreadCount(thread);
+    final category = SchoolInboxTab.category(thread);
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: theme.colorScheme.primaryContainer,
+          foregroundColor: theme.colorScheme.onPrimaryContainer,
+          child: Icon(category.icon),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(fontWeight: unread > 0 ? FontWeight.bold : FontWeight.w600),
+        ),
+        subtitle: jalali == null
+            ? null
+            : Text(schoolInboxDigits('${jalali.day} ${jalali.formatter.mN} ${jalali.year}')),
+        trailing: unread == 0
+            ? const Icon(Icons.chevron_left)
+            : Semantics(
+                label: '${schoolInboxDigits(unread)} پیام خوانده‌نشده',
+                excludeSemantics: true,
+                child: Badge(
+                  backgroundColor: const Color(0xFFA22E2B),
+                  textColor: Colors.white,
+                  label: Text(
+                    unread > 99 ? '۹۹+' : schoolInboxDigits(unread),
+                    textDirection: TextDirection.ltr,
                   ),
-                )
-              : _threads.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'هیچ گفتگویی یافت نشد.',
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: _threads.length,
-                      itemBuilder: (context, index) {
-                        final thread = _threads[index];
-                        final threadId = thread['id'];
-                        final title = thread['title'] ??
-                            thread['subject'] ??
-                            'گفتگوی بدون عنوان';
-                        final updatedAt = thread['updated_at'] ?? '';
-                        final unreadCount = thread['unread_count'] ?? 0;
-
-
-                        return Card(
-                          margin: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          elevation: 1,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: unreadCount > 0
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Colors.grey.shade300,
-                              child: Icon(
-                                Icons.chat_bubble_outline,
-                                color: unreadCount > 0
-                                    ? Colors.white
-                                    : Colors.black54,
-                              ),
-                            ),
-                            title: Text(
-                              title,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: Text(
-                              'آخرین به‌روزرسانی: $updatedAt',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            trailing: unreadCount > 0
-                                ? Badge(
-                                    label: Text(unreadCount.toString()),
-                                    child: const Icon(
-                                      Icons.arrow_forward_ios,
-                                      size: 16,
-                                    ),
-                                  )
-                                : const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () {
-                              if (threadId != null) {
-                                ShellRouter.push(
-                                  context,
-                                  ChatDetailScreen(
-                                    threadId: threadId,
-                                    threadTitle: title,
-                                    wallpaper: ChatWallpaper.fromThread(thread),
-                                  ),
-                                );
-                                _fetchThreads();
-                              }
-                            },
-                          ),
-                        );
-                      },
-                    );
+                ),
+              ),
+        onTap: id == null
+            ? null
+            : () => ShellRouter.push(
+                  context,
+                  ChatDetailScreen(
+                    threadId: id,
+                    threadTitle: title,
+                    wallpaper: ChatWallpaper.fromThread(thread),
+                    onRead: () {
+                      if (mounted) _fetchThreads();
+                    },
+                  ),
+                ),
+      ),
+    );
+  }
 }
 
 
@@ -285,13 +330,14 @@ class ChatDetailScreen extends StatefulWidget {
   final dynamic threadId;
   final String threadTitle;
   final ChatWallpaper wallpaper;
-
+  final VoidCallback? onRead;
 
   const ChatDetailScreen({
     super.key,
     required this.threadId,
     required this.threadTitle,
     this.wallpaper = ChatWallpaper.unknown,
+    this.onRead,
   });
 
 
@@ -311,12 +357,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchMessages();
-    _markThreadAsRead();
+    _fetchMessages(markRead: true);
   }
 
-
-  Future<void> _fetchMessages() async {
+  Future<void> _fetchMessages({bool markRead = false}) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -339,6 +383,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           }
           _isLoading = false;
         });
+        if (markRead && _messages.isNotEmpty) await _markThreadAsRead();
       }
     } catch (e) {
       if (mounted) {
@@ -358,6 +403,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         {},
         auth: true,
       );
+      if (mounted) widget.onRead?.call();
     } catch (_) {
       // نادیده گرفتن خطای خوانده شدن در صورت عدم پشتیبانی بک‌اند در برخی نسخه‌ها
     }
