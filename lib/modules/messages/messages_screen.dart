@@ -5,7 +5,6 @@ import '../../services/api_client.dart';
 import 'school_inbox_tabs.dart';
 import 'school_stories_strip.dart';
 import 'sports_group_create_screen.dart';
-import '../../widgets/ad_placements.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/shell_router.dart';
 
@@ -189,31 +188,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
           : const SchoolHeader(title: 'صندوق گفتگوها و پیام‌ها'),
       body: Directionality(
         textDirection: TextDirection.rtl,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              if (!insideShell) const HeaderTickerBar(),
-              Expanded(child: _buildThreads(insideShell: insideShell)),
-              SafeArea(
-                top: false,
-                bottom: !insideShell,
-                child: Center(
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                    // Keep the square ads from crowding out the list on short
-                    // screens. The footer takes no height without a campaign.
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxHeight * .60 + 32,
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: AdPlacementRows([['S3', 'S4']]),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: Column(
+          children: [
+            if (!insideShell) const HeaderTickerBar(),
+            Expanded(child: _buildThreads(insideShell: insideShell)),
+          ],
         ),
       ),
     );
